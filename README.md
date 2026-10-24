@@ -1,15 +1,12 @@
 # Project Name
+Irminsul
 
 ## Team Information
 
 ### Team Members
-- Name
-- Name
-- Name
-- Name
-- Name
-- Name
-
+- Tianle Duan
+- Claire Xiang
+- Kehan Li
 ---
 
 ## Project Description
