@@ -1,0 +1,151 @@
+# Concept-Graph Study Assistant — MVP Spec
+
+Nov 1, 2026 · @Jack
+
+## Introduction
+
+The Concept-Graph Study Assistant is a Java Swing desktop app that turns any topic a student wants to learn into a navigable graph of concepts, generated on demand by an LLM. It is the CSC207 group project. This MVP spec is a reduced copy of the full product spec: the changes are recorded in the change log at the end.
+
+**The problem.** Learning a new field from chat answers leaves knowledge scattered: each answer stands alone, and the student loses track of how ideas connect and what they have already covered.
+
+**The idea.** Every topic becomes a graph of concepts, shown as a tree. The student starts from one concept, sees a short explanation and its 3–5 sub-concepts, and expands whichever branch they want next, broad or deep. The app tracks what the student has visited and mastered.
+
+**One mode.** Concept learning: enter a concept → an overview plus its sub-concepts, each expandable one level at a time. Every node also has its own conversation for follow-up questions.
+
+**How it runs.** A single-user desktop app. Each running app holds exactly one topic; to learn another topic, the user opens a new instance of the app. Each user enters their own API key for any OpenAI-compatible LLM provider; data is stored locally in SQLite. Generated content is in English.
+
+## Specification
+
+Every confirmed requirement is below, grouped by area; IDs in parentheses match the team's question list.
+
+### Data model
+
+- **One graph per app** (G1). The app holds a single topic, stored as a graph and displayed as a tree along its hierarchy edges. Another topic means another app instance.
+- **A node can have several hierarchy parents** (G15, G18): the hierarchy is a DAG (directed acyclic graph), not a strict tree. A concept may link to another concept and also to that concept's ancestor (G3).
+- **In the MVP, nothing creates a second parent or a `RELATED_TO` link**, because relationship matching is removed. The graph is a plain tree in practice; the model keeps the DAG capability for later.
+- **Edge types** are predefined and kept to a minimum; some are directed, some not (G2, G17 — details deferred).
+- **No cycles** in hierarchy edges; an edge that would create one is rejected with a message, checked in code on every new hierarchy edge (G4).
+- **Deletion** (G5): deleting a node removes its edges to its children; a child is deleted only when it has no parents left and is not the root. Deleting warns first and shows what will be deleted (G23).
+
+### Concept mode
+
+- **Decomposition** (C1, C2, C10, C11): one level at a time, on demand. Each call returns an overview plus 3–5 children. The prompt asks for at most 5 children, the most important sub-concepts; one re-prompt if violated, then accepted as is. No lower bound: 0 children makes the node a leaf. Every child is created as a new node.
+- **Overview** (C5, C12): a few paragraphs, length chosen by the model, capped at about 800 words.
+- **Node actions** (C6, C7): regenerate, rename, delete, and manually add a child.
+- **Regeneration** (C14–C17): rewrites the overview only; children are untouched; the current children's titles (only) are sent as context; the old overview is replaced. Adding children never triggers or suggests regeneration.
+- **Node conversations** (Q4): every node has its own multi-turn chat thread for follow-up questions about that concept.
+- **Rendering** (Q11, Q16): the model's markdown is converted to HTML (commonmark-java) and shown in a `JEditorPane`. LaTeX math is rendered with JLaTeXMath: formulas are protected before markdown parsing, rendered as images, and embedded; invalid LaTeX falls back to raw text.
+
+### Progress
+
+- **States** (P1, P2): unvisited → visited (automatic) → mastered (set manually).
+- **One node per click** (P4): marking never cascades up or down.
+- **Encoding** (P5): icon plus colour, never colour alone.
+- **Scope** (P3): the app's single graph. Navigation is through the graph itself; there is no "next unvisited" button (P6).
+
+### Technical stack
+
+| Area | Decision | ID |
+| --- | --- | --- |
+| GUI | Java Swing (course requirement); mostly AI-generated, which the syllabus allows | — |
+| LLM access | OpenAI Java SDK with a configurable base URL, model and key; any OpenAI-compatible provider with JSON mode; the team tests with DeepSeek | N10 |
+| API key | Entered by the user in settings; stored in a config file in the user's home folder; never logged | N1, N2 |
+| Output format | A decomposition returns the overview and its children in one call, in JSON mode; no streaming | Q6 |
+| Persistence | SQLite via JDBC behind a `TopicRepository` interface; autosave after every change | N3, N4 |
+| Waiting | LLM calls run in a `SwingWorker` with a loading indicator | N5 |
+| Language | English | N9 |
+
+### Engineering rules
+
+- The `LLMGateway` and `TopicRepository` sit behind interfaces, so JUnit tests use fakes and never call a real model.
+- Before GUI code is generated, the team writes the layer contracts (view models, controller methods) by hand. Generated views only read view models and call controllers.
+- Review checklist for generated views: no LLM, file or graph logic in the view; slow work in a `SwingWorker`; UI updates on the Event Dispatch Thread.
+
+## Out of scope and future extensions
+
+The MVP leaves out the items below. The first table was dropped or excluded; the second lists features that could be added later.
+
+| Excluded from the MVP | Reason |
+| --- | --- |
+| Q&A mode | Reduced for the MVP: topics are created from a concept only |
+| Relationship matching | Reduced for the MVP: every generated child is a new node; no automatic links |
+| Mini-trees and grafting | Questions no longer create trees; topics are created explicitly instead |
+| Synthesis (story 3) | Children are generated together with the parent's overview; folding all children's details into the parent would hurt its quality and exceed the length limit |
+| Cross-topic links | Topics are fully isolated; no node or link crosses between topics |
+| Streaming answers | Incompatible with one-call JSON output (Q6) |
+| "Next unvisited" button | The user navigates the graph directly |
+| Export, sharing, user accounts, quizzes, images | Not part of the product idea (to be confirmed under X3) |
+| Grouping nodes | Reduced for the MVP: a decomposition returns at most 5 children instead of grouping extras under category nodes |
+| Multiple topics in one app | Reduced for the MVP: one graph per app; no topic sidebar, no switching topics, no detaching a subtree as a new topic |
+
+| ID | Future extension | Mode |
+| --- | --- | --- |
+| A1 | The model matches a new question to existing topics; the user merges it into the selected topics, and the model decides where the node goes | Q&A |
+| A2 | The user asks a question about a concept, and the app offers to save it as a node in the current topic; the model decides where it goes | Concept |
+| A3 | "Decompose again": add new children to an already-decomposed node without removing the existing ones | Concept |
+| A4 | Undo: reverse the user's recent changes to a topic | Both |
+| A5 | Navigation aid for deep topics: a one-click "back to top" button or a quick overview of the whole graph, so users don't lose track of which level they are on | Concept |
+| A6 | Add sub-concepts through a side chat: the user discusses a concept with the LLM in a side chat, and sub-concepts that come up there can be added to the graph | Concept |
+
+## Deferred issues
+
+Sixteen items are deliberately postponed; each must be decided before the code that depends on it is written.
+
+| ID | Issue | Decided when | Note |
+| --- | --- | --- | --- |
+| G2, G17 | Edge types and which are directed | Data-model design | Exactly one hierarchy type should form the displayed tree |
+| C3 | Context sent when generating a node | LLM prompt design | Each node has one ancestor path in the MVP |
+| U1 | `JTree` outline or a custom node-and-edge diagram | GUI design | The largest implementation choice |
+| U2 | Where a node's detail and conversation appear | GUI design | Default: right-side panel |
+| U3 | Organize operations in the tree | GUI design | Default: collapse/expand, rename, delete, add child |
+| U5 | Sibling order | GUI design | Default: creation time |
+| U6 | Zoom and pan | GUI design | Default: scroll only |
+| P8 | Mastered-children count on parent nodes | GUI design | Display only; P4 behaviour is settled |
+| M1–M4 | Global memory: collection, contents, editing, use | Memory design | Not designed yet |
+| N6 | Failure handling (timeout, rate limit, malformed or empty JSON) | LLM gateway design | DeepSeek's JSON mode can return empty content |
+| N7 | Context-window limits for long conversations | LLM gateway design | — |
+| N8 | Size target for testing | Test planning | — |
+
+## Open issues
+
+Five questions remain: four on course and process, and one on persistence raised by the one-graph-per-app reduction.
+
+| ID | Question | What is needed |
+| --- | --- | --- |
+| X1 | Handout requirements: use cases per member, required APIs, test coverage, allowed third-party libraries (commonmark-java, JLaTeXMath, sqlite-jdbc, OpenAI SDK) | Read the project handout |
+| X2 | Who owns which use case | Rewritten stories, then a team meeting |
+| X3 | Final out-of-scope list | Team agreement on the tables above |
+| X4 | Acceptance criteria per story | Rewritten stories; GUI-related criteria after the GUI design |
+| X5 | Persistence with one graph per app: does the graph survive closing the app, and how do two running instances avoid writing to the same database? | Team decision |
+
+Next steps:
+
+- [ ] Check the handout against this spec (X1)
+- [ ] Rewrite the user stories from the confirmed decisions and split them into use cases
+- [ ] Assign use cases to members (X2) and agree on the out-of-scope list (X3)
+- [ ] Design the GUI, then settle U and P8 and write the GUI acceptance criteria (X4)
+
+## Change log
+
+**2026-11-01 — MVP reduction**, copied from the full product spec and then reduced:
+
+- **Q&A mode removed** (Q1–Q3, Q5–Q10, Q13–Q15, Q17): no mode toggle, no Questions history, no key-concept links, no topic created from an answer. Topics are created from a concept only.
+- **Node conversations and rendering kept** (Q4, Q11, Q16) and moved into Concept mode. Node-conversation answers no longer show links to existing nodes, since those relied on matching.
+- **Relationship matching removed** (C4, C13, G20–G22, G24–G27): no candidate search, no two-stage decision, no automatic `RELATED_TO` links, no highlighting of new links, no memory of deleted links. Every decomposition creates new nodes.
+- **Consequence for the data model:** nothing creates a second parent or a `RELATED_TO` link, so topics are plain trees in practice. The DAG rules (G3, G15, G18) stay in the model for later.
+- **Deletion warning kept** (G23), moved into the data model.
+- **Introduction:** one mode instead of two; the two-mode flow diagram removed; automatic linking removed from the product idea.
+- **Technical stack and engineering rules:** the output-format row now describes the decomposition call; `ConceptMatcher` removed.
+- **Out of scope:** Q&A mode and relationship matching added.
+- **Deferred issues:** U4 (showing several parents) and U8 (displaying `RELATED_TO` links) removed; C3 and T1–T4 notes updated; count from 22 to 20.
+- **Grouping nodes removed** (C8, C9): no intermediate category nodes and no `category` flag. A decomposition now asks for at most 5 children, the most important sub-concepts, with one re-prompt if violated (C10 updated). Grouping nodes added to Out of scope.
+
+**2026-11-03 — One graph per app:**
+
+- **One graph per app** (G1 updated): the app holds a single topic; to learn another topic, the user opens a new instance of the app.
+- **Removed as a result:** detaching a subtree as a new topic (G14); the rule that rename applies to the current topic only (G6), now moot; "detach" from U3's default.
+- **Progress scope** (P3) is now the app's single graph.
+- **Deferred issues:** topic operations and sidebar (T1–T4) removed; count from 20 to 16.
+- **Out of scope:** multiple topics in one app added.
+- **Open issues:** X5 added (persistence with one graph per app).
+- **Future extensions:** A6 added (add sub-concepts through a side chat with the LLM).
