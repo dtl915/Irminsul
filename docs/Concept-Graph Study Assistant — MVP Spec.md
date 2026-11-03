@@ -8,7 +8,7 @@ The Concept-Graph Study Assistant is a Java Swing desktop app that turns any top
 
 **The problem.** Learning a new field from chat answers leaves knowledge scattered: each answer stands alone, and the student loses track of how ideas connect and what they have already covered.
 
-**The idea.** Every topic becomes a graph of concepts, shown as a tree. The student starts from one concept, sees a short explanation and its 3–5 sub-concepts, and expands whichever branch they want next, broad or deep. The app tracks what the student has visited and mastered.
+**The idea.** Every topic becomes a graph of concepts, shown as a tree. The student starts from one concept, sees a short explanation and its 3–5 sub-concepts and prerequisites, and expands whichever branch they want next, broad or deep. The app tracks what the student has visited and mastered.
 
 **One mode.** Concept learning: enter a concept → an overview plus its sub-concepts, each expandable one level at a time. Every node also has its own conversation for follow-up questions.
 
@@ -22,7 +22,6 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 
 - **One graph per app** (G1). The app holds a single topic, stored as a graph and displayed as a tree along its hierarchy edges. Another topic means another app instance.
 - **A node can have several hierarchy parents** (G15, G18): the hierarchy is a DAG (directed acyclic graph), not a strict tree. A concept may link to another concept and also to that concept's ancestor (G3).
-- **In the MVP, nothing creates a second parent or a `RELATED_TO` link**, because relationship matching is removed. The graph is a plain tree in practice; the model keeps the DAG capability for later.
 - **Edge types** are predefined and kept to a minimum; some are directed, some not (G2, G17 — details deferred).
 - **No cycles** in hierarchy edges; an edge that would create one is rejected with a message, checked in code on every new hierarchy edge (G4).
 - **Deletion** (G5): deleting a node removes its edges to its children; a child is deleted only when it has no parents left and is not the root. Deleting warns first and shows what will be deleted (G23).
@@ -47,7 +46,7 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 
 | Area | Decision | ID |
 | --- | --- | --- |
-| GUI | Java Swing (course requirement); mostly AI-generated, which the syllabus allows | — |
+| GUI | TBD | — |
 | LLM access | OpenAI Java SDK with a configurable base URL, model and key; any OpenAI-compatible provider with JSON mode; the team tests with DeepSeek | N10 |
 | API key | Entered by the user in settings; stored in a config file in the user's home folder; never logged | N1, N2 |
 | Output format | A decomposition returns the overview and its children in one call, in JSON mode; no streaming | Q6 |
