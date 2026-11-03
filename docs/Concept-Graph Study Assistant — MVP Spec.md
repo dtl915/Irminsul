@@ -1,6 +1,6 @@
 # Concept-Graph Study Assistant — MVP Spec
 
-Nov 1, 2026 · @Jack
+Nov 1, 2026
 
 ## Introduction
 
