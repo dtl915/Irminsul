@@ -8,7 +8,7 @@ Irminsul is a Java desktop app (JavaFX) that turns any topic a student wants to 
 
 **The problem.** Learning a new field from chat answers leaves knowledge scattered: each answer stands alone, and the student loses track of how ideas connect and what they have already covered.
 
-**The idea.** Every topic becomes a graph of concepts, shown as a tree. The student starts from one concept, sees a short explanation, the 3–5 concepts it builds on (its prerequisites) and its 3–5 sub-concepts, and expands whichever concept they want next, broad or deep. The app tracks what the student has visited and mastered.
+**The idea.** Every topic becomes a graph of concepts that the student explores visually. The student starts from one concept, sees a short explanation, the 3–5 concepts it builds on (its prerequisites) and its 3–5 sub-concepts, and expands whichever concept they want next, broad or deep. The app tracks what the student has visited and mastered.
 
 **One mode.** Concept learning: enter a concept → an overview plus its prerequisites and sub-concepts, each expandable one level at a time. Every node also has its own conversation for follow-up questions.
 
@@ -20,7 +20,7 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 
 ### Data model
 
-- **One graph per app** (G1). The app holds a single topic, stored as a graph and displayed as a tree along its hierarchy edges. Another topic means another app instance.
+- **One graph per app** (G1). The app holds a single topic, stored and displayed as a graph: each node is drawn once, with an arrow for every "builds on" edge. Another topic means another app instance.
 - **A node can have several hierarchy parents** (G15, G18): the hierarchy is a DAG (directed acyclic graph), not a strict tree. Every expanded node has its original parent plus its prerequisites. A concept may link to another concept and also to that concept's ancestor (G3).
 - **No node reuse** (R2): every prerequisite and child is created as a new node. The same concept can therefore appear more than once in a graph; this is a known limitation of the MVP.
 - **One edge type, "builds on"** (G2, G17, R1): a hierarchy edge means the child builds on the parent. A node's prerequisites are its parents; its sub-concepts are its children.
@@ -90,17 +90,16 @@ The MVP leaves out the items below. The first table was dropped or excluded; the
 
 ## Deferred issues
 
-Fifteen items are deliberately postponed; each must be decided before the code that depends on it is written.
+Fourteen items are deliberately postponed; each must be decided before the code that depends on it is written.
 
 | ID | Issue | Decided when | Note |
 | --- | --- | --- | --- |
 | C3 | Context sent when generating a node | LLM prompt design | An expanded node has several parents, so it has several ancestor paths |
-| U1 | `TreeView` outline or a custom node-and-edge diagram | GUI design | The largest implementation choice |
+| U1 | How the graph view is drawn: a JavaScript graph library in `WebView`, JavaFX shapes with a Java layout library, or JavaFX shapes with the team's own layered layout | GUI design | The largest implementation choice; spike first (about 30 nodes, layered layout, click to open, zoom and pan) |
 | U2 | Where a node's detail and conversation appear | GUI design | Default: right-side panel |
-| U3 | Organize operations in the tree | GUI design | Default: collapse/expand, rename, delete, add child |
-| U4 | Showing a node with several parents in the tree | GUI design | Needed: every expansion gives the node its prerequisites as extra parents, and the graph can have several top nodes |
-| U5 | Sibling order | GUI design | Default: creation time |
-| U6 | Zoom and pan | GUI design | Default: scroll only |
+| U3 | Organize operations in the tree | GUI design | Default: rename, delete, add child; collapse/expand was a tree concept and needs rethinking for a graph |
+| U5 | Sibling order | GUI design | A tree concept; in a graph, placement follows the layout (U1) |
+| U6 | Zoom and pan | GUI design | Required: each expansion adds up to 10 nodes, so the graph outgrows the window; how it works is decided with U1 |
 | P8 | Mastered-children count on parent nodes | GUI design | Display only; P4 behaviour is settled |
 | M1–M4 | Global memory: collection, contents, editing, use | Memory design | Not designed yet |
 | N6 | Failure handling (timeout, rate limit, malformed or empty JSON) | LLM gateway design | DeepSeek's JSON mode can return empty content |
@@ -161,3 +160,4 @@ Next steps:
 - **GUI switched to JavaFX** (approved by course staff): rendering in `WebView` with KaTeX replaces `JEditorPane` and JLaTeXMath; background work runs in a JavaFX `Task`; JDK 21 and the Maven Wrapper added to the stack.
 - **Deferred issues:** G2/G17 removed; U4 (a node under several parents) restored; U1 and C3 notes updated; count from 16 to 15.
 - **Open issues:** X1's library list updated.
+- **Graph view instead of a tree:** each node is drawn once, with an arrow for every "builds on" edge. U4 (showing a node under several parents) resolved and removed; U1 is now how the graph is drawn, deferred until a spike; U6 zoom and pan required; U3 and U5 notes updated for a graph; count from 15 to 14.
