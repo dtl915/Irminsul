@@ -25,7 +25,7 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 - **No node reuse** (R2): every prerequisite and child is created as a new node. The same concept can therefore appear more than once in a graph; this is a known limitation of the MVP.
 - **One edge type, "builds on"** (G2, G17, R1): a hierarchy edge means the child builds on the parent. A node's prerequisites are its parents; its sub-concepts are its children.
 - **No cycles** (G4): because every generated node is new (R2), an expansion can never create a cycle. The rule stays for future features that reuse nodes: an edge that would create a cycle is rejected.
-- **Deletion** (G5): deleting a node removes its edges to its children; a child is deleted only when it has no parents left and is not the root. Deleting warns first and shows what will be deleted (G23).
+- **Deletion** (G5): the user can delete any node except the root. Deleting a node removes the node and every edge that has it as an endpoint, to its parents and to its children. Afterwards, every node that is no longer connected to the root (following edges in either direction) is deleted as well. Because every generated node is new (R2), this removes exactly the nodes that were reached through the deleted node; the root is never affected. Deleting warns first and shows what will be deleted (G23).
 
 ### Concept mode
 
@@ -161,3 +161,7 @@ Next steps:
 - **Deferred issues:** G2/G17 removed; U4 (a node under several parents) restored; U1 and C3 notes updated; count from 16 to 15.
 - **Open issues:** X1's library list updated.
 - **Graph view instead of a tree:** each node is drawn once, with an arrow for every "builds on" edge. U4 (showing a node under several parents) resolved and removed; U1 is now how the graph is drawn, deferred until a spike; U6 zoom and pan required; U3 and U5 notes updated for a graph; count from 15 to 14.
+
+**2026-11-12 — Deletion rule (from PR review):**
+
+- **Deletion** (G5) rewritten: deleting a node removes it and every edge with it as an endpoint; then every node no longer connected to the root, ignoring edge direction, is deleted too. The root itself cannot be deleted. Replaces the earlier rule, which only covered edges to children and nodes with no parents left.
