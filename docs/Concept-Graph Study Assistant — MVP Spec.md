@@ -1,16 +1,16 @@
-# Concept-Graph Study Assistant — MVP Spec
+# Irminsul — MVP Spec
 
 Nov 1, 2026
 
 ## Introduction
 
-The Concept-Graph Study Assistant is a Java Swing desktop app that turns any topic a student wants to learn into a navigable graph of concepts, generated on demand by an LLM. It is the CSC207 group project. This MVP spec is a reduced copy of the full product spec: the changes are recorded in the change log at the end.
+Irminsul is a Java desktop app (JavaFX) that turns any topic a student wants to learn into a navigable graph of concepts, generated on demand by an LLM. It is the CSC207 group project. This MVP spec is a reduced copy of the full product spec: the changes are recorded in the change log at the end.
 
 **The problem.** Learning a new field from chat answers leaves knowledge scattered: each answer stands alone, and the student loses track of how ideas connect and what they have already covered.
 
-**The idea.** Every topic becomes a graph of concepts, shown as a tree. The student starts from one concept, sees a short explanation and its 3–5 sub-concepts and prerequisites, and expands whichever branch they want next, broad or deep. The app tracks what the student has visited and mastered.
+**The idea.** Every topic becomes a graph of concepts, shown as a tree. The student starts from one concept, sees a short explanation, the 3–5 concepts it builds on (its prerequisites) and its 3–5 sub-concepts, and expands whichever concept they want next, broad or deep. The app tracks what the student has visited and mastered.
 
-**One mode.** Concept learning: enter a concept → an overview plus its sub-concepts, each expandable one level at a time. Every node also has its own conversation for follow-up questions.
+**One mode.** Concept learning: enter a concept → an overview plus its prerequisites and sub-concepts, each expandable one level at a time. Every node also has its own conversation for follow-up questions.
 
 **How it runs.** A single-user desktop app. Each running app holds exactly one topic; to learn another topic, the user opens a new instance of the app. Each user enters their own API key for any OpenAI-compatible LLM provider; data is stored locally in SQLite. Generated content is in English.
 
@@ -21,19 +21,20 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 ### Data model
 
 - **One graph per app** (G1). The app holds a single topic, stored as a graph and displayed as a tree along its hierarchy edges. Another topic means another app instance.
-- **A node can have several hierarchy parents** (G15, G18): the hierarchy is a DAG (directed acyclic graph), not a strict tree. A concept may link to another concept and also to that concept's ancestor (G3).
-- **Edge types** are predefined and kept to a minimum; some are directed, some not (G2, G17 — details deferred).
-- **No cycles** in hierarchy edges; an edge that would create one is rejected with a message, checked in code on every new hierarchy edge (G4).
+- **A node can have several hierarchy parents** (G15, G18): the hierarchy is a DAG (directed acyclic graph), not a strict tree. Every expanded node has its original parent plus its prerequisites. A concept may link to another concept and also to that concept's ancestor (G3).
+- **No node reuse** (R2): every prerequisite and child is created as a new node. The same concept can therefore appear more than once in a graph; this is a known limitation of the MVP.
+- **One edge type, "builds on"** (G2, G17, R1): a hierarchy edge means the child builds on the parent. A node's prerequisites are its parents; its sub-concepts are its children.
+- **No cycles** (G4): because every generated node is new (R2), an expansion can never create a cycle. The rule stays for future features that reuse nodes: an edge that would create a cycle is rejected.
 - **Deletion** (G5): deleting a node removes its edges to its children; a child is deleted only when it has no parents left and is not the root. Deleting warns first and shows what will be deleted (G23).
 
 ### Concept mode
 
-- **Decomposition** (C1, C2, C10, C11): one level at a time, on demand. Each call returns an overview plus 3–5 children. The prompt asks for at most 5 children, the most important sub-concepts; one re-prompt if violated, then accepted as is. No lower bound: 0 children makes the node a leaf. Every child is created as a new node.
+- **Expansion** (C1, C2, C10, C11, R3): one level at a time, on demand. Each expansion returns an overview, 3–5 prerequisites and 3–5 children. The prompt asks for at most 5 of each, the most important ones; one re-prompt if violated, then accepted as is. No lower bound: 0 children makes the node a leaf. Every node is expandable, prerequisites included, so expanding a prerequisite generates its own prerequisites and children.
 - **Overview** (C5, C12): a few paragraphs, length chosen by the model, capped at about 800 words.
 - **Node actions** (C6, C7): regenerate, rename, delete, and manually add a child.
 - **Regeneration** (C14–C17): rewrites the overview only; children are untouched; the current children's titles (only) are sent as context; the old overview is replaced. Adding children never triggers or suggests regeneration.
 - **Node conversations** (Q4): every node has its own multi-turn chat thread for follow-up questions about that concept.
-- **Rendering** (Q11, Q16): the model's markdown is converted to HTML (commonmark-java) and shown in a `JEditorPane`. LaTeX math is rendered with JLaTeXMath: formulas are protected before markdown parsing, rendered as images, and embedded; invalid LaTeX falls back to raw text.
+- **Rendering** (Q11, Q16): the model's markdown is converted to HTML (commonmark-java, with raw HTML escaped) and shown in a JavaFX `WebView`. LaTeX math is rendered with KaTeX, bundled with the app; invalid LaTeX falls back to raw text.
 
 ### Progress
 
@@ -46,19 +47,20 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 
 | Area | Decision | ID |
 | --- | --- | --- |
-| GUI | TBD | — |
+| GUI | JavaFX (approved by course staff); mostly AI-generated, which the syllabus allows | — |
+| Build | JDK 21; Maven with the Maven Wrapper, so no Maven install is needed to build or run | — |
 | LLM access | OpenAI Java SDK with a configurable base URL, model and key; any OpenAI-compatible provider with JSON mode; the team tests with DeepSeek | N10 |
 | API key | Entered by the user in settings; stored in a config file in the user's home folder; never logged | N1, N2 |
-| Output format | A decomposition returns the overview and its children in one call, in JSON mode; no streaming | Q6 |
+| Output format | An expansion returns the overview, prerequisites and children in one call, in JSON mode; no streaming | Q6 |
 | Persistence | SQLite via JDBC behind a `TopicRepository` interface; autosave after every change | N3, N4 |
-| Waiting | LLM calls run in a `SwingWorker` with a loading indicator | N5 |
+| Waiting | LLM calls run in a JavaFX `Task` with a loading indicator | N5 |
 | Language | English | N9 |
 
 ### Engineering rules
 
 - The `LLMGateway` and `TopicRepository` sit behind interfaces, so JUnit tests use fakes and never call a real model.
 - Before GUI code is generated, the team writes the layer contracts (view models, controller methods) by hand. Generated views only read view models and call controllers.
-- Review checklist for generated views: no LLM, file or graph logic in the view; slow work in a `SwingWorker`; UI updates on the Event Dispatch Thread.
+- Review checklist for generated views: no LLM, file or graph logic in the view; slow work in a JavaFX `Task`; UI updates on the JavaFX Application Thread (`Platform.runLater`).
 
 ## Out of scope and future extensions
 
@@ -67,7 +69,7 @@ The MVP leaves out the items below. The first table was dropped or excluded; the
 | Excluded from the MVP | Reason |
 | --- | --- |
 | Q&A mode | Reduced for the MVP: topics are created from a concept only |
-| Relationship matching | Reduced for the MVP: every generated child is a new node; no automatic links |
+| Relationship matching | Reduced for the MVP: every generated prerequisite and child is a new node; no automatic links |
 | Mini-trees and grafting | Questions no longer create trees; topics are created explicitly instead |
 | Synthesis (story 3) | Children are generated together with the parent's overview; folding all children's details into the parent would hurt its quality and exceed the length limit |
 | Cross-topic links | Topics are fully isolated; no node or link crosses between topics |
@@ -88,15 +90,15 @@ The MVP leaves out the items below. The first table was dropped or excluded; the
 
 ## Deferred issues
 
-Sixteen items are deliberately postponed; each must be decided before the code that depends on it is written.
+Fifteen items are deliberately postponed; each must be decided before the code that depends on it is written.
 
 | ID | Issue | Decided when | Note |
 | --- | --- | --- | --- |
-| G2, G17 | Edge types and which are directed | Data-model design | Exactly one hierarchy type should form the displayed tree |
-| C3 | Context sent when generating a node | LLM prompt design | Each node has one ancestor path in the MVP |
-| U1 | `JTree` outline or a custom node-and-edge diagram | GUI design | The largest implementation choice |
+| C3 | Context sent when generating a node | LLM prompt design | An expanded node has several parents, so it has several ancestor paths |
+| U1 | `TreeView` outline or a custom node-and-edge diagram | GUI design | The largest implementation choice |
 | U2 | Where a node's detail and conversation appear | GUI design | Default: right-side panel |
 | U3 | Organize operations in the tree | GUI design | Default: collapse/expand, rename, delete, add child |
+| U4 | Showing a node with several parents in the tree | GUI design | Needed: every expansion gives the node its prerequisites as extra parents, and the graph can have several top nodes |
 | U5 | Sibling order | GUI design | Default: creation time |
 | U6 | Zoom and pan | GUI design | Default: scroll only |
 | P8 | Mastered-children count on parent nodes | GUI design | Display only; P4 behaviour is settled |
@@ -111,7 +113,7 @@ Five questions remain: four on course and process, and one on persistence raised
 
 | ID | Question | What is needed |
 | --- | --- | --- |
-| X1 | Handout requirements: use cases per member, required APIs, test coverage, allowed third-party libraries (commonmark-java, JLaTeXMath, sqlite-jdbc, OpenAI SDK) | Read the project handout |
+| X1 | Handout requirements: use cases per member, required APIs, test coverage, allowed third-party libraries (OpenJFX, commonmark-java, KaTeX, sqlite-jdbc, OpenAI SDK) | Read the project handout |
 | X2 | Who owns which use case | Rewritten stories, then a team meeting |
 | X3 | Final out-of-scope list | Team agreement on the tables above |
 | X4 | Acceptance criteria per story | Rewritten stories; GUI-related criteria after the GUI design |
@@ -148,3 +150,14 @@ Next steps:
 - **Out of scope:** multiple topics in one app added.
 - **Open issues:** X5 added (persistence with one graph per app).
 - **Future extensions:** A6 added (add sub-concepts through a side chat with the LLM).
+
+**2026-11-11 — Prerequisites and JavaFX:**
+
+- **Title:** renamed to Irminsul, the product name.
+- **Prerequisites added** (R1–R3): every expansion returns 3–5 prerequisites and 3–5 children. Prerequisites are ordinary concept nodes, attached as parents of the expanded node. Every node is expandable, so expanding a prerequisite generates its own prerequisites and children.
+- **One edge type, "builds on"** (R1): resolves G2 and G17, which are removed from Deferred issues.
+- **No node reuse** (R2): every prerequisite and child is a new node, so expansions cannot create cycles; duplicate concepts are a known limitation.
+- **Data model:** the DAG is now in use (an expanded node has its original parent plus its prerequisites); the note that the graph is a plain tree in practice is removed.
+- **GUI switched to JavaFX** (approved by course staff): rendering in `WebView` with KaTeX replaces `JEditorPane` and JLaTeXMath; background work runs in a JavaFX `Task`; JDK 21 and the Maven Wrapper added to the stack.
+- **Deferred issues:** G2/G17 removed; U4 (a node under several parents) restored; U1 and C3 notes updated; count from 16 to 15.
+- **Open issues:** X1's library list updated.
