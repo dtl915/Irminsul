@@ -9,6 +9,7 @@
 > 2. **Interface Segregation Principle (ISP):** Persistence and session responsibilities are separated into `TopicRepository` (graph persistence & atomic deletion), `ConversationRepository` (message history), and `StorageSession` (per-topic storage allocation & OS-level file locking).
 > 3. **Pure DTO Boundaries:** `InputData` carries only raw user input (e.g., `nodeId`, `title`, `questionText`), while `Interactor` queries entities for context; `OutputData` contains only primitive values and plain DTOs (never Entities).
 > 4. **Irminsul Domain & JavaFX Stack:** Aligned with single edge type `"builds on"` (G2, G17, R1), bidirectional expansion returning **3–5 prerequisites (parents)** and **3–5 sub-concepts (children)** (R1–R3), G5 connectivity-based deletion, and the JavaFX + `WebView` + KaTeX stack.
+> 5. **One Topic at a Time (G1):** One topic is open at a time. The user switches topics through the startup launcher. Only one instance of the application runs at a time.
 
 ---
 
@@ -71,7 +72,7 @@
 
 * **Primary Actor:** Student
 * **Secondary Actors (Gateways / Data Access):** `LLMGateway`, `TopicRepository`, `StorageSession`
-* **Preconditions:** No topic is currently open in this application instance (one graph per app, G1).
+* **Preconditions:** No topic is currently open (G1).
 * **Trigger:** The user chooses to start learning a new topic and enters a root concept title.
 * **Input:** The root concept title.
 * **Output:** The new topic's identifier, the root concept's details, its generated overview text, up to 5 generated prerequisites (parents), up to 5 generated sub-concepts (children), and its updated progress state (`VISITED`).
@@ -82,14 +83,14 @@
   4. The system requests a concept expansion for the root concept from the external language model service, using the concept title as context.
   5. The system stores the returned overview (a few paragraphs, capped at about 800 words) on the root node, creates up to 5 new unvisited prerequisite nodes attached as parents of the root, and creates up to 5 new unvisited sub-concept nodes attached as children of the root via `"builds on"` hierarchy edges.
   6. The system marks the root node visited and expanded.
-  7. The system allocates isolated persistent storage locked to this session and saves the new topic graph.
+  7. The system saves the new topic graph.
   8. The system provides the root's overview, prerequisites, and child nodes for display.
 * **Extensions (Alternative Courses):**
   * **2a. Blank title:** The system rejects the request and alerts the user that the concept title cannot be empty; nothing is created.
   * **4a. More than 5 prerequisites or more than 5 sub-concepts returned (C10):** The system requests a revised response once; if either count still exceeds 5, the system accepts the response as is.
   * **4b. Zero prerequisites and zero sub-concepts returned (C11):** The system marks the root node as expanded with no neighbours and provides only its overview.
-  * **4c. The service fails, times out, or returns malformed/empty content (N6):** The system retries the request briefly; if it still fails, the system alerts the user with an error and allocates no storage (leaving no orphaned files behind).
-* **Success Outcome (Postconditions):** A new topic exists with an expanded root node holding an overview, up to 5 prerequisite parent nodes, and up to 5 child nodes; its progress state is visited, and the graph is saved in isolated storage.
+  * **4c. The service fails, times out, or returns malformed/empty content (N6):** The system retries the request briefly; if it still fails, the system alerts the user with an error and creates nothing.
+* **Success Outcome (Postconditions):** A new topic exists with an expanded root node holding an overview, up to 5 prerequisite parent nodes, and up to 5 child nodes; its progress state is visited, and the graph is saved.
 * **Clean Architecture Mapping:**
   * **Controller:** `CreateTopicController` (in `interface_adapter`)
   * **Input Boundary + Data:** `CreateTopicInputBoundary` / `CreateTopicInputData(String rootConceptTitle)`
@@ -395,14 +396,14 @@
 
 * **Primary Actor:** System (invoked implicitly by every mutating use case)
 * **Secondary Actors (Data Access):** `TopicRepository`
-* **Preconditions:** A topic is open and has just been changed by another use case; this application instance holds the active exclusive lock for the topic's storage.
+* **Preconditions:** A topic is open and has just been changed by another use case.
 * **Trigger:** Any successful change to the topic graph (create, expand, open/mark-visited, regenerate, rename, add child, delete, or toggle mastery).
 * **Input:** The current topic graph.
-* **Output:** A confirmed, durable write of the graph to isolated local storage.
+* **Output:** A confirmed, durable write of the graph to local storage.
 * **Main Success Scenario (Primary Course):**
   1. A mutating use case completes its changes.
   2. The system serializes the topic's nodes, edges, and progress states.
-  3. The system writes them durably to the active topic's dedicated storage.
+  3. The system writes them durably to local storage.
 * **Extensions (Alternative Courses):**
   * **3a. Write failure:** The system alerts the user and keeps the in-memory graph intact.
 * **Success Outcome (Postconditions):** The topic graph is durably saved after every change and persists across application sessions.
@@ -418,19 +419,17 @@
 
 * **Primary Actor:** Student
 * **Secondary Actors (Data Access):** `TopicRepository`, `StorageSession`
-* **Preconditions:** At least one saved topic exists in local storage, and the user has selected an unlocked topic from the startup launcher.
-* **Trigger:** The user selects an unlocked saved topic from the startup list to resume studying.
+* **Preconditions:** At least one saved topic exists, and the startup launcher is shown.
+* **Trigger:** The user selects a saved topic from the startup launcher.
 * **Input:** The selected topic identifier.
 * **Output:** The reconstructed topic graph's plain node and edge DTOs for display.
 * **Main Success Scenario (Primary Course):**
-  1. The user selects an unlocked saved topic from the startup list.
-  2. The system acquires an exclusive session lock on that topic's storage so no other running instance can open it concurrently.
-  3. The system reads the saved topic from local storage and reconstructs the nodes, hierarchy edges, and progress states (conversations remain lazy-loaded per UC-9).
-  4. The system provides the reconstructed graph data for display.
+  1. The user selects a saved topic.
+  2. The system reads the topic and reconstructs its concepts, `"builds on"` edges and progress states (conversations are loaded later, when opened).
+  3. The system provides the reconstructed graph for display.
 * **Extensions (Alternative Courses):**
-  * **2a. The topic became locked by another instance just before selection:** The system alerts the user and refreshes the startup topic list.
-  * **3a. Corrupted saved data:** The system alerts the user, releases the lock, and returns to the startup launcher without crashing.
-* **Success Outcome (Postconditions):** The selected saved topic graph is locked to this instance, loaded, and ready to navigate.
+  * **2a. The saved data is corrupted:** The system alerts the user and returns to the startup launcher without crashing.
+* **Success Outcome (Postconditions):** The selected saved topic graph is loaded and ready to navigate.
 * **Clean Architecture Mapping:**
   * **Controller:** `LoadTopicController`
   * **Input Boundary + Data:** `LoadTopicInputBoundary` / `LoadTopicInputData(String topicId)`
@@ -447,18 +446,20 @@
 
 * **Primary Actor:** System (invoked at application startup and shutdown)
 * **Secondary Actors (Data Access):** `StorageSession`
-* **Preconditions:** The application is launching (one graph per running app instance, G1).
-* **Trigger:** Application startup (and cleanup upon application exit).
-* **Input:** Local storage root location.
-* **Output:** A startup launcher view model listing "New Topic" alongside all saved topics (with topics currently locked by other active instances marked as locked/disabled).
+* **Preconditions:** The application is launching.
+* **Trigger:** Application startup and exit.
+* **Input:** None.
+* **Output:** A startup launcher view model offering "New Topic" alongside all saved topics.
 * **Main Success Scenario (Primary Course):**
-  1. On startup, the system scans local storage for existing saved topics and checks which ones hold active OS-level locks.
-  2. The system presents the startup launcher offering the option to create a new topic (UC-1) or resume any unlocked saved topic (UC-13), while displaying currently locked topics as unavailable.
-  3. When the user exits the application, the system closes the storage connection and releases the active session lock so future sessions can resume that topic.
+  1. On startup, the system checks that no other instance of the application is running and claims the single-instance lock.
+  2. The system lists all saved topics.
+  3. The system presents the startup launcher: create a new topic (UC-1), or resume a saved topic (UC-13).
+  4. When the user exits, the system releases the single-instance lock.
 * **Extensions (Alternative Courses):**
-  * **1a. Stale lock from a previously crashed process:** Because OS-level file locks are automatically released by the operating system when a process terminates, the system detects the topic as unlocked and allows the user to resume it normally without manual cleanup.
-  * **1b. No saved topics exist yet:** The system presents the startup launcher ready to create a new topic (UC-1).
-* **Success Outcome (Postconditions):** Users retain predictable access to every saved topic across multiple instances without concurrent write conflicts or permanent stale locks.
+  * **1a. Another instance is already running:** The system tells the user that Irminsul is already running, and exits.
+  * **1b. A previous instance crashed:** Its lock was released automatically, so startup continues normally.
+  * **2a. No saved topics exist:** The launcher offers only "create a new topic."
+* **Success Outcome (Postconditions):** Exactly one instance runs, and the user can reach every saved topic.
 * **Clean Architecture Mapping:**
   * **Controller:** `StartupController`
   * **Input Boundary + Data:** `StartupInputBoundary` / `StartupInputData()`
@@ -511,5 +512,5 @@
 | --- | --- | --- | --- |
 | **Member 1 — Concept Construction & Expansion** | UC-1, UC-2, UC-3, UC-4 | 4 | Topic creation, one-level expansion (prerequisites + sub-concepts), viewing expanded nodes, overview regeneration |
 | **Member 2 — Curation & Progress** | UC-5, UC-6, UC-7, UC-8 | 4 | Renaming, manually adding children, connectivity-based deletion, mastery state toggling |
-| **Member 3 — Conversation, Settings & Persistence** | UC-9, UC-10, UC-11, UC-13, UC-14 | 5 | Node conversations, follow-up Q&A, API settings, startup workspace launcher & session locks |
+| **Member 3 — Conversation, Settings & Persistence** | UC-9, UC-10, UC-11, UC-13, UC-14 | 5 | Node conversations, follow-up Q&A, API settings, startup workspace launcher & single-instance lock |
 | **Shared / Co-led by all** | UC-12 (+ Entities + Segregated Gateway Interfaces) | 1 | Core domain model & autosave persistence foundation |
