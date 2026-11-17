@@ -1,6 +1,6 @@
 # E1: Topic
 
-One isolated graph about a subject, including all its nodes and edges.
+A single graph of the app instance describing a subject, including all its nodes and edges.
 
 Instance variables
 
@@ -8,10 +8,9 @@ Instance variables
 | ----- | ----- | ----- |
 | id | final String | UUID string, generated at creation, never changes |
 | name | String | Topic name, can be modified |
-| rootNodeId | String | ID of the root node. Needed for the "not the topic root" delete rule (G5). |
+| rootNodeId | String | ID of the root node. The root can never be deleted and is the anchor for the connectivity check in delete rule (G5). |
 | nodes | Map\<String, ConceptNode\> | Collection of concept nodes, keyed by conceptNode ID. Convenient for constant node lookup.  |
-| edges | List\<Edge\> | Separate list so a node can have several parents (for extra features). |
-| createdAt | Instant | Useful for sidebar sorting |
+| edges | List\<Edge\> | Separate list so a node can have several parents. |
 
 Methods
 
@@ -19,40 +18,40 @@ Construction and lookup
 
 * Topic(String name, ConceptNode root): generates the ID, registers the root, sets rootNodeId.  
 * getId(), getName(), getRootNodeId()   
-* getNode(String nodeId): returns the node, or throws / returns empty if absent.  
+* getNode(String nodeId): returns the node. Throw IllegalArgumentException if no node has that ID.  
 * getNodes(): read-only view (Collections.unmodifiableCollection).  
 * getEdges(): read-only copy, i.e List.copyOf(edges)
 
 Structure
 
-* addNode(ConceptNode node)  
-* addHierarchyEdge(String parentId, String childId): Verifies both nodes exist, rejects duplicates and self-edges, ensure no cycle is created, then adds the edge. Throws CycleException with a message (G4).  
-* wouldCreateCycle(String parentId, String childId): Adding parent child edge creates a cycle when parentId is reachable from childId following hierarchy edges downward.  
-* getChildren(String nodeId): direct children in creation order.  
+* addPrereq(String nodeId, ConceptNode prereq): registers prereq and adds the edge from prereq to nodeId. Throws if nodeId does not exist or prereq's ID is already present.
+* addChild(String nodeId, ConceptNode child): registers child and adds the edge node from nodeId to child. Same check as addPrereq.
+* addNode(ConceptNode node) becomes private helper
+* addEdge(String parentId, String childId): Verifies both nodes exist, rejects duplicates and self-edges, ensures no cycle is created, then adds the edge. Throws CycleException with a message (G4). This becomes private helper.
+* isCycle(String parentId, String childId): Adding parent child edge creates a cycle when parentId is reachable from childId following edges downward.  
+* getChildren(String nodeId): direct children in insertion order.  
 * getParents(String nodeId): direct parents for DAG-correct deletion.
 
 Deletion
 
-* checkDeleteImpact(String parentId, String childId): returns the set of node IDs that would be removed if that edge is deleted (the child if orphaned, then recursively any descendants that become orphaned).   
-* removeEdge(String parentId, String childId): removes the edge, then removes the child (and cascading orphans) if it has no parents left and is not the root.  
-* removeNode(String nodeId): deletes a node and removes its edges to its children. The root can never be deleted; throw if attempted.  
-* isRemovable(String nodeId): true when the node is not the root and getParents(nodeId) is empty.
+* deleteNodeImpact(String nodeId): return the set of node IDs that would be removed if that node is deleted, including the node itself and every node that is no longer connected to the root once the node and its edges are removed. Connection is checked ignoring edge direction. Throw if node is the root or doesn’t exist.  
+* removeNode(String nodeId): call deleteNodeImpact and removes every returned node and every edge touching them. 
 
 Other
 
-* rename(String newName): rejects blank names  
-* detach(String subtreeRootId): splits a subtree into a new topic and removes the moved nodes/edges from this one.
+* setName(String newName): rejects blank names
 
 Invariants (always true)
 
 1. id is never null and never changes.  
-2. rootNodeId never changes  
+2. rootNodeId never changes and root can never be removed
 3. Every edge's fromNodeId and toNodeId exist in nodes.  
-4. Hierarchy edges contain no cycles.  
-5. No duplicate edges (same from, to, type).  
+4. Edges contain no cycles.  
+5. No duplicate edges (same from, to).  
 6. name is never blank.
+7. Every node is connected to the root, ignoring edge direction.
 
-Design note: why does edge live in Topic, not ConceptNode? In conceptNode, we need outgoing edges and incoming edges to access children and parents. However every edge exists in two places, outgoing edge from parent’s perspective and incoming edge from children’s perspective. This makes adding and deleting edges difficult since we need to update both copies, especially if we support DAG with multiple parents. 
+Design note: why does edge live in Topic, not ConceptNode? In conceptNode, we need outgoing edges and incoming edges to access children and parents. However every edge exists in two places, outgoing edge from parent’s perspective and incoming edge from children’s perspective. This makes adding and deleting edges difficult since we need to update both copies, especially when supporting multiple parents. 
 
 # E2: ConceptNode
 
@@ -65,19 +64,19 @@ Instance variables
 | id | final String | UUID string, generated at creation, never changes.  |
 | title  | String | The concept's name, never blank. |
 | overview  | String | Empty string "" until the first decomposition fills it, so it is never null.  |
-| state  | String | UNVISITED \-\> VISITED \-\> MASTERED all defined as public static final String |
-| decomposed | boolean | True once LLM is called. Only ever goes false to true. |
+| state  | ProgressState (enum) | UNVISITED \-\> VISITED \-\> MASTERED, starting as UNVISITED, never null |
+| expanded | boolean | True once LLM expansion completes. Only ever goes false to true. |
 
 Methods
 
 Construction
 
-* ConceptNode(String title): generates id, sets state \= UNVISITED, decomposed \= false, overview \= ""  
-* ConceptNode(String id, String title, String overview, String state, boolean decomposed): for reconstituting a node loaded from SQLite, keeping its saved ID and values.
+* ConceptNode(String title): generates id, sets state \= UNVISITED, expanded \= false, overview \= ""  
+* ConceptNode(String id, String title, String overview, ProgressState state, boolean expanded): for reconstituting a node loaded from SQLite, keeping its saved ID and values.
 
 Getters
 
-getId(), getTitle(), getOverview(), getState(), isDecomposed(), getCreatedAt()
+getId(), getTitle(), getOverview(), getState(), isExpanded()
 
 State progress
 
@@ -86,9 +85,9 @@ State progress
 
 Content
 
-* rename(String newTitle): rejects null or blank. Applies to this topic only (G6).  
-* setOverview(String markdown): replaces the overview. Used by decomposition and by regeneration. Rejects null.   
-* markDecomposed(): sets decomposed \= true. Called by the interactor after a successful decomposition.
+* rename(String newTitle): rejects null or blank  
+* setOverview(String markdown): replaces the overview. Used by expansion and by regeneration. Rejects null.   
+* markExpanded(): sets expanded \= true. Called by the interactor after a successful expansion. Call last, after overview, new nodes, and edges are saved. 
 
 Invariants (always true)
 
@@ -96,7 +95,7 @@ Invariants (always true)
 2. title is never null or blank.  
 3. overview is never null (empty string means "not generated yet").  
 4. state is never null.  
-5. decomposed never goes from true back to false.  
+5. expanded never goes from true back to false.  
 6. A state change affects only this node.
 
    
@@ -147,42 +146,28 @@ Invariants (always true)
 
 # E3: Edge 
 
-A connection between two nodes in the same topic. An edge is a **value object**: it is defined by its contents (from, to, type), has no id of its own, and never changes after creation. It lives in Topic.edges, not inside ConceptNode.
+A connection between two nodes in the same topic. An edge is a **value object**: it is defined by its contents (from, to), has no id of its own, and never changes after creation. It lives in Topic.edges.
 
 Instance variables
 
 | Name | Type | Description |
 | ----- | ----- | ----- |
-| fromNodeId  | final String | ConceptNode.id where the edge starts. For a HIERARCHY edge this is the **parent**.  |
-| toNodeId  | final String | ConceptNode.id where the edge ends. For a HIERARCHY edge this is the **child**. |
-| type  | final String | Edge type, restricted to "HIERARCHY" or "RELATED\_TO" (constants below), defined as public static final String.  |
+| fromNodeId  | final String | ConceptNode.id where the edge starts, acting as the **parent (prerequisite)**.  |
+| toNodeId  | final String | ConceptNode.id where the edge ends, acting as the **child(build-on concept)**. |
 
 Java shape: A record is the natural fit: immutable, no setters, automatic equals.
 
 java
 
 ```java
-public record Edge(String fromNodeId, String toNodeId, String type) {
-    public static final String HIERARCHY  = "HIERARCHY";
-    public static final String RELATED_TO = "RELATED_TO";
-
+public record Edge(String fromNodeId, String toNodeId) {
     public Edge {
         if (fromNodeId == null || fromNodeId.isBlank()
                 || toNodeId == null || toNodeId.isBlank()) {
-            throw new IllegalArgumentException("Edge endpoints cannot be blank");
+            throw new IllegalArgumentException("Edge endpoints cannot be null or blank");
         }
         if (fromNodeId.equals(toNodeId)) {
             throw new IllegalArgumentException("Edge cannot connect a node to itself");
-        }
-        if (!HIERARCHY.equals(type) && !RELATED_TO.equals(type)) {
-            throw new IllegalArgumentException("Invalid edge type: " + type);
-        }
-        // RELATED_TO is undirected: store endpoints in a fixed order so that
-        // (A,B) and (B,A) are the same edge and record equality just works.
-        if (RELATED_TO.equals(type) && fromNodeId.compareTo(toNodeId) > 0) {
-            String tmp = fromNodeId;
-            fromNodeId = toNodeId;
-            toNodeId = tmp;
         }
     }
 }
@@ -190,27 +175,22 @@ public record Edge(String fromNodeId, String toNodeId, String type) {
 
 Methods
 
-The record generates fromNodeId(), toNodeId(), type(), equals(), hashCode() and toString(). There are **no setters**. Optional helpers:
+The record generates fromNodeId(), toNodeId(), equals(), hashCode() and toString(). There are **no setters**. Optional helpers:
 
-* isHierarchy(): HIERARCHY.equals(type).  
-* isDirected(): true for HIERARCHY, false for RELATED\_TO.  
-* involves(String nodeId): true if the node is either endpoint. Useful for deleting a node's edges and for RELATED\_TO lookups.  
-* otherEnd(String nodeId): returns the endpoint that is not nodeId (throws if the node is not part of the edge). Useful for undirected links where "from/to" has no meaning.
+* isEndpoint(String nodeId): true if the node is either endpoint. Useful for deleting a node's edges.
 
 Invariants (always true)
 
 1. fromNodeId and toNodeId are non-null and non-blank.  
 2. fromNodeId is not equal to toNodeId (no self-edges).  
-3. type is exactly HIERARCHY or RELATED\_TO.  
-4. The edge never changes after creation.  
-5. For RELATED\_TO, (A, B) and (B, A) are the same edge   
-6. For HIERARCHY, fromNodeId is the parent and toNodeId is the child, always.
+3. The edge never changes after creation.  
+4. fromNodeId is the parent and toNodeId is the child, always.
 
-Notes: For Database mapping**,** suggest table: edges(topic\_id, from\_node\_id, to\_node\_id, type) with a composite primary key over all four columns, so SQLite also blocks duplicates.
+Notes: For Database mapping**,** suggest table: edges(from\_node\_id, to\_node\_id) with a composite primary key over two columns, so SQLite also blocks duplicates.
 
 # E4: Conversation
 
-The chat thread attached to one concept node (Q4): the multi-turn follow-up questions a student asks about that concept, and the model's answers. It is linked to its conceptNode by nodeId. Its contents, Message, are small immutable **value objects**.
+The chat thread attached to one concept node (Q4): the multi-turn follow-up questions a student asks about that concept, and the model's answers. It is linked to its conceptNode by nodeId. Its contents, Message, are immutable **value objects**.
 
 Instance variables
 
@@ -223,7 +203,7 @@ Methods
 
 Construction
 
-* Conversation(String nodeId): creates an empty conversation. Rejects a null or blank nodeId.  
+* Conversation(String nodeId): creates an empty conversation. Rejects a null nodeId.  
 * Conversation(String nodeId, List\<Message\> messages): for **reconstituting** from SQLite. Copies the list (new ArrayList\<\>(messages)) so the caller cannot keep a reference to the internal list.
 
 Getters
@@ -234,7 +214,7 @@ Getters
 
 Adding messages
 
-* addMessage(String role, String content): validates the role (Message.USER or Message.ASSISTANT) and rejects null or blank content, then appends new Message(role, content, Instant.now()). The entity stamps the time itself. 
+* addMessage(Role role, String content, Instant timestamp): rejects null or blank content, then appends new Message(role, content, timestamp). The entity stamps the time itself. 
 
 Context for the LLM (optional)
 
@@ -242,23 +222,22 @@ Context for the LLM (optional)
 
 Invariants
 
-1. nodeId is non-null, non-blank, and never changes.  
+1. nodeId is non-null and never changes.  
 2. messages are never null and are in chronological order (append-only).  
-3. Every message has a valid role (user or assistant) and a non-null timestamp.  
+3. Every message has a non-null role and a non-null timestamp.  
 4. The internal list is never exposed; callers only see copies.
 
 Notes and questions for the team
 
-**Lazy loading.** The tree and overview do not need chat history. Load the conversation only when the chat panel opens.
+**Lazy loading.** The graph and overview do not need chat history. Load the conversation only when the chat panel opens.
 
 **Lifecycle rules:**
 
-1. Deleting a node must also delete its conversation.  
-2. Detaching a subtree (G14) must move the conversations of **every** node in that subtree.
+1. Deleting a node must also delete its conversation.
 
-**Database mapping.** Suggested table: messages(node\_id, position, role, content, created\_at), ordered by position (an auto-increment sequence), with role stored as "user" / "assistant", which is exactly what OpenAI-compatible APIs expect. created\_at can be stored as epoch milliseconds.
+**Database mapping.** Suggested table: messages(node\_id, position, role, content, created\_at), ordered by position (an auto-increment sequence). Role is saved as text with role.name() and read back with Role.valueOf(text). Keep lowercase mapping in the gateway. created\_at can be stored as epoch milliseconds.
 
-# E4: Message
+# E5: Message
 
 Message is a plain immutable record with no id. Two messages with the same role, content, and timestamp are interchangeable.
 
@@ -269,16 +248,15 @@ package entity;
 
 import java.time.Instant;
 
-public record Message(String role, String content, Instant timestamp) {
+public record Message(Role role, String content, Instant timestamp) {
 
-    public static final String USER = "user";            // matches the API's role names
-    public static final String ASSISTANT = "assistant";
+    public enum Role {USER, ASSISTANT};            // matches the API's role names
 
     public Message {
-        if (role == null || !(role.equals(USER) || role.equals(ASSISTANT))) {
+        if (role == null) {
             throw new IllegalArgumentException("Invalid role: " + role);
         }
-        if (content == null || timestamp == null) {
+        if (content == null || content.isBlank() || timestamp == null) {
             throw new IllegalArgumentException("content and timestamp cannot be null");
         }
     }
@@ -289,3 +267,4 @@ Notes on Message:
 
 * content is raw markdown from the user or model.  
 * timestamp is the moment the message was created in memory, not when it was saved.
+* Topic does not hold conversations. When nodes are removed, the repository deletes conversations in the same database transaction as the nodes and edges
