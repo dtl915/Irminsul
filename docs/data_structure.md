@@ -17,6 +17,7 @@ Methods
 Construction and lookup
 
 * Topic(String name, ConceptNode root): generates the ID, registers the root, sets rootNodeId.  
+* Topic(String id, String name, String rootNodeId, Collection\<ConceptNode\> nodes, Collection\<Edge\> edges): for reconstituting the graph loaded from SQLite
 * getId(), getName(), getRootNodeId()   
 * getNode(String nodeId): returns the node. Throw IllegalArgumentException if no node has that ID.  
 * getNodes(): read-only view (Collections.unmodifiableCollection).  
