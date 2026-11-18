@@ -1,7 +1,7 @@
 package use_case.gateway;
 
-import java.util.Set;
+import java.util.List;
 
-public record ExpansionResult(String overview, Set<String> prereqs, Set<String> children) {
+public record ExpansionResult(String overview, List<String> prereqs, List<String> children) {
 
 }
