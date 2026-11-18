@@ -1,4 +1,4 @@
-package use_case.gateways;
+package use_case.gateway;
 
 public class ConversationRepository {
 
