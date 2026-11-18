@@ -27,7 +27,6 @@ classDiagram
     }
     class EdgeDto {
         <<record>>
-        String id
         String fromNodeId
         String toNodeId
     }
@@ -41,7 +40,7 @@ classDiagram
         <<record>>
         String role
         String content
-        int time
+        long time
     }
     class ConversationDto {
         <<record>>
@@ -99,8 +98,8 @@ classDiagram
     class ExpansionResult {
         <<record>>
         String overview
-        Set~String~ prereqs
-        Set~String~ children
+        List~String~ prereqs
+        List~String~ children
     }
     class ProviderSettings {
         <<record>>
@@ -112,7 +111,7 @@ classDiagram
         <<record>>
         String id
         String name
-        long createdAt
+        long updatedAt
     }
     class RepositoryException
 
@@ -193,11 +192,9 @@ classDiagram
     class OpenNodeInteractor
     class OpenNodeInputData { <<record>> String nodeId }
     class OpenNodeOutputBoundary { <<interface>> +prepareSuccessView(OpenNodeOutputData) +prepareFailView(String) }
-    class OpenNodeOutputData { <<record>> NodeDto node }
-    class LLMOutputBoundary { <<interface>> }
+    class OpenNodeOutputData { <<record>> NodeDto node; List~NodeDto~ prereqs; List~NodeDto~ children }
     OpenNodeInteractor ..|> OpenNodeInputBoundary
     OpenNodeInteractor ..> OpenNodeOutputBoundary
-    OpenNodeOutputBoundary --|> LLMOutputBoundary
     OpenNodeInputBoundary ..> OpenNodeInputData
     OpenNodeOutputBoundary ..> OpenNodeOutputData
     OpenNodeOutputData o-- NodeDto
@@ -250,11 +247,13 @@ classDiagram
     class DeleteNodeInteractor
     class DeleteNodeInputData { <<record>> String nodeId; boolean confirmed }
     class DeleteNodeOutputBoundary { <<interface>> +prepareSuccessView(DeleteNodeOutputData) +prepareFailView(String) +prepareConfirmationView(List~String~) }
-    class DeleteNodeOutputData { <<record>> List~String~ nodeIdsToDelete }
+    class DeleteNodeOutputData { <<record>> List~DeleteConfirmationData~ removedNodeIds }
+    class DeleteConfirmationData { <<record>> String nodeId; String title }
     DeleteNodeInteractor ..|> DeleteNodeInputBoundary
     DeleteNodeInteractor ..> DeleteNodeOutputBoundary
     DeleteNodeInputBoundary ..> DeleteNodeInputData
     DeleteNodeOutputBoundary ..> DeleteNodeOutputData
+    DeleteNodeOutputData o-- DeleteConfirmationData
 ```
 
 ### rename_node

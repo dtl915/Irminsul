@@ -1,8 +1,6 @@
 package use_case.open_node;
 
-import use_case.share.LLMOutputBoundary;
-
-public interface OpenNodeOutputBoundary extends LLMOutputBoundary {
+public interface OpenNodeOutputBoundary {
     void prepareSuccessView(OpenNodeOutputData outputData);
 
     void prepareFailView(String message);
