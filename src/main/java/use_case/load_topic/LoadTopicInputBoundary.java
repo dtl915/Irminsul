@@ -1,5 +1,5 @@
 package use_case.load_topic;
 
-public class LoadTopicInputBoundary {
-
+public interface LoadTopicInputBoundary {
+    void execute(LoadTopicInputData inputData);
 }

@@ -1,5 +1,5 @@
 package use_case.open_conversation;
 
-public class OpenConversationInputData {
+public record OpenConversationInputData(String nodeId) {
 
 }

@@ -1,5 +1,9 @@
 package use_case.startup;
 
-public class StartupOutputBoundary {
+public interface StartupOutputBoundary {
+    void prepareSuccessView(StartupOutputData outputData);
 
+    void prepareFailView(String message);
+
+    void prepareInstanceExistView();
 }

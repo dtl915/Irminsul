@@ -1,5 +1,5 @@
 package use_case.ask_question;
 
-public class AskQuestionInputBoundary {
-
+public interface AskQuestionInputBoundary {
+    void execute(AskQuestionInputData inputData);
 }

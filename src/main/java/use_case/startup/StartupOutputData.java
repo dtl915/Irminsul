@@ -1,5 +1,9 @@
 package use_case.startup;
 
-public class StartupOutputData {
+import java.util.List;
+
+import use_case.gateway.TopicSummary;
+
+public record StartupOutputData(List<TopicSummary> summaries) {
 
 }

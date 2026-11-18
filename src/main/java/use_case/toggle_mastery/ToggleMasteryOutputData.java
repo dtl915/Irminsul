@@ -1,5 +1,5 @@
 package use_case.toggle_mastery;
 
-public class ToggleMasteryOutputData {
+public record ToggleMasteryOutputData(String nodeId, String newState) {
 
 }

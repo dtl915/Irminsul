@@ -1,5 +1,5 @@
 package use_case.settings;
 
-public class SettingsInputBoundary {
-
+public interface SettingsInputBoundary {
+    void execute(SettingsInputData inputData);
 }

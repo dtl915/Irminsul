@@ -1,5 +1,9 @@
 package use_case.create_topic;
 
-public class CreateTopicOutputBoundary {
+import use_case.share.LLMOutputBoundary;
 
+public interface CreateTopicOutputBoundary extends LLMOutputBoundary {
+    void prepareSuccessView(CreateTopicOutputData outputData);
+
+    void prepareFailView(String message);
 }

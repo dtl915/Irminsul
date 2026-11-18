@@ -1,5 +1,5 @@
 package use_case.rename_node;
 
-public class RenameNodeInputBoundary {
-
+public interface RenameNodeInputBoundary {
+    void execute(RenameNodeInputData inputData);
 }

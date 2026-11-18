@@ -1,5 +1,5 @@
 package use_case.open_node;
 
-public class OpenNodeInputBoundary {
-
+public interface OpenNodeInputBoundary {
+    void execute(OpenNodeInputData inputData);
 }

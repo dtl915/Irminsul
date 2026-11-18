@@ -1,5 +1,5 @@
 package use_case.startup;
 
-public class StartupInputBoundary {
-
+public interface StartupInputBoundary {
+    void execute(StartupInputData inputData);
 }

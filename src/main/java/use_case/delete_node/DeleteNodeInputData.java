@@ -1,5 +1,5 @@
 package use_case.delete_node;
 
-public class DeleteNodeInputData {
+public record DeleteNodeInputData(String nodeId, boolean confirmed) {
 
 }
