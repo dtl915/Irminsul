@@ -1,5 +1,7 @@
 package use_case.toggle_mastery;
 
-public class ToggleMasteryOutputBoundary {
+public interface ToggleMasteryOutputBoundary {
+    void prepareSuccessView(ToggleMasteryOutputData outputData);
 
+    void prepareFailView(String message);
 }

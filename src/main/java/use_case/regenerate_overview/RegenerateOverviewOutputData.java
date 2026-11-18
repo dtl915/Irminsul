@@ -1,5 +1,5 @@
 package use_case.regenerate_overview;
 
-public class RegenerateOverviewOutputData {
+public record RegenerateOverviewOutputData(String nodeId, String overview) {
 
 }

@@ -1,5 +1,5 @@
 package use_case.open_conversation;
 
-public class OpenConversationInputBoundary {
-
+public interface OpenConversationInputBoundary {
+    void execute(OpenConversationInputData inputData);
 }

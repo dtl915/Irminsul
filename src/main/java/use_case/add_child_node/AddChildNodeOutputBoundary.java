@@ -1,5 +1,7 @@
 package use_case.add_child_node;
 
-public class AddChildNodeOutputBoundary {
+public interface AddChildNodeOutputBoundary {
+    void prepareSuccessView(AddChildNodeOutputData outputData);
 
+    void prepareFailView(String message);
 }

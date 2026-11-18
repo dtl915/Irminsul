@@ -1,5 +1,7 @@
 package use_case.load_topic;
 
-public class LoadTopicOutputBoundary {
+public interface LoadTopicOutputBoundary {
+    void prepareSuccessView(LoadTopicOutputData outputData);
 
+    void prepareFailView(String message);
 }

@@ -1,5 +1,7 @@
 package use_case.delete_node;
 
-public class DeleteNodeOutputData {
+import java.util.List;
+
+public record DeleteNodeOutputData(List<String> nodeIdsToDelete) {
 
 }

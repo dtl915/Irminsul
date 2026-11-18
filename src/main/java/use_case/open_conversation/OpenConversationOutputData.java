@@ -1,5 +1,7 @@
 package use_case.open_conversation;
 
-public class OpenConversationOutputData {
+import use_case.share.ConversationDto;
+
+public record OpenConversationOutputData(ConversationDto conversation) {
 
 }

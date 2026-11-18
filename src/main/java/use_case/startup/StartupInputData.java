@@ -1,5 +1,5 @@
 package use_case.startup;
 
-public class StartupInputData {
+public record StartupInputData() {
 
 }

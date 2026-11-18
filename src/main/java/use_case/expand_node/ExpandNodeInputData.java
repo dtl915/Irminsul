@@ -1,5 +1,5 @@
 package use_case.expand_node;
 
-public class ExpandNodeInputData {
+public record ExpandNodeInputData(String nodeId) {
 
 }

@@ -1,5 +1,4 @@
 package use_case.create_topic;
 
-public class CreateTopicInputData {
-
+public record CreateTopicInputData(String title) {
 }

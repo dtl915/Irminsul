@@ -1,5 +1,7 @@
 package use_case.rename_node;
 
-public class RenameNodeOutputBoundary {
+public interface RenameNodeOutputBoundary {
+    void prepareSuccessView(RenameNodeOutputData outputData);
 
+    void prepareFailView(String message);
 }

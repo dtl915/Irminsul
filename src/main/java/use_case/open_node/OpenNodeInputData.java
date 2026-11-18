@@ -1,5 +1,5 @@
 package use_case.open_node;
 
-public class OpenNodeInputData {
+public record OpenNodeInputData(String nodeId) {
 
 }

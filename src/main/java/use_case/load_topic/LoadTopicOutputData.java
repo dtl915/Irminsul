@@ -1,5 +1,7 @@
 package use_case.load_topic;
 
-public class LoadTopicOutputData {
+import use_case.share.TopicDto;
+
+public record LoadTopicOutputData(TopicDto topic) {
 
 }

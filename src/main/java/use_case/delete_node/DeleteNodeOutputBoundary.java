@@ -1,5 +1,11 @@
 package use_case.delete_node;
 
-public class DeleteNodeOutputBoundary {
+import java.util.List;
 
+public interface DeleteNodeOutputBoundary {
+    void prepareSuccessView(DeleteNodeOutputData outputData);
+
+    void prepareFailView(String message);
+
+    void prepareConfirmationView(List<String> titlesToRemove);
 }

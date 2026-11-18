@@ -1,5 +1,5 @@
 package use_case.delete_node;
 
-public class DeleteNodeInputBoundary {
-
+public interface DeleteNodeInputBoundary {
+    void execute(DeleteNodeInputData inputData);
 }

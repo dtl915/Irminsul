@@ -1,5 +1,5 @@
 package use_case.rename_node;
 
-public class RenameNodeInputData {
+public record RenameNodeInputData(String nodeId, String newTitle) {
 
 }
