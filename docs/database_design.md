@@ -9,29 +9,31 @@ Rules
 3. Enums are stored as Java names (ProgressState, Role), written with name() and read with valueOf() which are built-in enum methods in Java. Note enums are strictly case-sensitive, so stored name and returned value must both be capitalized  
 4. Booleans are stored as 0 and 1, and timestamps as epoch milliseconds (Instant.toEpochMilli) which are integers  
 5. Deleting a row from nodes table removes all its edges and messages, as long as foreign keys are turned on for the connection
+6. Always use ON CONFLICT ... DO UPDATE, never INSERT OR REPLACE since they delete, trigging delete cascade, and wipe all edges and messages which are not recoverable.
 
 Relationships / references  
-topic.root\_node\_id \--\> nodes.id  
+topic.root\_node\_id \--\> nodes.id  (deferred)
+nodes.topic\_id \--\> topic.id,  (ON DELETE CASCADE)
 edges.from\_node\_id \--\> nodes.id   (ON DELETE CASCADE)  
 edges.to\_node\_id   \--\> nodes.id   (ON DELETE CASCADE)  
 messages.node\_id   \--\> nodes.id   (ON DELETE CASCADE)
 
 Table for topic (at most one row since only supports one graph for MVP)
 
-| row\_id | topic\_id | topic\_name | root\_node\_id |
+| guard | id | name | root\_node\_id |
 | :---- | :---- | :---- | :---- |
 
-* Row\_id: Integer  
+* guard: Integer  
   * Primary key (uniquely identifies rows) must equal 1, which allows at most 1 row  
   * Entity variable: N/A  
-* Node\_id: text  
+* id: text  
   * Not null, unique, store UUID of topic  
-  * Entity variable: [Topic.id](http://Topic.id)  
-* Topic\_name: text  
+  * Entity variable: Topic\_id
+* name: text  
   * Not null, not blank, store topic name  
-  * Entity variable: [Topic.name](http://Topic.name)  
+  * Entity variable: Topic\_name 
 * Root\_node\_id: text  
-  * Not null, points to [nodes.id](http://nodes.id)  
+  * Not null, points to Nodes\_id 
   * Checked at commit (deferred foreign key), i.e. link is checked at the end of the transaction  
   * Stores ID of the root node  
   * Entity variable: Topic.rootNodeId
@@ -40,22 +42,25 @@ Database refuses to delete the root node inside the nodes table, since it is alw
 
 Table for node (one row per concept)
 
-| node\_id | node\_title | node\_overview | node\_state | node\_expanded |
+| id | topic\_id | title | overview | state | expanded |
 | :---- | :---- | :---- | :---- | :---- |
 
-* Node\_id: text  
+* id: text  
   * Primary key, not null, unique, stores UUID of the node  
   * Entity variable: ConceptNode.id  
-* Node\_title: text  
+* Topic\_id: text
+  * Not null, stores UUID of the topic
+  * Entity variable: Topic.id
+* title: text  
   * Not null, not blank, stores short title of the node  
   * Entity variable: ConceptNode.title  
-* Node\_overview: text  
+* overview: text  
   * Not null, default “”, stores a max 800 words markdown overview of the node   
   * Entity variable: ConceptNode.overview  
-* Node\_state: text  
+* state: text  
   * Not null, stores the progress state of the node, default “UNIVISITED”, one of {“UNVISITED”, “VISITED”, “MASTERED”}  
   * Entity variable: ConceptNode.state  
-* Node\_expanded: Integer  
+* expanded: Integer  
   * Not null, only 0 or 1, indicating boolean value  
   * Entity variable: ConceptNode.expanded
 
@@ -65,11 +70,11 @@ Table for edges (one row per link)
 | :---- | :---- |
 
 * From\_node\_id: text  
-  * Not null, points to [nodes.id](http://nodes.id), ON DELETE CASCADE  
+  * Not null, points to nodes\_id, ON DELETE CASCADE  
   * Stores parent / prerequisite of the node  
   * Entity variable: Edge.fromNodeId  
 * To\_node\_id: text  
-  * Not null, points to [nodes.id](http://nodes.id), ON DELETE CASCADE  
+  * Not null, points to nodes\_id, ON DELETE CASCADE  
   * Stores child / subconcept of the node  
   * Entity variable: Edge.toNodeId
 
@@ -78,15 +83,15 @@ Index on to\_node\_id so finding node’s parents is fast. The primary key alrea
 
 Table for messages (one row per message. A full conversation is all rows with the specified node\_id)
 
-| order | node\_id | role  | content | timestamp |
+| id | node\_id | role  | content | timestamp |
 | :---- | :---- | :---- | :---- | :---- |
 
-* Position: Integer   
+* id: Integer   
   * Primary key, auto-increment  
   * Stores the order of message across the table  
   * Entity variable: N/A  
 * Node\_id: text  
-  * Not null, points to [nodes.id](http://nodes.id), ON DELETE CASCADE  
+  * Not null, points to nodes\_id, ON DELETE CASCADE  
   * Stores which node’s conversation the message belongs to  
   * Entity variable: Conversation.nodeId  
 * Role: text  
@@ -100,21 +105,29 @@ Table for messages (one row per message. A full conversation is all rows with th
   * Entity variable: Message.timestamp
 
 Integer primary key autoincrement makes SQLite order each row inserted  
-Index on (node\_id, position) so loading a node’s chat just requires filtering node\_id
+Index on (node\_id, id) so loading a node’s chat just requires filtering node\_id
 
 TopicRepository Interface
 
 Interactors use this interface to save and load the entire graph and its conversations. 
 
-Optional\<Topic\> loadGraph()
+List<TopicSummary> listTopics()
+
+* return a list of id and name of each saved topic. TopicSummary is a small record, e.g. record TopicSummary(String id, String name)
+
+Optional\<Topic\> loadGraph(String topicId)
 
 * Return the saved graph or returns empty if database holds nothing
 
-Void saveGraph(Topic topic)
+void saveGraph(Topic topic)
 
 * Save the entire graph so database matches topic exactly  
 * Nodes that are no longer in the topic are deleted and edges and messages too, all in one transaction  
 * Call after every change, implementing the autosave feature
+
+void deleteTopic(String topicId)
+
+* Used to start a new graph for MVP
 
 Conversation loadConversation(String nodeId)
 
