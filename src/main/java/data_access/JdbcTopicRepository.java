@@ -13,13 +13,16 @@ import use_case.gateway.TopicSummary;
 
 public class JdbcTopicRepository implements TopicRepository {
 
-    private Connection connection;
-    private TopicDao topicDao;
-    private NodeDao nodeDao;
-    private EdgeDao edgeDao;
+    private final Connection connection;
+    private final TopicDao topicDao;
+    private final NodeDao nodeDao;
+    private final EdgeDao edgeDao;
 
-    public JdbcTopicRepository(String url) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public JdbcTopicRepository(Connection connection) {
+        this.connection = connection;
+        this.topicDao = new TopicDao(connection);
+        this.nodeDao = new NodeDao(connection);
+        this.edgeDao = new EdgeDao(connection);
     }
 
     @Override
