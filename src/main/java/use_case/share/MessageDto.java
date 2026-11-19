@@ -1,5 +1,12 @@
 package use_case.share;
 
+/**
+ * A conversation message, for the outer layers.
+ *
+ * @param role    who wrote it (for example the user or the assistant)
+ * @param content the message text
+ * @param time    when it was written, in epoch milliseconds
+ */
 public record MessageDto(String role, String content, long time) {
 
 }

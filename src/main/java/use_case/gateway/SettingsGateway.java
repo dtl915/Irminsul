@@ -4,7 +4,11 @@ import java.util.Optional;
 
 import use_case.exceptions.RepositoryException;
 
+/**
+ * Gateway for persisting the user's LLM provider settings.
+ */
 public interface SettingsGateway {
+
     /**
      * Saves the user's provider settings, replacing any saved before.
      *
