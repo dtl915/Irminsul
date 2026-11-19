@@ -7,5 +7,5 @@ public interface DeleteNodeOutputBoundary {
 
     void prepareFailView(String message);
 
-    void prepareConfirmationView(List<String> titlesToRemove);
+    void prepareConfirmationView(List<DeleteConfirmationData> titlesToRemove);
 }

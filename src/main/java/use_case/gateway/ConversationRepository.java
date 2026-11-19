@@ -1,6 +1,7 @@
 package use_case.gateway;
 
 import entity.Conversation;
+import use_case.exceptions.RepositoryException;
 
 public interface ConversationRepository {
 

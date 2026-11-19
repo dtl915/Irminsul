@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 import entity.Topic;
+import use_case.exceptions.RepositoryException;
 
 public interface TopicRepository {
 

@@ -4,4 +4,6 @@ public interface SettingsInputBoundary {
     void execute(SettingsInputData inputData);
 
     void loadSettings();
+
+    void loadCurrent();
 }
