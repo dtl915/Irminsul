@@ -6,6 +6,6 @@ import interface_adapter.ViewModel;
 public class TopicViewModel extends ViewModel<TopicViewState> {
 
     public TopicViewModel() {
-        super("graph", TopicViewState.empty());
+        super("topic view", TopicViewState.empty());
     }
 }
