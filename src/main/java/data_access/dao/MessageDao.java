@@ -7,16 +7,22 @@ import entity.Message;
 
 public class MessageDao {
 
-    public void addMessages(Connection c, String nodeId, List<Message> messages) {
+    private final Connection connection;
+
+    public MessageDao(Connection connection) {
+        this.connection = connection;
+    }
+
+    public void addMessages(String nodeId, List<Message> messages) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /** oldest first */
-    public List<Message> getMessagesByNode(Connection c, String nodeId) {
+    public List<Message> getMessagesByNode(String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public int countMessageByNode(Connection c, String nodeId) {
+    public int countMessageByNode(String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
