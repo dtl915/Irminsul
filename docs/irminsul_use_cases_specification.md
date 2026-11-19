@@ -365,29 +365,34 @@
 ### UC-11: Configure API Settings
 
 * **Primary Actor:** Student
-* **Secondary Actors (Data Access):** `SettingsGateway`, `LLMGateway`
+* **Secondary Actors (Data Access):** `SettingsGateway`
 * **Preconditions:** None.
-* **Trigger:** The user opens the settings and enters or updates their API provider credentials.
-* **Input:** The base URL, model name, and API key.
-* **Output:** A confirmation that the settings were saved and the active provider configuration was updated.
+* **Trigger:** The user opens the settings to view or update their API provider settings.
+* **Input:** The base URL, model name, and (optionally) a new API key.
+* **Output:** The saved base URL and model name and whether an API key is saved (never the key itself), and a confirmation once the settings are saved.
 * **Main Success Scenario (Primary Course):**
-  1. The user enters the base URL, model name, and API key and confirms.
-  2. The system validates that the required values are not blank.
-  3. The system stores the credentials in local configuration storage (without ever logging the API key).
-  4. The system updates the active language model client configuration.
-  5. The system confirms the settings were saved.
+  1. The user opens the settings.
+  2. The system shows the saved base URL and model name, and whether an API key is saved (never the key itself).
+  3. The user updates the base URL, model name and, optionally, the API key, and confirms.
+  4. The system validates that the base URL and model name are not blank, and that an API key is available: either the newly entered one, or the saved one if the key field was left blank.
+  5. The system stores the settings in local configuration storage, keeping the saved API key if no new one was entered, and never logging the API key.
+  6. The new settings apply to all subsequent requests to the language model service.
+  7. The system confirms that the settings were saved.
 * **Extensions (Alternative Courses):**
-  * **2a. Missing API key or base URL:** The system alerts the user to provide the missing value.
-  * **3a. Failed to write the configuration:** The system alerts the user with a clear error and does not crash.
-* **Success Outcome (Postconditions):** The credentials are stored locally and the active provider configuration reflects them.
+  * **2a. No settings have been saved yet:** The system shows an empty form and indicates that no API key is saved.
+  * **2b. The saved settings cannot be read:** The system alerts the user and shows an empty form.
+  * **4a. The base URL or model name is blank, or no API key is available:** The system alerts the user to provide the missing value; nothing is saved.
+  * **5a. The settings cannot be written:** The system alerts the user with a clear error and does not crash.
+* **Success Outcome (Postconditions):** The settings are stored locally, the API key is kept or replaced as entered, and all subsequent language model requests use the new settings.
 * **Clean Architecture Mapping:**
   * **Controller:** `SettingsController`
-  * **Input Boundary + Data:** `SettingsInputBoundary` / `SettingsInputData(String baseUrl, String modelName, String apiKey)`
+  * **Input Boundary + Data:** `SettingsInputBoundary` (`loadCurrent()`, `execute(SettingsInputData)`) / `SettingsInputData(String baseUrl, String modelName, String apiKey)` (`apiKey` may be blank to keep the saved key)
   * **Interactor:** `SettingsInteractor`
-  * **Data Access Interfaces:** `SettingsGateway`, `LLMGateway`
-  * **Output Boundary + Data:** `SettingsOutputBoundary` / `SettingsOutputData(String confirmationMessage)`
+  * **Data Access Interface:** `SettingsGateway` (`loadSettings()`, `saveSettings(ProviderSettings)`)
+  * **Output Boundary + Data:** `SettingsOutputBoundary` (`prepareCurrentSettingsView`, `prepareSuccessView`, `prepareFailView`) / `SettingsOutputData(String baseUrl, String modelName, boolean hasApiKey)`
   * **Presenter + ViewModel:** `SettingsPresenter` / `SettingsViewModel`
   * **Entities:** none
+
 * **Relevant spec IDs:** N1, N2, N10, N9
 
 ---
