@@ -1,4 +1,4 @@
-package interface_adapter.graph;
+package interface_adapter.view_model.graph;
 
 import java.util.ArrayList;
 import java.util.List;

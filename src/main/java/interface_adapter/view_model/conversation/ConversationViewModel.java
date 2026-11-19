@@ -1,6 +1,6 @@
-package interface_adapter.conversation;
+package interface_adapter.view_model.conversation;
 
-import interface_adapter.ViewModel;
+import interface_adapter.view_model.ViewModel;
 
 public class ConversationViewModel extends ViewModel<ConversationViewState> {
 

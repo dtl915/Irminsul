@@ -1,4 +1,4 @@
-package interface_adapter.node_detail;
+package interface_adapter.view_model.node_detail;
 
 import java.util.ArrayList;
 import java.util.List;
