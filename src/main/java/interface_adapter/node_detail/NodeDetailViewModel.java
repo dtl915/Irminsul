@@ -1,5 +1,11 @@
 package interface_adapter.node_detail;
 
-public class NodeDetailViewModel {
+import interface_adapter.ViewModel;
+
+public class NodeDetailViewModel extends ViewModel<NodeDetailViewState> {
+
+    public NodeDetailViewModel() {
+        super("node detail", null);
+    }
 
 }

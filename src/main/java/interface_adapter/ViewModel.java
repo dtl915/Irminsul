@@ -7,12 +7,11 @@ import java.beans.PropertyChangeSupport;
  * A view model holding one immutable state, which notifies its view of changes.
  */
 public class ViewModel<T> {
+    public static final String STATE_PROPERTY = "state";
 
     private final String viewName;
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
     private T state;
-
-    public static final String STATE_PROPERTY = "state";
 
     public ViewModel(String viewName, T initialState) {
         this.viewName = viewName;
@@ -29,6 +28,7 @@ public class ViewModel<T> {
 
     public void setState(T state) {
         this.state = state;
+        firePropertyChanged();
     }
 
     public void firePropertyChanged() {
