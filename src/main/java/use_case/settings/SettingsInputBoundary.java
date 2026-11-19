@@ -19,11 +19,6 @@ public interface SettingsInputBoundary {
      * Loads the saved settings, for example so the settings screen can show
      * them. The result is reported through the output boundary.
      */
-    void loadSavedSettings();
+    void loadSettings();
 
-    /**
-     * Loads the settings currently in effect and presents them through
-     * {@link SettingsOutputBoundary#prepareCurrentSettingsView}.
-     */
-    void loadCurrentSettings();
 }

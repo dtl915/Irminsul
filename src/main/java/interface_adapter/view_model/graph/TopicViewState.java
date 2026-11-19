@@ -12,19 +12,23 @@ import use_case.share.TopicDto;
 /**
  * What the graph screen shows.
  *
- * @param topic          the displayed topic, or null if none is open
- * @param selectedNodeId the id of the selected node, or null if none is
- *                       selected
- * @param errorMessage   the error to show, or null if there is none
- * @param pendingDelete  the data of nodes to be deleted, awaiting the user's
- *                       confirmation, or null
+ * @param topic                 the displayed topic, or null if none is open
+ * @param selectedNodeId        the id of the selected node, or null if none is
+ *                              selected
+ * @param errorMessage          the error to show, or null if there is none
+ * @param pendingDelete         the data of nodes to be deleted, awaiting the
+ *                              user's
+ *                              confirmation, or empty if none
+ * @param pendingDeleteTargetId the id of the node the user asked to delete,
+ *                              or null if no deletion is pending
  */
 public record TopicViewState(
 
         TopicDto topic,
         String selectedNodeId,
         String errorMessage,
-        DeleteConfirmationData pendingDelete) {
+        List<DeleteConfirmationData> pendingDelete,
+        String pendingDeleteTargetId) {
 
     /**
      * Returns the state with no topic, selection, error or pending deletion.
@@ -32,7 +36,7 @@ public record TopicViewState(
      * @return the empty state
      */
     public static TopicViewState empty() {
-        return new TopicViewState(null, null, null, null);
+        return new TopicViewState(null, null, null, List.of(), null);
     }
 
     /**
@@ -42,7 +46,7 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withError(String message) {
-        return new TopicViewState(topic, selectedNodeId, message, pendingDelete);
+        return new TopicViewState(topic, selectedNodeId, message, pendingDelete, pendingDeleteTargetId);
     }
 
     /**
@@ -53,7 +57,7 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withTopic(TopicDto newTopic) {
-        return new TopicViewState(newTopic, null, null, null);
+        return new TopicViewState(newTopic, null, null, List.of(), null);
     }
 
     /**
@@ -71,7 +75,7 @@ public record TopicViewState(
         newEdges.addAll(edges);
 
         TopicDto newTopic = new TopicDto(topic.rootNodeId(), List.copyOf(newNodes), List.copyOf(newEdges));
-        return new TopicViewState(newTopic, selectedNodeId, null, null);
+        return new TopicViewState(newTopic, selectedNodeId, null, List.of(), null);
     }
 
     /**
@@ -85,7 +89,7 @@ public record TopicViewState(
                 .map(n -> n.nodeId().equals(updated.nodeId()) ? updated : n)
                 .toList();
         TopicDto newTopic = new TopicDto(topic.rootNodeId(), nodes, topic.edges());
-        return new TopicViewState(newTopic, selectedNodeId, null, pendingDelete);
+        return new TopicViewState(newTopic, selectedNodeId, null, pendingDelete, pendingDeleteTargetId);
     }
 
     /**
@@ -105,17 +109,18 @@ public record TopicViewState(
                 .toList();
         String selection = (selectedNodeId != null && removedIds.contains(selectedNodeId)) ? null : selectedNodeId;
         TopicDto newTopic = new TopicDto(topic.rootNodeId(), nodes, edges);
-        return new TopicViewState(newTopic, selection, null, null);
+        return new TopicViewState(newTopic, selection, null, List.of(), null);
     }
 
     /**
      * Returns this state waiting for the user to confirm a deletion.
      *
-     * @param data the deletion to confirm
+     * @param targetId the id of the node the user asked to delete
+     * @param data     the deletion to confirm
      * @return the new state
      */
-    public TopicViewState withPendingDelete(DeleteConfirmationData data) {
-        return new TopicViewState(topic, selectedNodeId, null, data);
+    public TopicViewState withPendingDelete(String targetId, List<DeleteConfirmationData> data) {
+        return new TopicViewState(topic, selectedNodeId, null, List.copyOf(data), targetId);
     }
 
     /**
@@ -125,6 +130,15 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withSelection(String selectedNodeId) {
-        return new TopicViewState(topic, selectedNodeId, null, null);
+        return new TopicViewState(topic, selectedNodeId, null, List.of(), null);
+    }
+
+    /**
+     * Whether a deletion is waiting for the user's confirmation.
+     *
+     * @return true if the confirmation dialog should be shown
+     */
+    public boolean hasPendingDelete() {
+        return pendingDeleteTargetId != null;
     }
 }
