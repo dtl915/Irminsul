@@ -8,25 +8,31 @@ import entity.Topic;
 
 public class TopicDao {
 
-    public void upsertTopic(Connection c, Topic topic, long updatedAt) {
+    private final Connection connection;
+
+    public TopicDao(Connection connection) {
+        this.connection = connection;
+    }
+
+    public void upsertTopic(Topic topic, long updatedAt) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public Optional<TopicRow> getTopic(Connection c, String topicId) {
+    public Optional<TopicRow> getTopic(String topicId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /** most recent topics first */
-    public List<TopicRow> getTopics(Connection c) {
+    public List<TopicRow> getTopics() {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public void deleteTopic(Connection c, String topicId) {
+    public void deleteTopic(String topicId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
     /** updates updatedAt field of the topic */
-    public void touch(Connection c, String topicId, long time) {
+    public void touch(String topicId, long time) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 

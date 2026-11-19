@@ -8,23 +8,29 @@ import entity.ConceptNode;
 
 public class NodeDao {
 
-    public void upsertNode(Connection c, String topicId, ConceptNode node) {
+    private final Connection connection;
+
+    public NodeDao(Connection connection) {
+        this.connection = connection;
+    }
+
+    public void upsertNode(String topicId, ConceptNode node) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public Optional<ConceptNode> getNode(Connection c, String nodeId) {
+    public Optional<ConceptNode> getNode(String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public Optional<String> getTopicIdByNode(Connection c, String nodeId) {
+    public Optional<String> getTopicIdByNode(String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public List<ConceptNode> getNodesByTopic(Connection c, String topicId) {
+    public List<ConceptNode> getNodesByTopic(String topicId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public void deleteNode(Connection c, String nodeId) {
+    public void deleteNode(String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 

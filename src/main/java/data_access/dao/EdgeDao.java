@@ -6,12 +6,18 @@ import entity.Edge;
 
 public class EdgeDao {
 
+    private final Connection connection;
+
+    public EdgeDao(Connection connection) {
+        this.connection = connection;
+    }
+
     /** add edge if absent in database */
-    public void addEdge(Connection c, String topicId, Edge edge) {
+    public void addEdge(String topicId, Edge edge) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public List<Edge> getEdgesByTopic(Connection c, String topicId) {
+    public List<Edge> getEdgesByTopic(String topicId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
