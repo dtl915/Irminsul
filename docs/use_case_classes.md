@@ -1,8 +1,11 @@
 # Use Case Layer — Class Diagrams
 
-Package `use_case`. Diagrams are Mermaid. Interactors are currently empty stubs, so the
-`implements` / `uses` arrows from interactors show the intended design.
-`LLMOutputBoundary` lives in `use_case.share`; `TopicSummary` in `use_case.gateway`.
+Package `use_case`. Diagrams are Mermaid. Every interactor implements its input boundary
+(method bodies are still empty); the `uses` arrow from an interactor to its output boundary
+shows the intended design. Interactor dependencies on gateways are not drawn until they exist
+in code. Each use case is numbered as in `irminsul_use_cases_specification.md`.
+`LLMOutputBoundary` lives in `use_case.share`; `TopicSummary` in `use_case.gateway`;
+the exceptions live in `use_case.exceptions`.
 
 ## 1. share (DTOs and strategy)
 
@@ -114,10 +117,17 @@ classDiagram
         long updatedAt
     }
     class RepositoryException
+    class LLMException
+    class MissingSettingsException
+    RepositoryException --|> RuntimeException
+    LLMException --|> RuntimeException
+    MissingSettingsException --|> RuntimeException
 
     LLMGateway ..> ConceptContext
     LLMGateway ..> ExpansionResult
     LLMGateway ..> Conversation
+    LLMGateway ..> LLMException
+    LLMGateway ..> MissingSettingsException
     TopicRepository ..> TopicSummary
     TopicRepository ..> Topic
     ConversationRepository ..> Conversation
@@ -130,7 +140,7 @@ classDiagram
 
 ## 3. Use cases
 
-### startup
+### UC-14 Initialize Application Workspace & Manage Storage Locks (`startup`)
 
 ```mermaid
 classDiagram
@@ -147,7 +157,7 @@ classDiagram
     StartupOutputData o-- TopicSummary
 ```
 
-### create_topic
+### UC-1 Create a New Topic from a Root Concept (`create_topic`)
 
 ```mermaid
 classDiagram
@@ -166,7 +176,7 @@ classDiagram
     CreateTopicOutputData o-- TopicDto
 ```
 
-### load_topic
+### UC-13 Load a Saved Topic (Resume) (`load_topic`)
 
 ```mermaid
 classDiagram
@@ -183,7 +193,7 @@ classDiagram
     LoadTopicOutputData o-- TopicDto
 ```
 
-### open_node
+### UC-3 Open an Expanded Concept Node (View & Mark Visited) (`open_node`)
 
 ```mermaid
 classDiagram
@@ -200,7 +210,7 @@ classDiagram
     OpenNodeOutputData o-- NodeDto
 ```
 
-### expand_node
+### UC-2 Expand a Concept Node (One Level) (`expand_node`)
 
 ```mermaid
 classDiagram
@@ -220,7 +230,7 @@ classDiagram
     ExpandNodeOutputData o-- EdgeDto
 ```
 
-### add_child_node
+### UC-6 Manually Add a Child Concept (`add_child_node`)
 
 ```mermaid
 classDiagram
@@ -238,7 +248,7 @@ classDiagram
     AddChildNodeOutputData o-- EdgeDto
 ```
 
-### delete_node
+### UC-7 Delete a Concept Node (`delete_node`)
 
 ```mermaid
 classDiagram
@@ -246,17 +256,17 @@ classDiagram
     class DeleteNodeInputBoundary { <<interface>> +execute(DeleteNodeInputData) }
     class DeleteNodeInteractor
     class DeleteNodeInputData { <<record>> String nodeId; boolean confirmed }
-    class DeleteNodeOutputBoundary { <<interface>> +prepareSuccessView(DeleteNodeOutputData) +prepareFailView(String) +prepareConfirmationView(List~String~) }
-    class DeleteNodeOutputData { <<record>> List~DeleteConfirmationData~ removedNodeIds }
+    class DeleteNodeOutputBoundary { <<interface>> +prepareSuccessView(DeleteNodeOutputData) +prepareFailView(String) +prepareConfirmationView(List~DeleteConfirmationData~) }
+    class DeleteNodeOutputData { <<record>> List~String~ removedNodeIds }
     class DeleteConfirmationData { <<record>> String nodeId; String title }
     DeleteNodeInteractor ..|> DeleteNodeInputBoundary
     DeleteNodeInteractor ..> DeleteNodeOutputBoundary
     DeleteNodeInputBoundary ..> DeleteNodeInputData
     DeleteNodeOutputBoundary ..> DeleteNodeOutputData
-    DeleteNodeOutputData o-- DeleteConfirmationData
+    DeleteNodeOutputBoundary ..> DeleteConfirmationData
 ```
 
-### rename_node
+### UC-5 Rename a Concept Node (`rename_node`)
 
 ```mermaid
 classDiagram
@@ -272,7 +282,7 @@ classDiagram
     RenameNodeOutputBoundary ..> RenameNodeOutputData
 ```
 
-### toggle_mastery
+### UC-8 Toggle Mastery of a Concept Node (`toggle_mastery`)
 
 ```mermaid
 classDiagram
@@ -288,7 +298,7 @@ classDiagram
     ToggleMasteryOutputBoundary ..> ToggleMasteryOutputData
 ```
 
-### regenerate_overview
+### UC-4 Regenerate a Concept's Overview (`regenerate_overview`)
 
 ```mermaid
 classDiagram
@@ -306,7 +316,7 @@ classDiagram
     RegenerateOverviewOutputBoundary ..> RegenerateOverviewOutputData
 ```
 
-### ask_question
+### UC-10 Ask a Follow-up Question (`ask_question`)
 
 ```mermaid
 classDiagram
@@ -325,7 +335,7 @@ classDiagram
     AskQuestionOutputData o-- MessageDto
 ```
 
-### open_conversation
+### UC-9 Open a Node Conversation (Load History) (`open_conversation`)
 
 ```mermaid
 classDiagram
@@ -342,15 +352,15 @@ classDiagram
     OpenConversationOutputData o-- ConversationDto
 ```
 
-### settings
+### UC-11 Configure API Settings (`settings`)
 
 ```mermaid
 classDiagram
     direction LR
-    class SettingsInputBoundary { <<interface>> +execute(SettingsInputData) }
+    class SettingsInputBoundary { <<interface>> +execute(SettingsInputData) +loadSavedSettings() +loadCurrentSettings() }
     class SettingsInteractor
     class SettingsInputData { <<record>> String baseUrl; String modelName; String apiKey }
-    class SettingsOutputBoundary { <<interface>> +prepareSuccessView(SettingsOutputData) +prepareFailView(String) }
+    class SettingsOutputBoundary { <<interface>> +prepareSuccessView(SettingsOutputData) +prepareFailView(String) +prepareCurrentSettingsView(SettingsOutputData) }
     class SettingsOutputData { <<record>> String baseUrl; String modelName; boolean hasApiKey }
     SettingsInteractor ..|> SettingsInputBoundary
     SettingsInteractor ..> SettingsOutputBoundary
