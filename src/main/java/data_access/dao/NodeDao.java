@@ -1,23 +1,31 @@
 package data_access.dao;
 
+import java.sql.Connection;
 import java.util.List;
+import java.util.Optional;
 
 import entity.ConceptNode;
 
 public class NodeDao {
-    public void updateNode(ConceptNode node) {
+
+    public void upsertNode(Connection c, String topicId, ConceptNode node) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public ConceptNode getNode(String nodeId) {
+    public Optional<ConceptNode> getNode(Connection c, String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public List<ConceptNode> getNodesByTopic(String topicId) {
+    public Optional<String> getTopicIdByNode(Connection c, String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public ConceptNode deleteNode(String nodeId) {
+    public List<ConceptNode> getNodesByTopic(Connection c, String topicId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
+
+    public void deleteNode(Connection c, String nodeId) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+
 }
