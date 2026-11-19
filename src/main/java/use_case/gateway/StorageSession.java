@@ -2,6 +2,10 @@ package use_case.gateway;
 
 import use_case.exceptions.RepositoryException;
 
+/**
+ * Gateway for the storage session's lifetime: it guarantees that only one
+ * instance of the application uses the storage at a time.
+ */
 public interface StorageSession {
 
     /**
