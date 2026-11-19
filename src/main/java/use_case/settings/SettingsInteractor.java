@@ -7,10 +7,7 @@ public class SettingsInteractor implements SettingsInputBoundary {
     }
 
     @Override
-    public void loadSavedSettings() {
-    }
+    public void loadSettings() {
 
-    @Override
-    public void loadCurrentSettings() {
     }
 }

@@ -17,6 +17,6 @@ public class DeleteNodePresenter implements DeleteNodeOutputBoundary {
     }
 
     @Override
-    public void prepareConfirmationView(List<DeleteConfirmationData> titlesToRemove) {
+    public void prepareConfirmationView(String targetNodeId, List<DeleteConfirmationData> titlesToRemove) {
     }
 }

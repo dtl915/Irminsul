@@ -3,7 +3,7 @@ package interface_adapter.regenerate_overview;
 import use_case.regenerate_overview.RegenerateOverviewOutputBoundary;
 import use_case.regenerate_overview.RegenerateOverviewOutputData;
 
-public class RegenerateOverviewPresentor implements RegenerateOverviewOutputBoundary {
+public class RegenerateOverviewPresenter implements RegenerateOverviewOutputBoundary {
 
     @Override
     public void prepareSuccessView(RegenerateOverviewOutputData outputData) {

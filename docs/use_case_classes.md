@@ -367,3 +367,22 @@ classDiagram
     SettingsInputBoundary ..> SettingsInputData
     SettingsOutputBoundary ..> SettingsOutputData
 ```
+
+## 4. Interactor dependencies
+
+The gateways (and `ContextBuilder`) each interactor receives through its constructor.
+Each interactor also receives its own output boundary.
+
+| Interactor | Depends on |
+| --- | --- |
+| Startup | StorageSession, TopicRepository |
+| CreateTopic | TopicRepository, LLMGateway, a ContextBuilder |
+| LoadTopic | TopicRepository |
+| OpenNode | TopicRepository |
+| ExpandNode | TopicRepository, LLMGateway, a ContextBuilder |
+| AddChildNode, RenameNode, ToggleMastery | TopicRepository |
+| DeleteNode | TopicRepository |
+| RegenerateOverview | TopicRepository, LLMGateway, a ContextBuilder |
+| OpenConversation | ConversationRepository |
+| AskQuestion | TopicRepository, ConversationRepository, LLMGateway, a ContextBuilder |
+| Settings | SettingsGateway |
