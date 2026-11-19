@@ -2,6 +2,8 @@ package use_case.gateway;
 
 import java.util.Optional;
 
+import use_case.exceptions.RepositoryException;
+
 public interface SettingsGateway {
     /**
      * Saves the user's provider settings, replacing any saved before.
