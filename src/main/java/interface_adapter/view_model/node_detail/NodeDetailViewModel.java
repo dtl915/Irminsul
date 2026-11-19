@@ -1,6 +1,6 @@
-package interface_adapter.node_detail;
+package interface_adapter.view_model.node_detail;
 
-import interface_adapter.ViewModel;
+import interface_adapter.view_model.ViewModel;
 
 public class NodeDetailViewModel extends ViewModel<NodeDetailViewState> {
 

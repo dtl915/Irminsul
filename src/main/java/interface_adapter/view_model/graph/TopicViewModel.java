@@ -1,6 +1,6 @@
-package interface_adapter.graph;
+package interface_adapter.view_model.graph;
 
-import interface_adapter.ViewModel;
+import interface_adapter.view_model.ViewModel;
 
 /** The graph screen's view model. */
 public class TopicViewModel extends ViewModel<TopicViewState> {

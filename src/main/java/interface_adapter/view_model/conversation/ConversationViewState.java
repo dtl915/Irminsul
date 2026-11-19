@@ -1,4 +1,4 @@
-package interface_adapter.conversation;
+package interface_adapter.view_model.conversation;
 
 import java.util.ArrayList;
 import java.util.List;
