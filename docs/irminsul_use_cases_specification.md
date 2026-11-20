@@ -5,11 +5,13 @@
 > This specification combines the Week 5 Use Case writing template with the Week 6 Clean Architecture mapping format. Every use case includes the seven core behavioral elements (Name, Primary Actor, Preconditions, Trigger, Main Success Scenario, Extensions, Success Outcome) alongside Input, Output, and Primary Course. Behavioral text strictly describes *what* the system does without referencing UI widgets, file paths, or implementation details; class names and architectural boundaries are isolated in each use case's **Clean Architecture Mapping** section.
 >
 > **Alignment Notes (Irminsul MVP Spec & PR Review):**
-> 1. **Clean Architecture & Dependency Inversion (DIP):** Gateway interfaces (`LLMGateway`, `TopicRepository`, `ConversationRepository`, `StorageSession`, `SettingsGateway`) reside in `use_case/`; `Controller`, `Presenter`, and `ViewModel` reside in `interface_adapter/`; concrete implementations reside in `data_access/`.
-> 2. **Interface Segregation Principle (ISP):** Persistence and session responsibilities are separated into `TopicRepository` (graph persistence & atomic deletion), `ConversationRepository` (message history), and `StorageSession` (per-topic storage allocation & OS-level file locking).
-> 3. **Pure DTO Boundaries:** `InputData` carries only raw user input (e.g., `nodeId`, `title`, `questionText`), while `Interactor` queries entities for context; `OutputData` contains only primitive values and plain DTOs (never Entities).
+> 1. **Clean Architecture & Dependency Inversion (DIP):** Gateway interfaces (`LLMGateway`, `TopicRepository`, `ConversationRepository`, `StorageSession`, `SettingsGateway`) reside in `use_case/`; `Controller` and `Presenter` reside in `interface_adapter/<use_case>/`, the view models and view states in `interface_adapter/view_model/`; concrete implementations reside in `data_access/`.
+> 2. **Interface Segregation Principle (ISP):** Persistence and session responsibilities are separated into `TopicRepository` (graph persistence & atomic deletion), `ConversationRepository` (message history), `SettingsGateway` (API provider settings), and `StorageSession` (the single-instance lock only; it does not allocate storage).
+> 3. **Pure DTO Boundaries:** `InputData` carries only raw user input (e.g., `nodeId`, `title`, `questionText`), while `Interactor` queries entities for context; `OutputData` contains only primitive values and plain DTOs (`NodeDto`, `EdgeDto`, `TopicDto`, `MessageDto`, `ConversationDto`, never Entities).
 > 4. **Irminsul Domain & JavaFX Stack:** Aligned with single edge type `"builds on"` (G2, G17, R1), bidirectional expansion returning **3–5 prerequisites (parents)** and **3–5 sub-concepts (children)** (R1–R3), G5 connectivity-based deletion, and the JavaFX + `WebView` + KaTeX stack.
 > 5. **One Topic at a Time (G1):** One topic is open at a time. The user switches topics through the startup launcher. Only one instance of the application runs at a time.
+> 6. **One Database:** All topics live in one SQLite database (see `database_design.md`). The only per-installation lock is the single-instance lock file; there are no per-topic files or per-topic locks.
+> 7. **Class diagrams:** `use_case_classes.md` has one class diagram per use case showing every class it touches; this document specifies behaviour and the class names each use case needs.
 
 ---
 
@@ -17,7 +19,7 @@
 
 | ID | Use Case Name | Primary Actor | Key Interfaces / Entities | Suggested Lead |
 | --- | --- | --- | --- | --- |
-| UC-1 | Create a New Topic from a Root Concept | Student | `LLMGateway`, `TopicRepository`, `StorageSession`; `Topic`, `ConceptNode`, `Edge` | Member 1 |
+| UC-1 | Create a New Topic from a Root Concept | Student | `LLMGateway`, `TopicRepository`; `Topic`, `ConceptNode`, `Edge` | Member 1 |
 | UC-2 | Expand a Concept Node (One Level) | Student | `LLMGateway`, `TopicRepository`; `Topic`, `ConceptNode`, `Edge` | Member 1 |
 | UC-3 | Open an Expanded Concept Node (View & Mark Visited) | Student | `TopicRepository`; `Topic`, `ConceptNode` | Member 1 |
 | UC-4 | Regenerate a Concept's Overview | Student | `LLMGateway`, `TopicRepository`; `Topic`, `ConceptNode` | Member 1 |
@@ -27,12 +29,12 @@
 | UC-8 | Toggle Mastery of a Concept Node | Student | `TopicRepository`; `Topic`, `ConceptNode` | Member 2 |
 | UC-9 | Open a Node Conversation (Load History) | Student | `ConversationRepository`; `Conversation`, `Message` | Member 3 |
 | UC-10 | Ask a Follow-up Question | Student | `LLMGateway`, `TopicRepository`, `ConversationRepository`; `Topic`, `ConceptNode`, `Conversation`, `Message` | Member 3 |
-| UC-11 | Configure API Settings | Student | `SettingsGateway`, `LLMGateway` | Member 3 |
+| UC-11 | Configure API Settings | Student | `SettingsGateway` | Member 3 |
 | UC-12 | Persist the Topic Graph (Autosave) | System | `TopicRepository`; `Topic` | Shared |
-| UC-13 | Load a Saved Topic (Resume) | Student | `TopicRepository`, `StorageSession`; `Topic`, `ConceptNode`, `Edge` | Member 3 |
-| UC-14 | Initialize Application Workspace & Manage Storage Locks | System | `StorageSession`; `Topic` | Member 3 / Shared |
+| UC-13 | Load a Saved Topic (Resume) | Student | `TopicRepository`; `Topic`, `ConceptNode`, `Edge` | Member 3 |
+| UC-14 | Initialize Application Workspace & Manage Storage Locks | System | `StorageSession`, `TopicRepository` | Member 3 / Shared |
 
-> * **Team Notes on Open / Deferred Items:** Underlying SQLite table schema details (`data_access/`) await final database design; whether `UNVISITED` nodes may transition directly to `MASTERED` in `UC-8` and the exact conversation history window size `n` in `UC-10` (`N7`) remain open for team confirmation.
+> * **Team Notes on Open / Deferred Items:** The SQLite schema is specified in `database_design.md`; whether `UNVISITED` nodes may transition directly to `MASTERED` in `UC-8` and the exact conversation history window size `n` in `UC-10` (`N7`) remain open for team confirmation.
 
 ---
 
@@ -47,17 +49,20 @@
 * `use_case/<use_case_name>/` — Application business rules (owns gateway interfaces for Dependency Inversion):
   * Contains `<UseCase>InputBoundary`, `<UseCase>InputData`, `<UseCase>Interactor`, `<UseCase>OutputBoundary`, and `<UseCase>OutputData`.
   * **Gateway Interfaces (`use_case/gateway/`, segregated per ISP):**
-    * `LLMGateway` — `expandConcept(...)`, `regenerateOverview(...)`, `answerQuestion(...)`.
-    * `TopicRepository` — `save(Topic)`, `loadTopic(String topicId)`, `deleteNodesAndConversations(Set<String> nodeIds)` (atomic transaction).
-    * `ConversationRepository` — `saveConversation(Conversation)`, `loadConversation(String nodeId)`.
-    * `StorageSession` — `listSavedTopics()`, `allocateAndLock(String topicId)`, `acquireLock(String topicId)`, `releaseLock()`.
-    * `SettingsGateway` — `saveSettings(...)`, `loadSettings()`.
+    * `LLMGateway` — `expand(ConceptContext)`, `reExpand(ConceptContext, ExpansionResult)`, `regenerate(ConceptContext)`, `askQuestion(ConceptContext, Conversation, String)`; data classes `ConceptContext(title, overview, relatedTitles)` and `ExpansionResult(overview, prereqs, children)`.
+    * `TopicRepository` — `listTopics()` (returns `TopicSummary(id, name, updatedAt)`, most recent first), `loadTopic(String topicId)`, `getCurrentTopic()`, `save(Topic)`, `deleteNodes(Set<String> nodeIds)` (one atomic transaction; the nodes' edges and conversations are removed with them by the database's cascading deletes).
+    * `ConversationRepository` — `loadConversation(String nodeId)` (oldest message first; empty if none), `saveConversation(Conversation)`.
+    * `StorageSession` — `acquireInstanceLock()` (false if another instance holds it), `releaseInstanceLock()`.
+    * `SettingsGateway` — `saveSettings(ProviderSettings)`, `loadSettings()` (`Optional<ProviderSettings>`).
+  * **Shared (`use_case/share/`):** the DTOs `NodeDto`, `EdgeDto`, `TopicDto`, `MessageDto`, `ConversationDto`; the `ContextBuilder` strategy (`build(Topic, nodeId)` returns the `ConceptContext` sent to the LLM); and `LLMOutputBoundary` (`prepareMissingSettingsView()`), which the output boundaries of the four LLM use cases (UC-1, 2, 4, 10) extend.
+  * **Exceptions (`use_case/exceptions/`):** `RepositoryException`, `LLMException`, `MissingSettingsException`.
 * `interface_adapter/<use_case_name>/` — Interface adapters:
-  * Contains `<UseCase>Controller`, `<UseCase>Presenter`, and shared `<Area>ViewModel`.
+  * Contains `<UseCase>Controller` and `<UseCase>Presenter`. The shared view models live in `interface_adapter/view_model/`: `ViewModel<T>` (one immutable record state plus `PropertyChangeSupport`), `StartupViewModel`, `TopicViewModel` (the graph), `NodeDetailViewModel`, `ConversationViewModel`, `SettingsViewModel`, and `ViewManagerModel` (which screen is shown: launcher, graph or settings). Each has a record `…ViewState` changed only through `with…` methods.
   * **DTO Purity Rule:** `InputData` carries only raw user inputs; `OutputData` contains only primitives and plain DTOs (presenters never touch entities).
 * `data_access/` — External data and gateway implementations:
-  * `JdbcTopicRepository`, `JdbcConversationRepository`, `FileStorageSession` (manages per-topic SQLite files under `~/.irminsul/topics/` using OS-level `FileChannel.tryLock()`), `OpenAiLlmGateway` (OpenAI Java SDK in JSON mode, non-streaming), and `LocalSettingsGateway`.
-* `view/` & `app/` — JavaFX views and `AppBuilder` dependency injection:
+  * `JdbcTopicRepository`, `JdbcConversationRepository`, `FileStorageSession` (one lock file, e.g. `~/.irminsul/irminsul.lock`, locked with the OS through `FileChannel.tryLock()`), `OpenAiLlmGateway` (OpenAI Java SDK in JSON mode, non-streaming), and `LocalSettingsGateway`.
+  * `data_access/dao/` — `TopicDao`, `NodeDao`, `EdgeDao`, `MessageDao` and the row record `TopicRow`. Each DAO receives its `Connection` through its constructor; the JDBC repositories create their DAOs from the `Connection` they are given.
+* `view/` & `app/` — JavaFX views and the application entry point and dependency wiring (`Main`, `IrminsulApp`):
   * Views read ViewModels (exposing the concept graph with `"builds on"` edges, icon+colour progress encoding, rendered HTML/KaTeX overviews, and chat messages) and invoke Controllers. LLM calls run in a `JavaFX Task` with a loading indicator, and UI updates run on the `JavaFX Application Thread` (`Platform.runLater`).
 
 ---
@@ -71,7 +76,7 @@
 ### UC-1: Create a New Topic from a Root Concept
 
 * **Primary Actor:** Student
-* **Secondary Actors (Gateways / Data Access):** `LLMGateway`, `TopicRepository`, `StorageSession`
+* **Secondary Actors (Gateways / Data Access):** `LLMGateway`, `TopicRepository`
 * **Preconditions:** No topic is currently open (G1).
 * **Trigger:** The user chooses to start learning a new topic and enters a root concept title.
 * **Input:** The root concept title.
@@ -93,11 +98,11 @@
 * **Success Outcome (Postconditions):** A new topic exists with an expanded root node holding an overview, up to 5 prerequisite parent nodes, and up to 5 child nodes; its progress state is visited, and the graph is saved.
 * **Clean Architecture Mapping:**
   * **Controller:** `CreateTopicController` (in `interface_adapter`)
-  * **Input Boundary + Data:** `CreateTopicInputBoundary` / `CreateTopicInputData(String rootConceptTitle)`
+  * **Input Boundary + Data:** `CreateTopicInputBoundary` / `CreateTopicInputData(String title)`
   * **Interactor:** `CreateTopicInteractor` (in `use_case`)
-  * **Data Access Interfaces:** `LLMGateway`, `TopicRepository`, `StorageSession`
-  * **Output Boundary + Data:** `CreateTopicOutputBoundary` / `CreateTopicOutputData(String topicId, String rootNodeId, String rootTitle, String overviewHtml, List<NodeSummary> prerequisites, List<NodeSummary> childNodes, List<EdgeDto> edges, ProgressState state)`
-  * **Presenter + ViewModel:** `CreateTopicPresenter` / `ConceptGraphViewModel`
+  * **Data Access Interfaces:** `LLMGateway`, `TopicRepository`, plus a `ContextBuilder`
+  * **Output Boundary + Data:** `CreateTopicOutputBoundary` (extends `LLMOutputBoundary`) / `CreateTopicOutputData(TopicDto topic)`
+  * **Presenter + ViewModels:** `CreateTopicPresenter` / `TopicViewModel` (shows the new graph), `ViewManagerModel` (switches from the launcher to the graph screen); `prepareMissingSettingsView()` sends the user to the settings screen
   * **Entities:** `Topic`, `ConceptNode`, `Edge`
 * **Relevant spec IDs:** G1, R1, R2, C1, C2, C5, C10, C11, C12, P1, N4, N5, N6, N9, X5
 
@@ -127,9 +132,9 @@
   * **Controller:** `ExpandNodeController`
   * **Input Boundary + Data:** `ExpandNodeInputBoundary` / `ExpandNodeInputData(String nodeId)` *(Interactor retrieves graph context internally)*
   * **Interactor:** `ExpandNodeInteractor`
-  * **Data Access Interfaces:** `TopicRepository`, `LLMGateway`
-  * **Output Boundary + Data:** `ExpandNodeOutputBoundary` / `ExpandNodeOutputData(String nodeId, String overviewHtml, List<NodeSummary> prerequisites, List<NodeSummary> childNodes, List<EdgeDto> newEdges, ProgressState state)`
-  * **Presenter + ViewModel:** `ExpandNodePresenter` / `ConceptGraphViewModel`
+  * **Data Access Interfaces:** `TopicRepository`, `LLMGateway`, plus a `ContextBuilder`
+  * **Output Boundary + Data:** `ExpandNodeOutputBoundary` (extends `LLMOutputBoundary`) / `ExpandNodeOutputData(NodeDto node, List<NodeDto> newNodes, List<EdgeDto> newEdges)`
+  * **Presenter + ViewModels:** `ExpandNodePresenter` / `TopicViewModel` (adds the new nodes and edges, replaces the expanded node), `NodeDetailViewModel` (shows the node's details)
   * **Entities:** `Topic`, `ConceptNode`, `Edge`
 * **Relevant spec IDs:** R1, R2, R3, C1, C2, C3, C5, C10, C11, C12, P1, N4, N5, N6, N9
 
@@ -155,8 +160,8 @@
   * **Input Boundary + Data:** `OpenNodeInputBoundary` / `OpenNodeInputData(String nodeId)`
   * **Interactor:** `OpenNodeInteractor`
   * **Data Access Interface:** `TopicRepository`
-  * **Output Boundary + Data:** `OpenNodeOutputBoundary` / `OpenNodeOutputData(String nodeId, String title, String overviewHtml, List<NodeSummary> prerequisites, List<NodeSummary> childNodes, ProgressState state)`
-  * **Presenter + ViewModel:** `OpenNodePresenter` / `ConceptNodeViewModel`
+  * **Output Boundary + Data:** `OpenNodeOutputBoundary` / `OpenNodeOutputData(NodeDto node, List<NodeDto> prereqs, List<NodeDto> children)`
+  * **Presenter + ViewModels:** `OpenNodePresenter` / `NodeDetailViewModel` (shows the node), `TopicViewModel` (updates the node's visited state)
   * **Entities:** `Topic`, `ConceptNode`
 * **Relevant spec IDs:** P1, P2, C5, N4
 
@@ -183,9 +188,9 @@
   * **Controller:** `RegenerateOverviewController`
   * **Input Boundary + Data:** `RegenerateOverviewInputBoundary` / `RegenerateOverviewInputData(String nodeId)` *(Interactor retrieves current children's titles from `Topic`)*
   * **Interactor:** `RegenerateOverviewInteractor`
-  * **Data Access Interfaces:** `LLMGateway`, `TopicRepository`
-  * **Output Boundary + Data:** `RegenerateOverviewOutputBoundary` / `RegenerateOverviewOutputData(String nodeId, String overviewHtml)`
-  * **Presenter + ViewModel:** `RegenerateOverviewPresenter` / `ConceptNodeViewModel`
+  * **Data Access Interfaces:** `LLMGateway`, `TopicRepository`, plus a `ContextBuilder`
+  * **Output Boundary + Data:** `RegenerateOverviewOutputBoundary` (extends `LLMOutputBoundary`) / `RegenerateOverviewOutputData(String nodeId, String overview)`
+  * **Presenter + ViewModels:** `RegenerateOverviewPresenter` / `NodeDetailViewModel` (shows the new overview), `TopicViewModel` (the graph's copy of the node)
   * **Entities:** `Topic`, `ConceptNode`
 * **Relevant spec IDs:** C14, C15, C16, C17, C12, N4, N5, N6
 
@@ -213,7 +218,7 @@
   * **Interactor:** `RenameNodeInteractor`
   * **Data Access Interface:** `TopicRepository`
   * **Output Boundary + Data:** `RenameNodeOutputBoundary` / `RenameNodeOutputData(String nodeId, String newTitle)`
-  * **Presenter + ViewModel:** `RenameNodePresenter` / `ConceptGraphViewModel`
+  * **Presenter + ViewModels:** `RenameNodePresenter` / `TopicViewModel`, `NodeDetailViewModel`
   * **Entities:** `Topic`, `ConceptNode`
 * **Relevant spec IDs:** C6, N4
 
@@ -237,11 +242,11 @@
 * **Success Outcome (Postconditions):** A new unexpanded child node is attached under the parent, the parent's overview is unchanged, and the graph is saved.
 * **Clean Architecture Mapping:**
   * **Controller:** `AddChildNodeController`
-  * **Input Boundary + Data:** `AddChildNodeInputBoundary` / `AddChildNodeInputData(String parentNodeId, String childTitle)`
+  * **Input Boundary + Data:** `AddChildNodeInputBoundary` / `AddChildNodeInputData(String parentId, String childTitle)`
   * **Interactor:** `AddChildNodeInteractor`
   * **Data Access Interface:** `TopicRepository`
-  * **Output Boundary + Data:** `AddChildNodeOutputBoundary` / `AddChildNodeOutputData(String parentNodeId, String childNodeId, String childTitle, ProgressState state)`
-  * **Presenter + ViewModel:** `AddChildNodePresenter` / `ConceptGraphViewModel`
+  * **Output Boundary + Data:** `AddChildNodeOutputBoundary` / `AddChildNodeOutputData(NodeDto newNode, EdgeDto newEdge)`
+  * **Presenter + ViewModels:** `AddChildNodePresenter` / `TopicViewModel`, `NodeDetailViewModel`
   * **Entities:** `Topic`, `ConceptNode`, `Edge`
 * **Relevant spec IDs:** R1, R2, C7, C17, N4
 
@@ -270,9 +275,9 @@
   * **Controller:** `DeleteNodeController`
   * **Input Boundary + Data:** `DeleteNodeInputBoundary` / `DeleteNodeInputData(String nodeId, boolean confirmed)`
   * **Interactor:** `DeleteNodeInteractor`
-  * **Data Access Interface:** `TopicRepository` (executes `deleteNodesAndConversations(Set<String> removedNodeIds)` atomically)
-  * **Output Boundary + Data:** `DeleteNodeOutputBoundary` / `DeleteNodeOutputData(Set<String> removedNodeIds)` (and `prepareConfirmationView(List<String> titlesToBeDeleted)`)
-  * **Presenter + ViewModel:** `DeleteNodePresenter` / `ConceptGraphViewModel`
+  * **Data Access Interface:** `TopicRepository` (executes `deleteNodes(Set<String> nodeIds)` atomically; the nodes' edges and conversations go with them through the database's cascading deletes)
+  * **Output Boundary + Data:** `DeleteNodeOutputBoundary` / `DeleteNodeOutputData(List<String> removedNodeIds)`; `prepareConfirmationView(String targetNodeId, List<DeleteConfirmationData> nodesToRemove)` with `DeleteConfirmationData(String nodeId, String title)`
+  * **Presenter + ViewModels:** `DeleteNodePresenter` / `TopicViewModel` (removes the nodes, or holds the pending confirmation and its target id), `NodeDetailViewModel` and `ConversationViewModel` (drop what belonged to removed nodes)
   * **Entities:** `Topic`, `ConceptNode`, `Edge`
 * **Relevant spec IDs:** G5, R2, G23, N4
 
@@ -299,8 +304,8 @@
   * **Input Boundary + Data:** `ToggleMasteryInputBoundary` / `ToggleMasteryInputData(String nodeId)`
   * **Interactor:** `ToggleMasteryInteractor`
   * **Data Access Interface:** `TopicRepository`
-  * **Output Boundary + Data:** `ToggleMasteryOutputBoundary` / `ToggleMasteryOutputData(String nodeId, ProgressState newState)`
-  * **Presenter + ViewModel:** `ToggleMasteryPresenter` / `ConceptGraphViewModel`
+  * **Output Boundary + Data:** `ToggleMasteryOutputBoundary` / `ToggleMasteryOutputData(String nodeId, String newState)`
+  * **Presenter + ViewModels:** `ToggleMasteryPresenter` / `TopicViewModel`, `NodeDetailViewModel`
   * **Entities:** `Topic`, `ConceptNode`
 * **Relevant spec IDs:** P1, P2, P4, P5, N4
 
@@ -325,7 +330,7 @@
   * **Input Boundary + Data:** `OpenConversationInputBoundary` / `OpenConversationInputData(String nodeId)`
   * **Interactor:** `OpenConversationInteractor`
   * **Data Access Interface:** `ConversationRepository`
-  * **Output Boundary + Data:** `OpenConversationOutputBoundary` / `OpenConversationOutputData(String nodeId, List<MessageDto> messages)`
+  * **Output Boundary + Data:** `OpenConversationOutputBoundary` / `OpenConversationOutputData(ConversationDto conversation)`
   * **Presenter + ViewModel:** `OpenConversationPresenter` / `ConversationViewModel`
   * **Entities:** `Conversation`, `Message`
 * **Relevant spec IDs:** Q4
@@ -354,8 +359,8 @@
   * **Controller:** `AskQuestionController`
   * **Input Boundary + Data:** `AskQuestionInputBoundary` / `AskQuestionInputData(String nodeId, String questionText)`
   * **Interactor:** `AskQuestionInteractor`
-  * **Data Access Interfaces:** `LLMGateway`, `TopicRepository`, `ConversationRepository`
-  * **Output Boundary + Data:** `AskQuestionOutputBoundary` / `AskQuestionOutputData(String nodeId, MessageDto userMessage, MessageDto assistantMessage)`
+  * **Data Access Interfaces:** `LLMGateway`, `TopicRepository`, `ConversationRepository`, plus a `ContextBuilder`
+  * **Output Boundary + Data:** `AskQuestionOutputBoundary` (extends `LLMOutputBoundary`) / `AskQuestionOutputData(String nodeId, MessageDto question, MessageDto answer)`
   * **Presenter + ViewModel:** `AskQuestionPresenter` / `ConversationViewModel`
   * **Entities:** `Topic`, `ConceptNode`, `Conversation` (calls `getRecentMessages(n)`), `Message`
 * **Relevant spec IDs:** Q4, N5, N6, N7
@@ -386,7 +391,7 @@
 * **Success Outcome (Postconditions):** The settings are stored locally, the API key is kept or replaced as entered, and all subsequent language model requests use the new settings.
 * **Clean Architecture Mapping:**
   * **Controller:** `SettingsController`
-  * **Input Boundary + Data:** `SettingsInputBoundary` (`loadCurrent()`, `execute(SettingsInputData)`) / `SettingsInputData(String baseUrl, String modelName, String apiKey)` (`apiKey` may be blank to keep the saved key)
+  * **Input Boundary + Data:** `SettingsInputBoundary` (`loadSettings()`, `execute(SettingsInputData)`) / `SettingsInputData(String baseUrl, String modelName, String apiKey)` (`apiKey` may be blank to keep the saved key)
   * **Interactor:** `SettingsInteractor`
   * **Data Access Interface:** `SettingsGateway` (`loadSettings()`, `saveSettings(ProviderSettings)`)
   * **Output Boundary + Data:** `SettingsOutputBoundary` (`prepareCurrentSettingsView`, `prepareSuccessView`, `prepareFailView`) / `SettingsOutputData(String baseUrl, String modelName, boolean hasApiKey)`
@@ -423,25 +428,26 @@
 ### UC-13: Load a Saved Topic (Resume)
 
 * **Primary Actor:** Student
-* **Secondary Actors (Data Access):** `TopicRepository`, `StorageSession`
+* **Secondary Actors (Data Access):** `TopicRepository`
 * **Preconditions:** At least one saved topic exists, and the startup launcher is shown.
 * **Trigger:** The user selects a saved topic from the startup launcher.
 * **Input:** The selected topic identifier.
-* **Output:** The reconstructed topic graph's plain node and edge DTOs for display.
+* **Output:** The reconstructed topic graph as a `TopicDto` (plain node and edge DTOs) for display.
 * **Main Success Scenario (Primary Course):**
   1. The user selects a saved topic.
   2. The system reads the topic and reconstructs its concepts, `"builds on"` edges and progress states (conversations are loaded later, when opened).
   3. The system provides the reconstructed graph for display.
 * **Extensions (Alternative Courses):**
-  * **2a. The saved data is corrupted:** The system alerts the user and returns to the startup launcher without crashing.
+  * **2a. The saved data is corrupted or cannot be read:** The system alerts the user on the startup launcher, which stays on screen, without crashing.
+  * **3a. Another topic was open:** The node details and conversation shown for the previous topic are cleared.
 * **Success Outcome (Postconditions):** The selected saved topic graph is loaded and ready to navigate.
 * **Clean Architecture Mapping:**
   * **Controller:** `LoadTopicController`
   * **Input Boundary + Data:** `LoadTopicInputBoundary` / `LoadTopicInputData(String topicId)`
   * **Interactor:** `LoadTopicInteractor`
-  * **Data Access Interfaces:** `StorageSession`, `TopicRepository`
-  * **Output Boundary + Data:** `LoadTopicOutputBoundary` / `LoadTopicOutputData(String topicId, String topicName, String rootNodeId, List<NodeSummary> nodes, List<EdgeDto> edges)`
-  * **Presenter + ViewModel:** `LoadTopicPresenter` / `ConceptGraphViewModel`
+  * **Data Access Interface:** `TopicRepository`
+  * **Output Boundary + Data:** `LoadTopicOutputBoundary` / `LoadTopicOutputData(TopicDto topic)`
+  * **Presenter + ViewModels:** `LoadTopicPresenter` / `TopicViewModel` (shows the graph), `NodeDetailViewModel` and `ConversationViewModel` (reset to empty), `StartupViewModel` (error message), `ViewManagerModel` (switches to the graph screen)
   * **Entities:** `Topic`, `ConceptNode`, `Edge`
 * **Relevant spec IDs:** G1, N3, N4, X5
 
@@ -450,7 +456,7 @@
 ### UC-14: Initialize Application Workspace & Manage Storage Locks
 
 * **Primary Actor:** System (invoked at application startup and shutdown)
-* **Secondary Actors (Data Access):** `StorageSession`
+* **Secondary Actors (Data Access):** `StorageSession`, `TopicRepository`
 * **Preconditions:** The application is launching.
 * **Trigger:** Application startup and exit.
 * **Input:** None.
@@ -467,10 +473,10 @@
 * **Success Outcome (Postconditions):** Exactly one instance runs, and the user can reach every saved topic.
 * **Clean Architecture Mapping:**
   * **Controller:** `StartupController`
-  * **Input Boundary + Data:** `StartupInputBoundary` / `StartupInputData()`
+  * **Input Boundary + Data:** `StartupInputBoundary` (`execute(StartupInputData)`, `shutdown()`) / `StartupInputData()`
   * **Interactor:** `StartupInteractor`
-  * **Data Access Interface:** `StorageSession` (`listSavedTopics()`, `releaseLock()`)
-  * **Output Boundary + Data:** `StartupOutputBoundary` / `StartupOutputData(List<SavedTopicSummary> savedTopics)`
+  * **Data Access Interfaces:** `StorageSession` (`acquireInstanceLock()`, `releaseInstanceLock()`), `TopicRepository` (`listTopics()`)
+  * **Output Boundary + Data:** `StartupOutputBoundary` (`prepareSuccessView`, `prepareFailView`, `prepareInstanceExistView()` for the already-running case) / `StartupOutputData(List<TopicSummary> summaries)`
   * **Presenter + ViewModel:** `StartupPresenter` / `StartupViewModel`
   * **Entities:** none
 * **Relevant spec IDs:** G1, N3, N4, X5
@@ -482,32 +488,33 @@
 > **Repository Package Conventions (Strict Dependency Rule):**
 > * `entity/`: Domain entities
 > * `use_case/<use_case>/`: Interactor, Input/Output Boundaries, Input/Output Data, and Gateway Interfaces (`use_case/gateway/`)
-> * `interface_adapter/<use_case>/`: Controller, Presenter, and ViewModel
+> * `interface_adapter/<use_case>/`: Controller and Presenter; `interface_adapter/view_model/`: shared view models and view states
 > * `data_access/`: Repository and external service implementations (`JdbcTopicRepository`, `JdbcConversationRepository`, `FileStorageSession`, `OpenAiLlmGateway`, `LocalSettingsGateway`)
-> * `view/` & `app/`: JavaFX views and `AppBuilder` dependency injection wiring
+> * `view/` & `app/`: JavaFX views and dependency wiring (`Main`, `IrminsulApp`)
 
 | Use Case | `use_case/` Layer Classes | `interface_adapter/` Layer Classes |
 | --- | --- | --- |
-| **UC-1 Create Topic** | `CreateTopicInputBoundary` · `CreateTopicInputData` · `CreateTopicInteractor` · `CreateTopicOutputBoundary` · `CreateTopicOutputData` | `CreateTopicController` · `CreateTopicPresenter` (shares `ConceptGraphViewModel`) |
-| **UC-2 Expand Node** | `ExpandNodeInputBoundary` · `ExpandNodeInputData` · `ExpandNodeInteractor` · `ExpandNodeOutputBoundary` · `ExpandNodeOutputData` | `ExpandNodeController` · `ExpandNodePresenter` (`ConceptGraphViewModel`) |
-| **UC-3 Open Expanded Node** | `OpenNodeInputBoundary` · `OpenNodeInputData` · `OpenNodeInteractor` · `OpenNodeOutputBoundary` · `OpenNodeOutputData` | `OpenNodeController` · `OpenNodePresenter` (`ConceptNodeViewModel`) |
-| **UC-4 Regenerate Overview** | `RegenerateOverviewInputBoundary` · `RegenerateOverviewInputData` · `RegenerateOverviewInteractor` · `RegenerateOverviewOutputBoundary` · `RegenerateOverviewOutputData` | `RegenerateOverviewController` · `RegenerateOverviewPresenter` (`ConceptNodeViewModel`) |
-| **UC-5 Rename Node** | `RenameNodeInputBoundary` · `RenameNodeInputData` · `RenameNodeInteractor` · `RenameNodeOutputBoundary` · `RenameNodeOutputData` | `RenameNodeController` · `RenameNodePresenter` (`ConceptGraphViewModel`) |
-| **UC-6 Add Child Node** | `AddChildNodeInputBoundary` · `AddChildNodeInputData` · `AddChildNodeInteractor` · `AddChildNodeOutputBoundary` · `AddChildNodeOutputData` | `AddChildNodeController` · `AddChildNodePresenter` (`ConceptGraphViewModel`) |
-| **UC-7 Delete Node** | `DeleteNodeInputBoundary` · `DeleteNodeInputData` · `DeleteNodeInteractor` · `DeleteNodeOutputBoundary` · `DeleteNodeOutputData` | `DeleteNodeController` · `DeleteNodePresenter` (`ConceptGraphViewModel`) |
-| **UC-8 Toggle Mastery** | `ToggleMasteryInputBoundary` · `ToggleMasteryInputData` · `ToggleMasteryInteractor` · `ToggleMasteryOutputBoundary` · `ToggleMasteryOutputData` | `ToggleMasteryController` · `ToggleMasteryPresenter` (`ConceptGraphViewModel`) |
+| **UC-1 Create Topic** | `CreateTopicInputBoundary` · `CreateTopicInputData` · `CreateTopicInteractor` · `CreateTopicOutputBoundary` · `CreateTopicOutputData` | `CreateTopicController` · `CreateTopicPresenter` (`TopicViewModel`, `ViewManagerModel`) |
+| **UC-2 Expand Node** | `ExpandNodeInputBoundary` · `ExpandNodeInputData` · `ExpandNodeInteractor` · `ExpandNodeOutputBoundary` · `ExpandNodeOutputData` | `ExpandNodeController` · `ExpandNodePresenter` (`TopicViewModel`, `NodeDetailViewModel`) |
+| **UC-3 Open Expanded Node** | `OpenNodeInputBoundary` · `OpenNodeInputData` · `OpenNodeInteractor` · `OpenNodeOutputBoundary` · `OpenNodeOutputData` | `OpenNodeController` · `OpenNodePresenter` (`NodeDetailViewModel`, `TopicViewModel`) |
+| **UC-4 Regenerate Overview** | `RegenerateOverviewInputBoundary` · `RegenerateOverviewInputData` · `RegenerateOverviewInteractor` · `RegenerateOverviewOutputBoundary` · `RegenerateOverviewOutputData` | `RegenerateOverviewController` · `RegenerateOverviewPresenter` (`NodeDetailViewModel`, `TopicViewModel`) |
+| **UC-5 Rename Node** | `RenameNodeInputBoundary` · `RenameNodeInputData` · `RenameNodeInteractor` · `RenameNodeOutputBoundary` · `RenameNodeOutputData` | `RenameNodeController` · `RenameNodePresenter` (`TopicViewModel`, `NodeDetailViewModel`) |
+| **UC-6 Add Child Node** | `AddChildNodeInputBoundary` · `AddChildNodeInputData` · `AddChildNodeInteractor` · `AddChildNodeOutputBoundary` · `AddChildNodeOutputData` | `AddChildNodeController` · `AddChildNodePresenter` (`TopicViewModel`, `NodeDetailViewModel`) |
+| **UC-7 Delete Node** | `DeleteNodeInputBoundary` · `DeleteNodeInputData` · `DeleteNodeInteractor` · `DeleteNodeOutputBoundary` · `DeleteNodeOutputData` | `DeleteNodeController` · `DeleteNodePresenter` (`TopicViewModel`, `NodeDetailViewModel`, `ConversationViewModel`) |
+| **UC-8 Toggle Mastery** | `ToggleMasteryInputBoundary` · `ToggleMasteryInputData` · `ToggleMasteryInteractor` · `ToggleMasteryOutputBoundary` · `ToggleMasteryOutputData` | `ToggleMasteryController` · `ToggleMasteryPresenter` (`TopicViewModel`, `NodeDetailViewModel`) |
 | **UC-9 Open Conversation** | `OpenConversationInputBoundary` · `OpenConversationInputData` · `OpenConversationInteractor` · `OpenConversationOutputBoundary` · `OpenConversationOutputData` | `OpenConversationController` · `OpenConversationPresenter` (`ConversationViewModel`) |
 | **UC-10 Ask Question** | `AskQuestionInputBoundary` · `AskQuestionInputData` · `AskQuestionInteractor` · `AskQuestionOutputBoundary` · `AskQuestionOutputData` | `AskQuestionController` · `AskQuestionPresenter` (`ConversationViewModel`) |
 | **UC-11 Configure Settings** | `SettingsInputBoundary` · `SettingsInputData` · `SettingsInteractor` · `SettingsOutputBoundary` · `SettingsOutputData` | `SettingsController` · `SettingsPresenter` (`SettingsViewModel`) |
 | **UC-12 Persist (Autosave)** | Gateway interface `TopicRepository` (in `use_case/gateway/`) | `data_access/JdbcTopicRepository` (invoked by UC-1–8 interactors) |
-| **UC-13 Load Saved Topic** | `LoadTopicInputBoundary` · `LoadTopicInputData` · `LoadTopicInteractor` · `LoadTopicOutputBoundary` · `LoadTopicOutputData` | `LoadTopicController` · `LoadTopicPresenter` (`ConceptGraphViewModel`) |
+| **UC-13 Load Saved Topic** | `LoadTopicInputBoundary` · `LoadTopicInputData` · `LoadTopicInteractor` · `LoadTopicOutputBoundary` · `LoadTopicOutputData` | `LoadTopicController` · `LoadTopicPresenter` (`TopicViewModel`, `StartupViewModel`, `NodeDetailViewModel`, `ConversationViewModel`, `ViewManagerModel`) |
 | **UC-14 Startup Workspace** | `StartupInputBoundary` · `StartupInputData` · `StartupInteractor` · `StartupOutputBoundary` · `StartupOutputData` | `StartupController` · `StartupPresenter` (`StartupViewModel`) |
 
 **Shared Infrastructure Files (Maintained Once Across the Team)**
-* `entity/`: `Topic`, `ConceptNode`, `Edge`, `Conversation`, `Message`, `ProgressState` (Enum)
+* `entity/`: `Topic`, `ConceptNode` (with the nested enum `States`), `Edge`, `Conversation`, `Message`
 * `use_case/gateway/` (segregated per ISP): `LLMGateway`, `TopicRepository`, `ConversationRepository`, `StorageSession`, `SettingsGateway`
-* `data_access/`: `OpenAiLlmGateway`, `JdbcTopicRepository`, `JdbcConversationRepository`, `FileStorageSession` (`~/.irminsul/topics/` + `FileChannel.tryLock()`), `LocalSettingsGateway`
-* `interface_adapter/` Shared ViewModels: `StartupViewModel`, `ConceptGraphViewModel`, `ConceptNodeViewModel`, `ConversationViewModel`, `SettingsViewModel`
+* `data_access/`: `OpenAiLlmGateway`, `JdbcTopicRepository`, `JdbcConversationRepository`, `FileStorageSession` (one lock file + `FileChannel.tryLock()`), `LocalSettingsGateway`; `data_access/dao/`: `TopicDao`, `NodeDao`, `EdgeDao`, `MessageDao`, `TopicRow`
+* `use_case/share/`: `NodeDto`, `EdgeDto`, `TopicDto`, `MessageDto`, `ConversationDto`, `ContextBuilder`, `LLMOutputBoundary`; `use_case/exceptions/`: `RepositoryException`, `LLMException`, `MissingSettingsException`
+* `interface_adapter/view_model/` shared view models: `ViewModel<T>`, `StartupViewModel`, `TopicViewModel`, `NodeDetailViewModel`, `ConversationViewModel`, `SettingsViewModel`, `ViewManagerModel`, each with a `…ViewState` record
 
 ---
 
