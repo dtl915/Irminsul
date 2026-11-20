@@ -511,6 +511,7 @@ classDiagram
     class TopicDao
     class NodeDao
     class EdgeDao
+    class MessageDao
     class Topic { <<entity>> }
     class Conversation { <<entity>> }
     class ConceptContext { <<record>> }
@@ -536,6 +537,9 @@ classDiagram
     JdbcTopicRepository o-- TopicDao
     JdbcTopicRepository o-- NodeDao
     JdbcTopicRepository o-- EdgeDao
+    JdbcConversationRepository o-- TopicDao
+    JdbcConversationRepository o-- NodeDao
+    JdbcConversationRepository o-- MessageDao
     ContextBuilder ..> Topic
     TopicRepository ..> Topic
     ConversationRepository ..> Conversation
@@ -562,6 +566,9 @@ classDiagram
     class ConversationDto { <<record>> }
     class ConversationRepository { <<interface>> }
     class JdbcConversationRepository
+    class TopicDao
+    class NodeDao
+    class MessageDao
     class Conversation { <<entity>> }
 
     OpenConversationController ..> OpenConversationInputBoundary
@@ -575,6 +582,9 @@ classDiagram
     ConversationViewModel o-- ConversationViewState
     OpenConversationInteractor ..> ConversationRepository
     JdbcConversationRepository ..|> ConversationRepository
+    JdbcConversationRepository o-- TopicDao
+    JdbcConversationRepository o-- NodeDao
+    JdbcConversationRepository o-- MessageDao
     ConversationRepository ..> Conversation
 ```
 
@@ -615,8 +625,6 @@ Notes:
   `prepareMissingSettingsView()` from `LLMOutputBoundary`.
 - `SettingsPresenter` handles `prepareCurrentSettingsView(...)` in addition to success and fail.
 - `StartupPresenter` handles `prepareInstanceExistView()` for the already-running case.
-- `FileStorageSession` does not declare `implements StorageSession` yet; the diagram shows the
-  intended design. `JdbcConversationRepository` does not use any DAO yet.
 - Data-access implementations are stubs that throw `UnsupportedOperationException`.
 
 ## Shared: DTOs and strategy (`use_case.share`)
@@ -868,7 +876,10 @@ classDiagram
     class JdbcConversationRepository
     class OpenAiLlmGateway
     class LocalSettingsGateway
-    class FileStorageSession
+    class FileStorageSession {
+        +acquireInstanceLock() boolean
+        +releaseInstanceLock()
+    }
     class TopicDao {
         +upsertTopic(Topic, long updatedAt)
         +getTopic(String) Optional~TopicRow~
@@ -901,6 +912,9 @@ classDiagram
     JdbcTopicRepository o-- TopicDao
     JdbcTopicRepository o-- NodeDao
     JdbcTopicRepository o-- EdgeDao
+    JdbcConversationRepository o-- TopicDao
+    JdbcConversationRepository o-- NodeDao
+    JdbcConversationRepository o-- MessageDao
     TopicDao ..> TopicRow
     TopicDao ..> Topic
     NodeDao ..> ConceptNode
@@ -908,8 +922,8 @@ classDiagram
     MessageDao ..> Message
 ```
 
-Each DAO receives its `Connection` through its constructor. `MessageDao` is not used by
-`JdbcConversationRepository` yet.
+Each DAO receives its `Connection` through its constructor; each repository creates the DAOs it
+needs from the `Connection` it is given.
 
 
 ## Interactor dependencies
