@@ -22,7 +22,7 @@ public class MessageDao {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public int countMessageByNode(String nodeId) {
+    public int countMessagesByNode(String nodeId) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 

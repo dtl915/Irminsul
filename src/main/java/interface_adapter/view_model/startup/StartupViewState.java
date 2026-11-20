@@ -7,10 +7,10 @@ import use_case.gateway.TopicSummary;
 /**
  * What the startup screen shows.
  *
- * @param summary      id, name, updatedAt of the saved topics
+ * @param topics       id, name, updatedAt of each saved topic
  * @param errorMessage the error to show, or null if there is none
  */
-public record StartupViewState(List<TopicSummary> summary, String errorMessage) {
+public record StartupViewState(List<TopicSummary> topics, String errorMessage) {
 
     /**
      * Returns the state with no topics and no error.
@@ -25,11 +25,11 @@ public record StartupViewState(List<TopicSummary> summary, String errorMessage) 
     /**
      * Returns the state listing the given topics and no error.
      *
-     * @param newSummaries the new topic summaries
+     * @param newTopics the topic summaries to show
      * @return the new state
      */
-    public StartupViewState withSummary(List<TopicSummary> newSummaries) {
-        return new StartupViewState(List.copyOf(newSummaries), null);
+    public StartupViewState withTopics(List<TopicSummary> newTopics) {
+        return new StartupViewState(List.copyOf(newTopics), null);
     }
 
     /**
@@ -39,7 +39,7 @@ public record StartupViewState(List<TopicSummary> summary, String errorMessage) 
      * @return the new state
      */
     public StartupViewState withError(String message) {
-        return new StartupViewState(summary, message);
+        return new StartupViewState(topics, message);
     }
 
 }

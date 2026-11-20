@@ -35,7 +35,7 @@ classDiagram
     class StartupOutputData { <<record>> List~TopicSummary~ summaries }
     class StartupPresenter
     class StartupViewModel
-    class StartupViewState { <<record>> List~TopicSummary~ summary; String errorMessage }
+    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage }
     class TopicSummary { <<record>> }
     class StorageSession { <<interface>> }
     class TopicRepository { <<interface>> }
@@ -59,9 +59,9 @@ classDiagram
     StartupInteractor ..> TopicRepository
     FileStorageSession ..|> StorageSession
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
     TopicRepository ..> TopicSummary
 ```
@@ -81,6 +81,7 @@ classDiagram
     class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
     class TopicViewModel
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class ViewManagerModel { <<screen name>> }
     class TopicDto { <<record>> }
     class TopicRepository { <<interface>> }
     class LLMGateway { <<interface>> }
@@ -104,14 +105,15 @@ classDiagram
     CreateTopicOutputData o-- TopicDto
     CreateTopicPresenter ..> TopicViewModel
     TopicViewModel o-- TopicViewState
+    CreateTopicPresenter ..> ViewManagerModel
     CreateTopicInteractor ..> TopicRepository
     CreateTopicInteractor ..> LLMGateway
     CreateTopicInteractor ..> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     OpenAiLlmGateway ..|> LLMGateway
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     ContextBuilder ..> Topic
     TopicRepository ..> Topic
     LLMGateway ..> ConceptContext
@@ -133,6 +135,13 @@ classDiagram
     class LoadTopicPresenter
     class TopicViewModel
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class StartupViewModel
+    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class ConversationViewModel
+    class ConversationViewState { <<record>> ConversationDto conversation; String errorMessage }
+    class ViewManagerModel { <<screen name>> }
     class TopicDto { <<record>> }
     class TopicRepository { <<interface>> }
     class JdbcTopicRepository
@@ -150,11 +159,18 @@ classDiagram
     LoadTopicOutputData o-- TopicDto
     LoadTopicPresenter ..> TopicViewModel
     TopicViewModel o-- TopicViewState
+    LoadTopicPresenter ..> StartupViewModel
+    StartupViewModel o-- StartupViewState
+    LoadTopicPresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    LoadTopicPresenter ..> ConversationViewModel
+    ConversationViewModel o-- ConversationViewState
+    LoadTopicPresenter ..> ViewManagerModel
     LoadTopicInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
 ```
 
@@ -195,9 +211,9 @@ classDiagram
     TopicViewModel o-- TopicViewState
     OpenNodeInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
 ```
 
@@ -250,9 +266,9 @@ classDiagram
     ExpandNodeInteractor ..> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     OpenAiLlmGateway ..|> LLMGateway
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     ContextBuilder ..> Topic
     TopicRepository ..> Topic
     LLMGateway ..> ConceptContext
@@ -299,9 +315,9 @@ classDiagram
     NodeDetailViewModel o-- NodeDetailViewState
     AddChildNodeInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
 ```
 
@@ -346,9 +362,9 @@ classDiagram
     ConversationViewModel o-- ConversationViewState
     DeleteNodeInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
 ```
 
@@ -387,9 +403,9 @@ classDiagram
     NodeDetailViewModel o-- NodeDetailViewState
     RenameNodeInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
 ```
 
@@ -428,9 +444,9 @@ classDiagram
     NodeDetailViewModel o-- NodeDetailViewState
     ToggleMasteryInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     TopicRepository ..> Topic
 ```
 
@@ -449,6 +465,8 @@ classDiagram
     class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
     class NodeDetailViewModel
     class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
     class TopicRepository { <<interface>> }
     class LLMGateway { <<interface>> }
     class ContextBuilder { <<interface>> }
@@ -459,7 +477,6 @@ classDiagram
     class EdgeDao
     class Topic { <<entity>> }
     class ConceptContext { <<record>> }
-    class ExpansionResult { <<record>> }
 
     RegenerateOverviewController ..> RegenerateOverviewInputBoundary
     RegenerateOverviewInteractor ..|> RegenerateOverviewInputBoundary
@@ -470,18 +487,19 @@ classDiagram
     RegenerateOverviewOutputBoundary --|> LLMOutputBoundary
     RegenerateOverviewPresenter ..> NodeDetailViewModel
     NodeDetailViewModel o-- NodeDetailViewState
+    RegenerateOverviewPresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
     RegenerateOverviewInteractor ..> TopicRepository
     RegenerateOverviewInteractor ..> LLMGateway
     RegenerateOverviewInteractor ..> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     OpenAiLlmGateway ..|> LLMGateway
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
     ContextBuilder ..> Topic
     TopicRepository ..> Topic
     LLMGateway ..> ConceptContext
-    LLMGateway ..> ExpansionResult
     ContextBuilder ..> ConceptContext
 ```
 
@@ -514,8 +532,8 @@ classDiagram
     class MessageDao
     class Topic { <<entity>> }
     class Conversation { <<entity>> }
+    class Message { <<entity>> }
     class ConceptContext { <<record>> }
-    class ExpansionResult { <<record>> }
 
     AskQuestionController ..> AskQuestionInputBoundary
     AskQuestionInteractor ..|> AskQuestionInputBoundary
@@ -534,19 +552,19 @@ classDiagram
     JdbcTopicRepository ..|> TopicRepository
     JdbcConversationRepository ..|> ConversationRepository
     OpenAiLlmGateway ..|> LLMGateway
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
-    JdbcConversationRepository o-- TopicDao
-    JdbcConversationRepository o-- NodeDao
-    JdbcConversationRepository o-- MessageDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
+    JdbcConversationRepository *-- TopicDao
+    JdbcConversationRepository *-- NodeDao
+    JdbcConversationRepository *-- MessageDao
     ContextBuilder ..> Topic
     TopicRepository ..> Topic
     ConversationRepository ..> Conversation
     LLMGateway ..> ConceptContext
-    LLMGateway ..> ExpansionResult
     LLMGateway ..> Conversation
     ContextBuilder ..> ConceptContext
+    AskQuestionInteractor ..> Message
 ```
 
 ### UC-9 Open a Node Conversation (Load History) (`open_conversation`)
@@ -582,9 +600,9 @@ classDiagram
     ConversationViewModel o-- ConversationViewState
     OpenConversationInteractor ..> ConversationRepository
     JdbcConversationRepository ..|> ConversationRepository
-    JdbcConversationRepository o-- TopicDao
-    JdbcConversationRepository o-- NodeDao
-    JdbcConversationRepository o-- MessageDao
+    JdbcConversationRepository *-- TopicDao
+    JdbcConversationRepository *-- NodeDao
+    JdbcConversationRepository *-- MessageDao
     ConversationRepository ..> Conversation
 ```
 
@@ -789,10 +807,10 @@ classDiagram
     }
     class StartupViewState {
         <<record>>
-        List~TopicSummary~ summary
+        List~TopicSummary~ topics
         String errorMessage
         +empty()$ StartupViewState
-        +withSummary(List~TopicSummary~)
+        +withTopics(List~TopicSummary~)
         +withError(String)
     }
     class TopicViewState {
@@ -901,7 +919,7 @@ classDiagram
     class MessageDao {
         +addMessages(String nodeId, List~Message~)
         +getMessagesByNode(String) List~Message~
-        +countMessageByNode(String) int
+        +countMessagesByNode(String) int
     }
     class TopicRow { <<record>> String id; String name; String rootNodeId; long updatedAt }
     JdbcTopicRepository ..|> TopicRepository
@@ -909,12 +927,12 @@ classDiagram
     OpenAiLlmGateway ..|> LLMGateway
     LocalSettingsGateway ..|> SettingsGateway
     FileStorageSession ..|> StorageSession
-    JdbcTopicRepository o-- TopicDao
-    JdbcTopicRepository o-- NodeDao
-    JdbcTopicRepository o-- EdgeDao
-    JdbcConversationRepository o-- TopicDao
-    JdbcConversationRepository o-- NodeDao
-    JdbcConversationRepository o-- MessageDao
+    JdbcTopicRepository *-- TopicDao
+    JdbcTopicRepository *-- NodeDao
+    JdbcTopicRepository *-- EdgeDao
+    JdbcConversationRepository *-- TopicDao
+    JdbcConversationRepository *-- NodeDao
+    JdbcConversationRepository *-- MessageDao
     TopicDao ..> TopicRow
     TopicDao ..> Topic
     NodeDao ..> ConceptNode
@@ -923,7 +941,8 @@ classDiagram
 ```
 
 Each DAO receives its `Connection` through its constructor; each repository creates the DAOs it
-needs from the `Connection` it is given.
+needs from the `Connection` it is given, so the repository owns them (composition).
+`EdgeDao.addEdge` skips an edge that is already stored (`ON CONFLICT DO NOTHING`).
 
 
 ## Interactor dependencies
