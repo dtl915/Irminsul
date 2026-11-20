@@ -1,13 +1,625 @@
-# Use Case Layer — Class Diagrams
+# Use Case Classes
 
-Package `use_case`. Diagrams are Mermaid. Every interactor implements its input boundary
-(method bodies are still empty); the `uses` arrow from an interactor to its output boundary
-shows the intended design. Interactor dependencies on gateways are not drawn until they exist
-in code. Each use case is numbered as in `irminsul_use_cases_specification.md`.
-`LLMOutputBoundary` lives in `use_case.share`; `TopicSummary` in `use_case.gateway`;
-the exceptions live in `use_case.exceptions`.
+One class diagram per use case. Each diagram shows every class the use case touches, across
+all layers: the controller and presenter (`interface_adapter`), the boundaries, data classes
+and interactor (`use_case`), the view models and view states (`interface_adapter.view_model`),
+the gateways the interactor depends on, their implementations and DAOs (`data_access`), and
+the entities and DTOs involved. Use cases are numbered as in
+`irminsul_use_cases_specification.md`.
 
-## 1. share (DTOs and strategy)
+Diagrams are Mermaid. Method bodies are still empty, so the arrows from controllers,
+presenters and interactors show the intended design (Clean Architecture): the controller calls
+the **input boundary**, the interactor implements it and reports to the **output boundary**,
+and the presenter implements that and updates **view models**. Which view models a presenter
+updates is derived from the `with…` methods on each `…ViewState`. Classes shared by several
+use cases (DTOs, gateways, `ViewModel`, exceptions) are described in the shared sections at
+the end, and are drawn in a use case diagram only by name. Views (`GraphView`, `StartupView`)
+are empty and not drawn.
+
+Layer packages: `use_case` (interactors, boundaries, data, gateways, `share`),
+`interface_adapter` (controllers, presenters, `view_model`), `data_access` (implementations,
+`dao`), `entity`.
+
+## Use cases
+
+### UC-14 Initialize Application Workspace & Manage Storage Locks (`startup`)
+
+```mermaid
+classDiagram
+    direction LR
+    class StartupController
+    class StartupInputBoundary { <<interface>> +execute(StartupInputData) +shutdown() }
+    class StartupInteractor
+    class StartupInputData { <<record>> }
+    class StartupOutputBoundary { <<interface>> +prepareSuccessView(StartupOutputData) +prepareFailView(String) +prepareInstanceExistView() }
+    class StartupOutputData { <<record>> List~TopicSummary~ summaries }
+    class StartupPresenter
+    class StartupViewModel
+    class StartupViewState { <<record>> List~TopicSummary~ summary; String errorMessage }
+    class TopicSummary { <<record>> }
+    class StorageSession { <<interface>> }
+    class TopicRepository { <<interface>> }
+    class FileStorageSession
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    StartupController ..> StartupInputBoundary
+    StartupInteractor ..|> StartupInputBoundary
+    StartupInputBoundary ..> StartupInputData
+    StartupInteractor ..> StartupOutputBoundary
+    StartupPresenter ..|> StartupOutputBoundary
+    StartupOutputBoundary ..> StartupOutputData
+    StartupOutputData o-- TopicSummary
+    StartupPresenter ..> StartupViewModel
+    StartupViewModel o-- StartupViewState
+    StartupInteractor ..> StorageSession
+    StartupInteractor ..> TopicRepository
+    FileStorageSession ..|> StorageSession
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+    TopicRepository ..> TopicSummary
+```
+
+### UC-1 Create a New Topic from a Root Concept (`create_topic`)
+
+```mermaid
+classDiagram
+    direction LR
+    class CreateTopicController
+    class CreateTopicInputBoundary { <<interface>> +execute(CreateTopicInputData) }
+    class CreateTopicInteractor
+    class CreateTopicInputData { <<record>> String title }
+    class CreateTopicOutputBoundary { <<interface>> +prepareSuccessView(CreateTopicOutputData) +prepareFailView(String) }
+    class CreateTopicOutputData { <<record>> TopicDto topic }
+    class CreateTopicPresenter
+    class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class TopicDto { <<record>> }
+    class TopicRepository { <<interface>> }
+    class LLMGateway { <<interface>> }
+    class ContextBuilder { <<interface>> }
+    class JdbcTopicRepository
+    class OpenAiLlmGateway
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+    class ConceptContext { <<record>> }
+    class ExpansionResult { <<record>> }
+
+    CreateTopicController ..> CreateTopicInputBoundary
+    CreateTopicInteractor ..|> CreateTopicInputBoundary
+    CreateTopicInputBoundary ..> CreateTopicInputData
+    CreateTopicInteractor ..> CreateTopicOutputBoundary
+    CreateTopicPresenter ..|> CreateTopicOutputBoundary
+    CreateTopicOutputBoundary ..> CreateTopicOutputData
+    CreateTopicOutputBoundary --|> LLMOutputBoundary
+    CreateTopicOutputData o-- TopicDto
+    CreateTopicPresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    CreateTopicInteractor ..> TopicRepository
+    CreateTopicInteractor ..> LLMGateway
+    CreateTopicInteractor ..> ContextBuilder
+    JdbcTopicRepository ..|> TopicRepository
+    OpenAiLlmGateway ..|> LLMGateway
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    ContextBuilder ..> Topic
+    TopicRepository ..> Topic
+    LLMGateway ..> ConceptContext
+    LLMGateway ..> ExpansionResult
+    ContextBuilder ..> ConceptContext
+```
+
+### UC-13 Load a Saved Topic (Resume) (`load_topic`)
+
+```mermaid
+classDiagram
+    direction LR
+    class LoadTopicController
+    class LoadTopicInputBoundary { <<interface>> +execute(LoadTopicInputData) }
+    class LoadTopicInteractor
+    class LoadTopicInputData { <<record>> String topicId }
+    class LoadTopicOutputBoundary { <<interface>> +prepareSuccessView(LoadTopicOutputData) +prepareFailView(String) }
+    class LoadTopicOutputData { <<record>> TopicDto topic }
+    class LoadTopicPresenter
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class TopicDto { <<record>> }
+    class TopicRepository { <<interface>> }
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    LoadTopicController ..> LoadTopicInputBoundary
+    LoadTopicInteractor ..|> LoadTopicInputBoundary
+    LoadTopicInputBoundary ..> LoadTopicInputData
+    LoadTopicInteractor ..> LoadTopicOutputBoundary
+    LoadTopicPresenter ..|> LoadTopicOutputBoundary
+    LoadTopicOutputBoundary ..> LoadTopicOutputData
+    LoadTopicOutputData o-- TopicDto
+    LoadTopicPresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    LoadTopicInteractor ..> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+```
+
+### UC-3 Open an Expanded Concept Node (View & Mark Visited) (`open_node`)
+
+```mermaid
+classDiagram
+    direction LR
+    class OpenNodeController
+    class OpenNodeInputBoundary { <<interface>> +execute(OpenNodeInputData) }
+    class OpenNodeInteractor
+    class OpenNodeInputData { <<record>> String nodeId }
+    class OpenNodeOutputBoundary { <<interface>> +prepareSuccessView(OpenNodeOutputData) +prepareFailView(String) }
+    class OpenNodeOutputData { <<record>> NodeDto node; List~NodeDto~ prereqs; List~NodeDto~ children }
+    class OpenNodePresenter
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NodeDto { <<record>> }
+    class TopicRepository { <<interface>> }
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    OpenNodeController ..> OpenNodeInputBoundary
+    OpenNodeInteractor ..|> OpenNodeInputBoundary
+    OpenNodeInputBoundary ..> OpenNodeInputData
+    OpenNodeInteractor ..> OpenNodeOutputBoundary
+    OpenNodePresenter ..|> OpenNodeOutputBoundary
+    OpenNodeOutputBoundary ..> OpenNodeOutputData
+    OpenNodeOutputData o-- NodeDto
+    OpenNodePresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    OpenNodePresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    OpenNodeInteractor ..> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+```
+
+### UC-2 Expand a Concept Node (One Level) (`expand_node`)
+
+```mermaid
+classDiagram
+    direction LR
+    class ExpandNodeController
+    class ExpandNodeInputBoundary { <<interface>> +execute(ExpandNodeInputData) }
+    class ExpandNodeInteractor
+    class ExpandNodeInputData { <<record>> String nodeId }
+    class ExpandNodeOutputBoundary { <<interface>> +prepareSuccessView(ExpandNodeOutputData) +prepareFailView(String) }
+    class ExpandNodeOutputData { <<record>> NodeDto node; List~NodeDto~ newNodes; List~EdgeDto~ newEdges }
+    class ExpandNodePresenter
+    class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class NodeDto { <<record>> }
+    class EdgeDto { <<record>> }
+    class TopicRepository { <<interface>> }
+    class LLMGateway { <<interface>> }
+    class ContextBuilder { <<interface>> }
+    class JdbcTopicRepository
+    class OpenAiLlmGateway
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+    class ConceptContext { <<record>> }
+    class ExpansionResult { <<record>> }
+
+    ExpandNodeController ..> ExpandNodeInputBoundary
+    ExpandNodeInteractor ..|> ExpandNodeInputBoundary
+    ExpandNodeInputBoundary ..> ExpandNodeInputData
+    ExpandNodeInteractor ..> ExpandNodeOutputBoundary
+    ExpandNodePresenter ..|> ExpandNodeOutputBoundary
+    ExpandNodeOutputBoundary ..> ExpandNodeOutputData
+    ExpandNodeOutputBoundary --|> LLMOutputBoundary
+    ExpandNodeOutputData o-- NodeDto
+    ExpandNodeOutputData o-- EdgeDto
+    ExpandNodePresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    ExpandNodePresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    ExpandNodeInteractor ..> TopicRepository
+    ExpandNodeInteractor ..> LLMGateway
+    ExpandNodeInteractor ..> ContextBuilder
+    JdbcTopicRepository ..|> TopicRepository
+    OpenAiLlmGateway ..|> LLMGateway
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    ContextBuilder ..> Topic
+    TopicRepository ..> Topic
+    LLMGateway ..> ConceptContext
+    LLMGateway ..> ExpansionResult
+    ContextBuilder ..> ConceptContext
+```
+
+### UC-6 Manually Add a Child Concept (`add_child_node`)
+
+```mermaid
+classDiagram
+    direction LR
+    class AddChildNodeController
+    class AddChildNodeInputBoundary { <<interface>> +execute(AddChildNodeInputData) }
+    class AddChildNodeInteractor
+    class AddChildNodeInputData { <<record>> String parentId; String childTitle }
+    class AddChildNodeOutputBoundary { <<interface>> +prepareSuccessView(AddChildNodeOutputData) +prepareFailView(String) }
+    class AddChildNodeOutputData { <<record>> NodeDto newNode; EdgeDto newEdge }
+    class AddChildNodePresenter
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class NodeDto { <<record>> }
+    class EdgeDto { <<record>> }
+    class TopicRepository { <<interface>> }
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    AddChildNodeController ..> AddChildNodeInputBoundary
+    AddChildNodeInteractor ..|> AddChildNodeInputBoundary
+    AddChildNodeInputBoundary ..> AddChildNodeInputData
+    AddChildNodeInteractor ..> AddChildNodeOutputBoundary
+    AddChildNodePresenter ..|> AddChildNodeOutputBoundary
+    AddChildNodeOutputBoundary ..> AddChildNodeOutputData
+    AddChildNodeOutputData o-- NodeDto
+    AddChildNodeOutputData o-- EdgeDto
+    AddChildNodePresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    AddChildNodePresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    AddChildNodeInteractor ..> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+```
+
+### UC-7 Delete a Concept Node (`delete_node`)
+
+```mermaid
+classDiagram
+    direction LR
+    class DeleteNodeController
+    class DeleteNodeInputBoundary { <<interface>> +execute(DeleteNodeInputData) }
+    class DeleteNodeInteractor
+    class DeleteNodeInputData { <<record>> String nodeId; boolean confirmed }
+    class DeleteNodeOutputBoundary { <<interface>> +prepareSuccessView(DeleteNodeOutputData) +prepareFailView(String) +prepareConfirmationView(String, List~DeleteConfirmationData~) }
+    class DeleteNodeOutputData { <<record>> List~String~ removedNodeIds }
+    class DeleteNodePresenter
+    class DeleteConfirmationData { <<record>> String nodeId; String title }
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class ConversationViewModel
+    class ConversationViewState { <<record>> ConversationDto conversation; String errorMessage }
+    class TopicRepository { <<interface>> }
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    DeleteNodeController ..> DeleteNodeInputBoundary
+    DeleteNodeInteractor ..|> DeleteNodeInputBoundary
+    DeleteNodeInputBoundary ..> DeleteNodeInputData
+    DeleteNodeInteractor ..> DeleteNodeOutputBoundary
+    DeleteNodePresenter ..|> DeleteNodeOutputBoundary
+    DeleteNodeOutputBoundary ..> DeleteNodeOutputData
+    DeleteNodeOutputBoundary ..> DeleteConfirmationData
+    DeleteNodePresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    DeleteNodePresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    DeleteNodePresenter ..> ConversationViewModel
+    ConversationViewModel o-- ConversationViewState
+    DeleteNodeInteractor ..> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+```
+
+### UC-5 Rename a Concept Node (`rename_node`)
+
+```mermaid
+classDiagram
+    direction LR
+    class RenameNodeController
+    class RenameNodeInputBoundary { <<interface>> +execute(RenameNodeInputData) }
+    class RenameNodeInteractor
+    class RenameNodeInputData { <<record>> String nodeId; String newTitle }
+    class RenameNodeOutputBoundary { <<interface>> +prepareSuccessView(RenameNodeOutputData) +prepareFailView(String) }
+    class RenameNodeOutputData { <<record>> String nodeId; String newTitle }
+    class RenameNodePresenter
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class TopicRepository { <<interface>> }
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    RenameNodeController ..> RenameNodeInputBoundary
+    RenameNodeInteractor ..|> RenameNodeInputBoundary
+    RenameNodeInputBoundary ..> RenameNodeInputData
+    RenameNodeInteractor ..> RenameNodeOutputBoundary
+    RenameNodePresenter ..|> RenameNodeOutputBoundary
+    RenameNodeOutputBoundary ..> RenameNodeOutputData
+    RenameNodePresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    RenameNodePresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    RenameNodeInteractor ..> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+```
+
+### UC-8 Toggle Mastery of a Concept Node (`toggle_mastery`)
+
+```mermaid
+classDiagram
+    direction LR
+    class ToggleMasteryController
+    class ToggleMasteryInputBoundary { <<interface>> +execute(ToggleMasteryInputData) }
+    class ToggleMasteryInteractor
+    class ToggleMasteryInputData { <<record>> String nodeId }
+    class ToggleMasteryOutputBoundary { <<interface>> +prepareSuccessView(ToggleMasteryOutputData) +prepareFailView(String) }
+    class ToggleMasteryOutputData { <<record>> String nodeId; String newState }
+    class ToggleMasteryPresenter
+    class TopicViewModel
+    class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class TopicRepository { <<interface>> }
+    class JdbcTopicRepository
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+
+    ToggleMasteryController ..> ToggleMasteryInputBoundary
+    ToggleMasteryInteractor ..|> ToggleMasteryInputBoundary
+    ToggleMasteryInputBoundary ..> ToggleMasteryInputData
+    ToggleMasteryInteractor ..> ToggleMasteryOutputBoundary
+    ToggleMasteryPresenter ..|> ToggleMasteryOutputBoundary
+    ToggleMasteryOutputBoundary ..> ToggleMasteryOutputData
+    ToggleMasteryPresenter ..> TopicViewModel
+    TopicViewModel o-- TopicViewState
+    ToggleMasteryPresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    ToggleMasteryInteractor ..> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicRepository ..> Topic
+```
+
+### UC-4 Regenerate a Concept's Overview (`regenerate_overview`)
+
+```mermaid
+classDiagram
+    direction LR
+    class RegenerateOverviewController
+    class RegenerateOverviewInputBoundary { <<interface>> +execute(RegenerateOverviewInputData) }
+    class RegenerateOverviewInteractor
+    class RegenerateOverviewInputData { <<record>> String nodeId }
+    class RegenerateOverviewOutputBoundary { <<interface>> +prepareSuccessView(RegenerateOverviewOutputData) +prepareFailView(String) }
+    class RegenerateOverviewOutputData { <<record>> String nodeId; String overview }
+    class RegenerateOverviewPresenter
+    class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
+    class NodeDetailViewModel
+    class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class TopicRepository { <<interface>> }
+    class LLMGateway { <<interface>> }
+    class ContextBuilder { <<interface>> }
+    class JdbcTopicRepository
+    class OpenAiLlmGateway
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+    class ConceptContext { <<record>> }
+    class ExpansionResult { <<record>> }
+
+    RegenerateOverviewController ..> RegenerateOverviewInputBoundary
+    RegenerateOverviewInteractor ..|> RegenerateOverviewInputBoundary
+    RegenerateOverviewInputBoundary ..> RegenerateOverviewInputData
+    RegenerateOverviewInteractor ..> RegenerateOverviewOutputBoundary
+    RegenerateOverviewPresenter ..|> RegenerateOverviewOutputBoundary
+    RegenerateOverviewOutputBoundary ..> RegenerateOverviewOutputData
+    RegenerateOverviewOutputBoundary --|> LLMOutputBoundary
+    RegenerateOverviewPresenter ..> NodeDetailViewModel
+    NodeDetailViewModel o-- NodeDetailViewState
+    RegenerateOverviewInteractor ..> TopicRepository
+    RegenerateOverviewInteractor ..> LLMGateway
+    RegenerateOverviewInteractor ..> ContextBuilder
+    JdbcTopicRepository ..|> TopicRepository
+    OpenAiLlmGateway ..|> LLMGateway
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    ContextBuilder ..> Topic
+    TopicRepository ..> Topic
+    LLMGateway ..> ConceptContext
+    LLMGateway ..> ExpansionResult
+    ContextBuilder ..> ConceptContext
+```
+
+### UC-10 Ask a Follow-up Question (`ask_question`)
+
+```mermaid
+classDiagram
+    direction LR
+    class AskQuestionController
+    class AskQuestionInputBoundary { <<interface>> +execute(AskQuestionInputData) }
+    class AskQuestionInteractor
+    class AskQuestionInputData { <<record>> String nodeId; String questionText }
+    class AskQuestionOutputBoundary { <<interface>> +prepareSuccessView(AskQuestionOutputData) +prepareFailView(String) }
+    class AskQuestionOutputData { <<record>> String nodeId; MessageDto question; MessageDto answer }
+    class AskQuestionPresenter
+    class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
+    class ConversationViewModel
+    class ConversationViewState { <<record>> ConversationDto conversation; String errorMessage }
+    class MessageDto { <<record>> }
+    class TopicRepository { <<interface>> }
+    class ConversationRepository { <<interface>> }
+    class LLMGateway { <<interface>> }
+    class ContextBuilder { <<interface>> }
+    class JdbcTopicRepository
+    class JdbcConversationRepository
+    class OpenAiLlmGateway
+    class TopicDao
+    class NodeDao
+    class EdgeDao
+    class Topic { <<entity>> }
+    class Conversation { <<entity>> }
+    class ConceptContext { <<record>> }
+    class ExpansionResult { <<record>> }
+
+    AskQuestionController ..> AskQuestionInputBoundary
+    AskQuestionInteractor ..|> AskQuestionInputBoundary
+    AskQuestionInputBoundary ..> AskQuestionInputData
+    AskQuestionInteractor ..> AskQuestionOutputBoundary
+    AskQuestionPresenter ..|> AskQuestionOutputBoundary
+    AskQuestionOutputBoundary ..> AskQuestionOutputData
+    AskQuestionOutputBoundary --|> LLMOutputBoundary
+    AskQuestionOutputData o-- MessageDto
+    AskQuestionPresenter ..> ConversationViewModel
+    ConversationViewModel o-- ConversationViewState
+    AskQuestionInteractor ..> TopicRepository
+    AskQuestionInteractor ..> ConversationRepository
+    AskQuestionInteractor ..> LLMGateway
+    AskQuestionInteractor ..> ContextBuilder
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcConversationRepository ..|> ConversationRepository
+    OpenAiLlmGateway ..|> LLMGateway
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    ContextBuilder ..> Topic
+    TopicRepository ..> Topic
+    ConversationRepository ..> Conversation
+    LLMGateway ..> ConceptContext
+    LLMGateway ..> ExpansionResult
+    LLMGateway ..> Conversation
+    ContextBuilder ..> ConceptContext
+```
+
+### UC-9 Open a Node Conversation (Load History) (`open_conversation`)
+
+```mermaid
+classDiagram
+    direction LR
+    class OpenConversationController
+    class OpenConversationInputBoundary { <<interface>> +execute(OpenConversationInputData) }
+    class OpenConversationInteractor
+    class OpenConversationInputData { <<record>> String nodeId }
+    class OpenConversationOutputBoundary { <<interface>> +prepareSuccessView(OpenConversationOutputData) +prepareFailView(String) }
+    class OpenConversationOutputData { <<record>> ConversationDto conversation }
+    class OpenConversationPresenter
+    class ConversationViewModel
+    class ConversationViewState { <<record>> ConversationDto conversation; String errorMessage }
+    class ConversationDto { <<record>> }
+    class ConversationRepository { <<interface>> }
+    class JdbcConversationRepository
+    class Conversation { <<entity>> }
+
+    OpenConversationController ..> OpenConversationInputBoundary
+    OpenConversationInteractor ..|> OpenConversationInputBoundary
+    OpenConversationInputBoundary ..> OpenConversationInputData
+    OpenConversationInteractor ..> OpenConversationOutputBoundary
+    OpenConversationPresenter ..|> OpenConversationOutputBoundary
+    OpenConversationOutputBoundary ..> OpenConversationOutputData
+    OpenConversationOutputData o-- ConversationDto
+    OpenConversationPresenter ..> ConversationViewModel
+    ConversationViewModel o-- ConversationViewState
+    OpenConversationInteractor ..> ConversationRepository
+    JdbcConversationRepository ..|> ConversationRepository
+    ConversationRepository ..> Conversation
+```
+
+### UC-11 Configure API Settings (`settings`)
+
+```mermaid
+classDiagram
+    direction LR
+    class SettingsController
+    class SettingsInputBoundary { <<interface>> +execute(SettingsInputData) +loadSettings() }
+    class SettingsInteractor
+    class SettingsInputData { <<record>> String baseUrl; String modelName; String apiKey }
+    class SettingsOutputBoundary { <<interface>> +prepareSuccessView(SettingsOutputData) +prepareFailView(String) +prepareCurrentSettingsView(SettingsOutputData) }
+    class SettingsOutputData { <<record>> String baseUrl; String modelName; boolean hasApiKey }
+    class SettingsPresenter
+    class SettingsViewModel
+    class SettingsViewState { <<record>> String baseUrl; String modelName; boolean hasApiKey; boolean saveConfirmed; String errorMessage }
+    class SettingsGateway { <<interface>> }
+    class LocalSettingsGateway
+    class ProviderSettings { <<record>> }
+
+    SettingsController ..> SettingsInputBoundary
+    SettingsInteractor ..|> SettingsInputBoundary
+    SettingsInputBoundary ..> SettingsInputData
+    SettingsInteractor ..> SettingsOutputBoundary
+    SettingsPresenter ..|> SettingsOutputBoundary
+    SettingsOutputBoundary ..> SettingsOutputData
+    SettingsPresenter ..> SettingsViewModel
+    SettingsViewModel o-- SettingsViewState
+    SettingsInteractor ..> SettingsGateway
+    LocalSettingsGateway ..|> SettingsGateway
+    SettingsGateway ..> ProviderSettings
+```
+
+Notes:
+
+- Presenters of the four LLM use cases (UC-1, UC-2, UC-4, UC-10) also implement
+  `prepareMissingSettingsView()` from `LLMOutputBoundary`.
+- `SettingsPresenter` handles `prepareCurrentSettingsView(...)` in addition to success and fail.
+- `StartupPresenter` handles `prepareInstanceExistView()` for the already-running case.
+- `FileStorageSession` does not declare `implements StorageSession` yet; the diagram shows the
+  intended design. `JdbcConversationRepository` does not use any DAO yet.
+- Data-access implementations are stubs that throw `UnsupportedOperationException`.
+
+## Shared: DTOs and strategy (`use_case.share`)
 
 ```mermaid
 classDiagram
@@ -57,7 +669,7 @@ classDiagram
     ContextBuilder ..> Topic
 ```
 
-## 2. gateway
+## Shared: gateways (`use_case.gateway`)
 
 ```mermaid
 classDiagram
@@ -138,237 +750,169 @@ classDiagram
     StorageSession ..> RepositoryException
 ```
 
-## 3. Use cases
+## Shared: view models (`interface_adapter.view_model`)
 
-### UC-14 Initialize Application Workspace & Manage Storage Locks (`startup`)
-
-```mermaid
-classDiagram
-    direction LR
-    class StartupInputBoundary { <<interface>> +execute(StartupInputData) +shutdown() }
-    class StartupInteractor
-    class StartupInputData { <<record>> }
-    class StartupOutputBoundary { <<interface>> +prepareSuccessView(StartupOutputData) +prepareFailView(String) +prepareInstanceExistView() }
-    class StartupOutputData { <<record>> List~TopicSummary~ summaries }
-    StartupInteractor ..|> StartupInputBoundary
-    StartupInteractor ..> StartupOutputBoundary
-    StartupInputBoundary ..> StartupInputData
-    StartupOutputBoundary ..> StartupOutputData
-    StartupOutputData o-- TopicSummary
-```
-
-### UC-1 Create a New Topic from a Root Concept (`create_topic`)
+`ViewModel<T>` holds one immutable state and notifies listeners through
+`PropertyChangeSupport`. Each screen has a view model and a record state; states are
+changed only through the `with…` methods, which return a new state.
 
 ```mermaid
 classDiagram
     direction LR
-    class CreateTopicInputBoundary { <<interface>> +execute(CreateTopicInputData) }
-    class CreateTopicInteractor
-    class CreateTopicInputData { <<record>> String title }
-    class CreateTopicOutputBoundary { <<interface>> +prepareSuccessView(CreateTopicOutputData) +prepareFailView(String) }
-    class CreateTopicOutputData { <<record>> TopicDto topic }
-    class LLMOutputBoundary { <<interface>> }
-    CreateTopicInteractor ..|> CreateTopicInputBoundary
-    CreateTopicInteractor ..> CreateTopicOutputBoundary
-    CreateTopicOutputBoundary --|> LLMOutputBoundary
-    CreateTopicInputBoundary ..> CreateTopicInputData
-    CreateTopicOutputBoundary ..> CreateTopicOutputData
-    CreateTopicOutputData o-- TopicDto
+    class ViewModel~T~ {
+        +String STATE_PROPERTY$
+        -String viewName
+        -T state
+        +getViewName() String
+        +getState() T
+        +setState(T)
+        +firePropertyChanged()
+        +addPropertyChangeListener(PropertyChangeListener)
+    }
+    class StartupViewModel
+    class TopicViewModel
+    class NodeDetailViewModel
+    class ConversationViewModel
+    class SettingsViewModel
+    class ViewManagerModel {
+        +String LAUNCHER$
+        +String GRAPH$
+        +String SETTINGS$
+    }
+    class StartupViewState {
+        <<record>>
+        List~TopicSummary~ summary
+        String errorMessage
+        +empty()$ StartupViewState
+        +withSummary(List~TopicSummary~)
+        +withError(String)
+    }
+    class TopicViewState {
+        <<record>>
+        TopicDto topic
+        String selectedNodeId
+        String errorMessage
+        List~DeleteConfirmationData~ pendingDelete
+        String pendingDeleteTargetId
+        +empty()$ TopicViewState
+        +withError(String)
+        +withTopic(TopicDto)
+        +withNewNodes(List~NodeDto~, List~EdgeDto~)
+        +withNode(NodeDto)
+        +withoutNodes(Set~String~)
+        +withPendingDelete(String, List~DeleteConfirmationData~)
+        +withSelection(String)
+    }
+    class NodeDetailViewState {
+        <<record>>
+        NodeDto openedNode
+        List~NodeDto~ openedPrereqs
+        List~NodeDto~ openedChildren
+        String errorMessage
+        +empty()$ NodeDetailViewState
+        +withError(String)
+        +withNode(NodeDto)
+        +withAddedChildren(List~NodeDto~)
+        +withAddedPrereqs(List~NodeDto~)
+        +withNewOpenedNode(NodeDto, List~NodeDto~, List~NodeDto~)
+        +withoutNodes(Set~String~)
+    }
+    class ConversationViewState {
+        <<record>>
+        ConversationDto conversation
+        String errorMessage
+        +empty()$ ConversationViewState
+        +isEmpty() boolean
+        +withError(String)
+        +withConversation(ConversationDto)
+        +withNewMessage(MessageDto)
+        +withNewTurn(MessageDto, MessageDto)
+        +withoutNodes(Set~String~)
+    }
+    class SettingsViewState {
+        <<record>>
+        String baseUrl
+        String modelName
+        boolean hasApiKey
+        boolean saveConfirmed
+        String errorMessage
+        +empty()$ SettingsViewState
+        +withLoaded(String, String, boolean)
+        +withSaved(String, String, boolean)
+        +withError(String)
+    }
+    StartupViewModel --|> ViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    ConversationViewModel --|> ViewModel
+    SettingsViewModel --|> ViewModel
+    ViewManagerModel --|> ViewModel
+    StartupViewModel o-- StartupViewState
+    TopicViewModel o-- TopicViewState
+    NodeDetailViewModel o-- NodeDetailViewState
+    ConversationViewModel o-- ConversationViewState
+    SettingsViewModel o-- SettingsViewState
 ```
 
-### UC-13 Load a Saved Topic (Resume) (`load_topic`)
+## Shared: data access (`data_access`)
 
 ```mermaid
 classDiagram
     direction LR
-    class LoadTopicInputBoundary { <<interface>> +execute(LoadTopicInputData) }
-    class LoadTopicInteractor
-    class LoadTopicInputData { <<record>> String topicId }
-    class LoadTopicOutputBoundary { <<interface>> +prepareSuccessView(LoadTopicOutputData) +prepareFailView(String) }
-    class LoadTopicOutputData { <<record>> TopicDto topic }
-    LoadTopicInteractor ..|> LoadTopicInputBoundary
-    LoadTopicInteractor ..> LoadTopicOutputBoundary
-    LoadTopicInputBoundary ..> LoadTopicInputData
-    LoadTopicOutputBoundary ..> LoadTopicOutputData
-    LoadTopicOutputData o-- TopicDto
+    class TopicRepository { <<interface>> }
+    class ConversationRepository { <<interface>> }
+    class LLMGateway { <<interface>> }
+    class SettingsGateway { <<interface>> }
+    class StorageSession { <<interface>> }
+    class JdbcTopicRepository
+    class JdbcConversationRepository
+    class OpenAiLlmGateway
+    class LocalSettingsGateway
+    class FileStorageSession
+    class TopicDao {
+        +upsertTopic(Topic, long updatedAt)
+        +getTopic(String) Optional~TopicRow~
+        +getTopics() List~TopicRow~
+        +deleteTopic(String)
+        +touch(String, long)
+    }
+    class NodeDao {
+        +upsertNode(String topicId, ConceptNode)
+        +getNode(String) Optional~ConceptNode~
+        +getTopicIdByNode(String) Optional~String~
+        +getNodesByTopic(String) List~ConceptNode~
+        +deleteNode(String)
+    }
+    class EdgeDao {
+        +addEdge(String topicId, Edge)
+        +getEdgesByTopic(String) List~Edge~
+    }
+    class MessageDao {
+        +addMessages(String nodeId, List~Message~)
+        +getMessagesByNode(String) List~Message~
+        +countMessageByNode(String) int
+    }
+    class TopicRow { <<record>> String id; String name; String rootNodeId; long updatedAt }
+    JdbcTopicRepository ..|> TopicRepository
+    JdbcConversationRepository ..|> ConversationRepository
+    OpenAiLlmGateway ..|> LLMGateway
+    LocalSettingsGateway ..|> SettingsGateway
+    FileStorageSession ..|> StorageSession
+    JdbcTopicRepository o-- TopicDao
+    JdbcTopicRepository o-- NodeDao
+    JdbcTopicRepository o-- EdgeDao
+    TopicDao ..> TopicRow
+    TopicDao ..> Topic
+    NodeDao ..> ConceptNode
+    EdgeDao ..> Edge
+    MessageDao ..> Message
 ```
 
-### UC-3 Open an Expanded Concept Node (View & Mark Visited) (`open_node`)
+Each DAO receives its `Connection` through its constructor. `MessageDao` is not used by
+`JdbcConversationRepository` yet.
 
-```mermaid
-classDiagram
-    direction LR
-    class OpenNodeInputBoundary { <<interface>> +execute(OpenNodeInputData) }
-    class OpenNodeInteractor
-    class OpenNodeInputData { <<record>> String nodeId }
-    class OpenNodeOutputBoundary { <<interface>> +prepareSuccessView(OpenNodeOutputData) +prepareFailView(String) }
-    class OpenNodeOutputData { <<record>> NodeDto node; List~NodeDto~ prereqs; List~NodeDto~ children }
-    OpenNodeInteractor ..|> OpenNodeInputBoundary
-    OpenNodeInteractor ..> OpenNodeOutputBoundary
-    OpenNodeInputBoundary ..> OpenNodeInputData
-    OpenNodeOutputBoundary ..> OpenNodeOutputData
-    OpenNodeOutputData o-- NodeDto
-```
 
-### UC-2 Expand a Concept Node (One Level) (`expand_node`)
-
-```mermaid
-classDiagram
-    direction LR
-    class ExpandNodeInputBoundary { <<interface>> +execute(ExpandNodeInputData) }
-    class ExpandNodeInteractor
-    class ExpandNodeInputData { <<record>> String nodeId }
-    class ExpandNodeOutputBoundary { <<interface>> +prepareSuccessView(ExpandNodeOutputData) +prepareFailView(String) }
-    class ExpandNodeOutputData { <<record>> NodeDto node; List~NodeDto~ newNodes; List~EdgeDto~ newEdges }
-    class LLMOutputBoundary { <<interface>> }
-    ExpandNodeInteractor ..|> ExpandNodeInputBoundary
-    ExpandNodeInteractor ..> ExpandNodeOutputBoundary
-    ExpandNodeOutputBoundary --|> LLMOutputBoundary
-    ExpandNodeInputBoundary ..> ExpandNodeInputData
-    ExpandNodeOutputBoundary ..> ExpandNodeOutputData
-    ExpandNodeOutputData o-- NodeDto
-    ExpandNodeOutputData o-- EdgeDto
-```
-
-### UC-6 Manually Add a Child Concept (`add_child_node`)
-
-```mermaid
-classDiagram
-    direction LR
-    class AddChildNodeInputBoundary { <<interface>> +execute(AddChildNodeInputData) }
-    class AddChildNodeInteractor
-    class AddChildNodeInputData { <<record>> String parentId; String childTitle }
-    class AddChildNodeOutputBoundary { <<interface>> +prepareSuccessView(AddChildNodeOutputData) +prepareFailView(String) }
-    class AddChildNodeOutputData { <<record>> NodeDto newNode; EdgeDto newEdge }
-    AddChildNodeInteractor ..|> AddChildNodeInputBoundary
-    AddChildNodeInteractor ..> AddChildNodeOutputBoundary
-    AddChildNodeInputBoundary ..> AddChildNodeInputData
-    AddChildNodeOutputBoundary ..> AddChildNodeOutputData
-    AddChildNodeOutputData o-- NodeDto
-    AddChildNodeOutputData o-- EdgeDto
-```
-
-### UC-7 Delete a Concept Node (`delete_node`)
-
-```mermaid
-classDiagram
-    direction LR
-    class DeleteNodeInputBoundary { <<interface>> +execute(DeleteNodeInputData) }
-    class DeleteNodeInteractor
-    class DeleteNodeInputData { <<record>> String nodeId; boolean confirmed }
-    class DeleteNodeOutputBoundary { <<interface>> +prepareSuccessView(DeleteNodeOutputData) +prepareFailView(String) +prepareConfirmationView(List~DeleteConfirmationData~) }
-    class DeleteNodeOutputData { <<record>> List~String~ removedNodeIds }
-    class DeleteConfirmationData { <<record>> String nodeId; String title }
-    DeleteNodeInteractor ..|> DeleteNodeInputBoundary
-    DeleteNodeInteractor ..> DeleteNodeOutputBoundary
-    DeleteNodeInputBoundary ..> DeleteNodeInputData
-    DeleteNodeOutputBoundary ..> DeleteNodeOutputData
-    DeleteNodeOutputBoundary ..> DeleteConfirmationData
-```
-
-### UC-5 Rename a Concept Node (`rename_node`)
-
-```mermaid
-classDiagram
-    direction LR
-    class RenameNodeInputBoundary { <<interface>> +execute(RenameNodeInputData) }
-    class RenameNodeInteractor
-    class RenameNodeInputData { <<record>> String nodeId; String newTitle }
-    class RenameNodeOutputBoundary { <<interface>> +prepareSuccessView(RenameNodeOutputData) +prepareFailView(String) }
-    class RenameNodeOutputData { <<record>> String nodeId; String newTitle }
-    RenameNodeInteractor ..|> RenameNodeInputBoundary
-    RenameNodeInteractor ..> RenameNodeOutputBoundary
-    RenameNodeInputBoundary ..> RenameNodeInputData
-    RenameNodeOutputBoundary ..> RenameNodeOutputData
-```
-
-### UC-8 Toggle Mastery of a Concept Node (`toggle_mastery`)
-
-```mermaid
-classDiagram
-    direction LR
-    class ToggleMasteryInputBoundary { <<interface>> +execute(ToggleMasteryInputData) }
-    class ToggleMasteryInteractor
-    class ToggleMasteryInputData { <<record>> String nodeId }
-    class ToggleMasteryOutputBoundary { <<interface>> +prepareSuccessView(ToggleMasteryOutputData) +prepareFailView(String) }
-    class ToggleMasteryOutputData { <<record>> String nodeId; String newState }
-    ToggleMasteryInteractor ..|> ToggleMasteryInputBoundary
-    ToggleMasteryInteractor ..> ToggleMasteryOutputBoundary
-    ToggleMasteryInputBoundary ..> ToggleMasteryInputData
-    ToggleMasteryOutputBoundary ..> ToggleMasteryOutputData
-```
-
-### UC-4 Regenerate a Concept's Overview (`regenerate_overview`)
-
-```mermaid
-classDiagram
-    direction LR
-    class RegenerateOverviewInputBoundary { <<interface>> +execute(RegenerateOverviewInputData) }
-    class RegenerateOverviewInteractor
-    class RegenerateOverviewInputData { <<record>> String nodeId }
-    class RegenerateOverviewOutputBoundary { <<interface>> +prepareSuccessView(RegenerateOverviewOutputData) +prepareFailView(String) }
-    class RegenerateOverviewOutputData { <<record>> String nodeId; String overview }
-    class LLMOutputBoundary { <<interface>> }
-    RegenerateOverviewInteractor ..|> RegenerateOverviewInputBoundary
-    RegenerateOverviewInteractor ..> RegenerateOverviewOutputBoundary
-    RegenerateOverviewOutputBoundary --|> LLMOutputBoundary
-    RegenerateOverviewInputBoundary ..> RegenerateOverviewInputData
-    RegenerateOverviewOutputBoundary ..> RegenerateOverviewOutputData
-```
-
-### UC-10 Ask a Follow-up Question (`ask_question`)
-
-```mermaid
-classDiagram
-    direction LR
-    class AskQuestionInputBoundary { <<interface>> +execute(AskQuestionInputData) }
-    class AskQuestionInteractor
-    class AskQuestionInputData { <<record>> String nodeId; String questionText }
-    class AskQuestionOutputBoundary { <<interface>> +prepareSuccessView(AskQuestionOutputData) +prepareFailView(String) }
-    class AskQuestionOutputData { <<record>> String nodeId; MessageDto question; MessageDto answer }
-    class LLMOutputBoundary { <<interface>> }
-    AskQuestionInteractor ..|> AskQuestionInputBoundary
-    AskQuestionInteractor ..> AskQuestionOutputBoundary
-    AskQuestionOutputBoundary --|> LLMOutputBoundary
-    AskQuestionInputBoundary ..> AskQuestionInputData
-    AskQuestionOutputBoundary ..> AskQuestionOutputData
-    AskQuestionOutputData o-- MessageDto
-```
-
-### UC-9 Open a Node Conversation (Load History) (`open_conversation`)
-
-```mermaid
-classDiagram
-    direction LR
-    class OpenConversationInputBoundary { <<interface>> +execute(OpenConversationInputData) }
-    class OpenConversationInteractor
-    class OpenConversationInputData { <<record>> String nodeId }
-    class OpenConversationOutputBoundary { <<interface>> +prepareSuccessView(OpenConversationOutputData) +prepareFailView(String) }
-    class OpenConversationOutputData { <<record>> ConversationDto conversation }
-    OpenConversationInteractor ..|> OpenConversationInputBoundary
-    OpenConversationInteractor ..> OpenConversationOutputBoundary
-    OpenConversationInputBoundary ..> OpenConversationInputData
-    OpenConversationOutputBoundary ..> OpenConversationOutputData
-    OpenConversationOutputData o-- ConversationDto
-```
-
-### UC-11 Configure API Settings (`settings`)
-
-```mermaid
-classDiagram
-    direction LR
-    class SettingsInputBoundary { <<interface>> +execute(SettingsInputData) +loadSavedSettings() +loadCurrentSettings() }
-    class SettingsInteractor
-    class SettingsInputData { <<record>> String baseUrl; String modelName; String apiKey }
-    class SettingsOutputBoundary { <<interface>> +prepareSuccessView(SettingsOutputData) +prepareFailView(String) +prepareCurrentSettingsView(SettingsOutputData) }
-    class SettingsOutputData { <<record>> String baseUrl; String modelName; boolean hasApiKey }
-    SettingsInteractor ..|> SettingsInputBoundary
-    SettingsInteractor ..> SettingsOutputBoundary
-    SettingsInputBoundary ..> SettingsInputData
-    SettingsOutputBoundary ..> SettingsOutputData
-```
-
-## 4. Interactor dependencies
+## Interactor dependencies
 
 The gateways (and `ContextBuilder`) each interactor receives through its constructor.
 Each interactor also receives its own output boundary.

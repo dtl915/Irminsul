@@ -25,7 +25,7 @@ Irminsul/
 │   │   └── SequenceDiagramUC9.svg
 │   ├── Concept-Graph Study Assistant — MVP Spec.md
 │   ├── data_structure.md
-│   ├── interface_adapter_classes.md
+│   ├── database_design.md
 │   ├── irminsul_use_cases_specification.md
 │   └── use_case_classes.md
 ├── src/
@@ -35,6 +35,12 @@ Irminsul/
 │   │       │   ├── IrminsulApp.java
 │   │       │   └── Main.java
 │   │       ├── data_access/
+│   │       │   ├── dao/
+│   │       │   │   ├── EdgeDao.java
+│   │       │   │   ├── MessageDao.java
+│   │       │   │   ├── NodeDao.java
+│   │       │   │   ├── TopicDao.java
+│   │       │   │   └── TopicRow.java
 │   │       │   ├── FileStorageSession.java
 │   │       │   ├── JdbcConversationRepository.java
 │   │       │   ├── JdbcTopicRepository.java
@@ -55,7 +61,7 @@ Irminsul/
 │   │       │   │   └── AskQuestionPresenter.java
 │   │       │   ├── create_topic/
 │   │       │   │   ├── CreateTopicController.java
-│   │       │   │   └── CreateTopicPresentor.java
+│   │       │   │   └── CreateTopicPresenter.java
 │   │       │   ├── delete_node/
 │   │       │   │   ├── DeleteNodeController.java
 │   │       │   │   └── DeleteNodePresenter.java
@@ -73,7 +79,7 @@ Irminsul/
 │   │       │   │   └── OpenNodePresenter.java
 │   │       │   ├── regenerate_overview/
 │   │       │   │   ├── RegenerateOverviewController.java
-│   │       │   │   └── RegenerateOverviewPresentor.java
+│   │       │   │   └── RegenerateOverviewPresenter.java
 │   │       │   ├── rename_node/
 │   │       │   │   ├── RenameNodeController.java
 │   │       │   │   └── RenameNodePresenter.java
@@ -102,6 +108,7 @@ Irminsul/
 │   │       │       ├── startup/
 │   │       │       │   ├── StartupViewModel.java
 │   │       │       │   └── StartupViewState.java
+│   │       │       ├── ViewManagerModel.java
 │   │       │       └── ViewModel.java
 │   │       ├── use_case/
 │   │       │   ├── add_child_node/
@@ -230,6 +237,6 @@ Irminsul/
 | `entity` | Entities | `ConceptNode`, `Topic`, `Edge`, `Conversation`, `Message` |
 | `use_case` | Use cases | one package per use case (input/output boundary, input/output data, interactor), plus `gateway` (data-access interfaces and their data), `share` (DTOs, `LLMOutputBoundary`, `ContextBuilder`) and `exceptions` |
 | `interface_adapter` | Interface adapters | one package per use case (controller, presenter) and `view_model` (view models and view states) |
-| `data_access` | Frameworks & drivers | gateway implementations: JDBC repositories, settings file, OpenAI client, storage lock |
+| `data_access` | Frameworks & drivers | gateway implementations: JDBC repositories (using the `dao` classes), settings file, OpenAI client, storage lock |
 | `view` | Frameworks & drivers | JavaFX views |
 | `app` | Main | application entry point |
