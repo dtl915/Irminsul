@@ -29,7 +29,7 @@ Structure
 * addChild(String nodeId, ConceptNode child): registers child and adds the edge node from nodeId to child. Same check as addPrereq.
 * addNode(ConceptNode node) becomes private helper
 * addEdge(String parentId, String childId): Verifies both nodes exist, rejects duplicates and self-edges, ensures no cycle is created, then adds the edge. Throws CycleException with a message (G4). This becomes private helper.
-* isCycle(String parentId, String childId): Adding parent child edge creates a cycle when parentId is reachable from childId following edges downward.  
+* isCyclic (String parentId, String childId): Adding parent child edge creates a cycle when parentId is reachable from childId following edges downward.  
 * getChildren(String nodeId): direct children in insertion order.  
 * getParents(String nodeId): direct parents for DAG-correct deletion.
 
@@ -82,11 +82,11 @@ getId(), getTitle(), getOverview(), getState(), isExpanded()
 State progress
 
 * markVisited(): UNVISITED \-\> VISITED. Does nothing if already VISITED or MASTERED. Called automatically when a node is opened.  
-* toggleMastered(): MASTERED \-\> VISITED; otherwise \-\> MASTERED. Affects only this node. 
+* markMastered(): MASTERED \-\> VISITED; otherwise \-\> MASTERED. Affects only this node. 
 
 Content
 
-* rename(String newTitle): rejects null or blank  
+* setTitle(String newTitle): rejects null or blank  
 * setOverview(String markdown): replaces the overview. Used by expansion and by regeneration. Rejects null.   
 * markExpanded(): sets expanded \= true. Called by the interactor after a successful expansion. Call last, after overview, new nodes, and edges are saved. 
 

@@ -1,5 +1,7 @@
 package use_case.gateway;
 
+import java.time.Instant;
+
 /**
  * Information about a topic provide for the startup view
  *
@@ -7,5 +9,5 @@ package use_case.gateway;
  * @param name      the topic's name
  * @param updatedAt when it was last updated, in epoch milliseconds
  */
-public record TopicSummary(String id, String name, long updatedAt) {
+public record TopicSummary(String id, String name, Instant updatedAt) {
 }
