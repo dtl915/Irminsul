@@ -1,5 +1,7 @@
 package use_case.share;
 
+import java.time.Instant;
+
 /**
  * A conversation message, for the outer layers.
  *
@@ -7,6 +9,6 @@ package use_case.share;
  * @param content the message text
  * @param time    when it was written, in epoch milliseconds
  */
-public record MessageDto(String role, String content, long time) {
+public record MessageDto(String role, String content, Instant time) {
 
 }

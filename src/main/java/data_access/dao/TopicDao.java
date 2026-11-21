@@ -3,6 +3,7 @@ package data_access.dao;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
 
 import entity.Topic;
 
@@ -14,7 +15,7 @@ public class TopicDao {
         this.connection = connection;
     }
 
-    public void upsertTopic(Topic topic, long updatedAt) {
+    public void upsertTopic(Topic topic, Instant updatedAt) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
@@ -32,7 +33,7 @@ public class TopicDao {
     }
 
     /** updates updatedAt field of the topic */
-    public void touch(String topicId, long time) {
+    public void touch(String topicId, Instant time) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
