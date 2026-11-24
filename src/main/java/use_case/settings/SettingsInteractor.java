@@ -2,23 +2,51 @@ package use_case.settings;
 
 import java.util.Optional;
 
-import data_access.LocalSettingsGateway;
 import use_case.exceptions.RepositoryException;
 import use_case.gateway.ProviderSettings;
-import interface_adapter.settings.SettingsPresenter;;
+import use_case.gateway.SettingsGateway;
 
 public class SettingsInteractor implements SettingsInputBoundary {
 
-    LocalSettingsGateway settingsGateway;
-    SettingsPresenter presenter;
+    private static final String READ_FAILED = "Couldn't read the saved settings";
 
-    public SettingsInteractor() {
-        settingsGateway = new LocalSettingsGateway();
-        presenter = new SettingsPresenter();
+    private final SettingsGateway settingsGateway;
+    private final SettingsOutputBoundary presenter;
+
+    public SettingsInteractor(SettingsGateway settingsGateway, SettingsOutputBoundary presenter) {
+        this.settingsGateway = settingsGateway;
+        this.presenter = presenter;
     }
 
     @Override
     public void execute(SettingsInputData inputData) {
+        String baseUrl = inputData.baseUrl().strip();
+        String modelName = inputData.modelName().strip();
+        String apiKey = inputData.apiKey().strip();
+
+        if (apiKey.isBlank()) {
+            try {
+                apiKey = settingsGateway.loadSettings()
+                        .map(ProviderSettings::apiKey)
+                        .orElse("");
+            } catch (RepositoryException e) {
+                presenter.prepareFailView(READ_FAILED);
+                return;
+            }
+        }
+
+        if (baseUrl.isBlank() || modelName.isBlank() || apiKey.isBlank()) {
+            presenter.prepareFailView("Base URL, model name, and API key are required");
+            return;
+        }
+
+        try {
+            settingsGateway.saveSettings(new ProviderSettings(baseUrl, modelName, apiKey));
+        } catch (RepositoryException e) {
+            presenter.prepareFailView("Couldn't save the settings");
+            return;
+        }
+        presenter.prepareSuccessView(new SettingsOutputData(baseUrl, modelName, true));
     }
 
     @Override
@@ -27,7 +55,7 @@ public class SettingsInteractor implements SettingsInputBoundary {
         try {
             saved = settingsGateway.loadSettings();
         } catch (RepositoryException e) {
-            presenter.prepareFailView("Couldn't read the saved settings");
+            presenter.prepareFailView(READ_FAILED);
             return;
         }
 
