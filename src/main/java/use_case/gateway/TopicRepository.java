@@ -16,7 +16,7 @@ public interface TopicRepository {
      * Lists all saved topics.
      *
      * @return summaries of all saved topics, most recently updated first
-     * @throws RepositoryException if it can't be read or doesn't exist
+     * @throws RepositoryException if it can't be read
      */
     List<TopicSummary> listTopics();
 
