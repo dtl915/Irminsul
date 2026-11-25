@@ -22,7 +22,7 @@ public class Conversation {
             throw new IllegalArgumentException("nodeId or messages is empty");
         }
         this.nodeId = nodeId;
-        this.messages = List.copyOf(messages);
+        this.messages = new ArrayList<>(messages);
     }
 
     public String getNodeId() {
