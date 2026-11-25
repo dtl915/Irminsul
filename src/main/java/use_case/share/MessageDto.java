@@ -5,10 +5,10 @@ import java.time.Instant;
 /**
  * A conversation message, for the outer layers.
  *
- * @param role    who wrote it (for example the user or the assistant)
- * @param content the message text
- * @param time    when it was written, in epoch milliseconds
+ * @param role      who wrote it (for example the user or the assistant)
+ * @param content   the message text
+ * @param timeStamp when it was written, in epoch milliseconds
  */
-public record MessageDto(String role, String content, Instant time) {
+public record MessageDto(String role, String content, Instant timeStamp) {
 
 }
