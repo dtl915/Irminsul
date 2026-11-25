@@ -1,6 +1,7 @@
 package use_case.share;
 
 import java.time.Instant;
+import entity.Message;
 
 /**
  * A conversation message, for the outer layers.
@@ -10,5 +11,7 @@ import java.time.Instant;
  * @param timeStamp when it was written, in epoch milliseconds
  */
 public record MessageDto(String role, String content, Instant timeStamp) {
-
+    public static MessageDto from(Message message) {
+        return new MessageDto(message.role().name(), message.content(), message.timestamp());
+    }
 }
