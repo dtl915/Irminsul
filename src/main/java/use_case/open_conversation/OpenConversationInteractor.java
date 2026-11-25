@@ -1,18 +1,18 @@
 package use_case.open_conversation;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import entity.Message;
 import entity.Conversation;
+import use_case.exceptions.RepositoryException;
 import use_case.gateway.ConversationRepository;
 import use_case.share.ConversationDto;
 import use_case.share.MessageDto;
 
 public class OpenConversationInteractor implements OpenConversationInputBoundary {
 
-    private ConversationRepository conversationRepo;
-    private OpenConversationOutputBoundary presenter;
+    private final ConversationRepository conversationRepo;
+    private final OpenConversationOutputBoundary presenter;
 
     public OpenConversationInteractor(ConversationRepository conversationRepo,
             OpenConversationOutputBoundary presenter) {
@@ -22,13 +22,16 @@ public class OpenConversationInteractor implements OpenConversationInputBoundary
 
     @Override
     public void execute(OpenConversationInputData inputData) {
-        Conversation conversation = conversationRepo.loadConversation(inputData.nodeId());
-        List<Message> messages = conversation.getMessages();
-        List<MessageDto> messageDtos = new ArrayList<>();
-
-        for (Message message : messages) {
-            messageDtos.add(new MessageDto(message.role().toString(), message.content(), message.timestamp()));
+        Conversation conversation;
+        try {
+            conversation = conversationRepo.loadConversation(inputData.nodeId());
+        } catch (RepositoryException e) {
+            presenter.prepareFailView("Couldn't load the conversation");
+            return;
         }
+
+        List<Message> messages = conversation.getMessages();
+        List<MessageDto> messageDtos = messages.stream().map((message) -> MessageDto.from(message)).toList();
 
         ConversationDto conversationDto = new ConversationDto(conversation.getNodeId(), messageDtos);
 
