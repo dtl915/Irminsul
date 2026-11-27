@@ -4,6 +4,7 @@ import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.LLMException;
 import use_case.exceptions.MissingSettingsException;
+import use_case.exceptions.RepositoryException;
 import use_case.gateway.ConceptContext;
 import use_case.gateway.LLMGateway;
 import use_case.gateway.TopicRepository;
@@ -70,7 +71,13 @@ public class RegenerateOverviewInteractor implements RegenerateOverviewInputBoun
 
         String oldOverview = node.getOverview();
         node.setOverview(newOverview);
-        topicRepo.save(topic);
+        try {
+            topicRepo.save(topic);
+        } catch (RepositoryException e) {
+            node.setOverview(oldOverview);
+            presenter.prepareFailView("Couldn't save the topic");
+            return;
+        }
         presenter.prepareSuccessView(new RegenerateOverviewOutputData(node.getId(), newOverview));
     }
 }
