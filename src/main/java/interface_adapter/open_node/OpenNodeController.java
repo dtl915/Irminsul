@@ -1,5 +1,22 @@
 package interface_adapter.open_node;
 
-public class OpenNodeController {
+import use_case.open_node.OpenNodeInputBoundary;
+import use_case.open_node.OpenNodeInputData;
 
+/** Controller of use case UC-3: opens an expanded node. */
+public class OpenNodeController {
+    private final OpenNodeInputBoundary interactor;
+
+    public OpenNodeController(OpenNodeInputBoundary interactor) {
+        this.interactor = interactor;
+    }
+
+    /**
+     * Opens a node.
+     *
+     * @param nodeId the id of the node to open
+     */
+    public void execute(String nodeId) {
+        interactor.execute(new OpenNodeInputData(nodeId));
+    }
 }
