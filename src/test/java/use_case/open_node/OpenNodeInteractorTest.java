@@ -89,6 +89,16 @@ class OpenNodeInteractorTest {
     }
 
     @Test
+    void failsForUnexpandedNode() {
+        interactor.execute(new OpenNodeInputData("leaf"));
+
+        assertEquals("This concept has not been expanded yet", presenter.failMessage);
+        assertEquals(ConceptNode.States.UNVISITED, repo.topic.getNode("leaf").getState());
+        assertEquals(0, repo.saves);
+        assertNull(presenter.success);
+    }
+
+    @Test
     void failsForUnknownNode() {
         interactor.execute(new OpenNodeInputData("nope"));
 
