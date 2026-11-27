@@ -60,6 +60,34 @@ class OpenNodeInteractorTest {
         assertEquals(1, repo.saves);
     }
 
+    @Test
+    void doesNotSaveWhenAlreadyVisited() {
+        repo.topic.getNode("n").markVisited();
+
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals(0, repo.saves);
+        assertEquals("VISITED", presenter.success.node().state());
+    }
+
+    @Test
+    void keepsMasteredStateWhenOpened() {
+        repo.topic.getNode("n").markMastered();
+
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals("MASTERED", presenter.success.node().state());
+        assertEquals(0, repo.saves);
+    }
+
+    @Test
+    void neighboursAreNotMarkedVisited() {
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals(ConceptNode.States.UNVISITED, repo.topic.getNode("c1").getState());
+        assertEquals(ConceptNode.States.UNVISITED, repo.topic.getNode("pre").getState());
+    }
+
     private static final class FakeRepo implements TopicRepository {
         private final Topic topic;
         private int saves;
