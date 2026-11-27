@@ -3,6 +3,7 @@ package use_case.regenerate_overview;
 import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.LLMException;
+import use_case.exceptions.MissingSettingsException;
 import use_case.gateway.ConceptContext;
 import use_case.gateway.LLMGateway;
 import use_case.gateway.TopicRepository;
@@ -55,6 +56,9 @@ public class RegenerateOverviewInteractor implements RegenerateOverviewInputBoun
         String newOverview;
         try {
             newOverview = llm.regenerate(context);
+        } catch (MissingSettingsException e) {
+            presenter.prepareMissingSettingsView();
+            return;
         } catch (LLMException e) {
             presenter.prepareFailView("Couldn't regenerate the overview. Please try again.");
             return;
