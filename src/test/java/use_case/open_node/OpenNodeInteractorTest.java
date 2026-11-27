@@ -88,6 +88,14 @@ class OpenNodeInteractorTest {
         assertEquals(ConceptNode.States.UNVISITED, repo.topic.getNode("pre").getState());
     }
 
+    @Test
+    void failsForUnknownNode() {
+        interactor.execute(new OpenNodeInputData("nope"));
+
+        assertEquals("This concept no longer exists", presenter.failMessage);
+        assertEquals(List.of("fail"), presenter.calls);
+    }
+
     private static final class FakeRepo implements TopicRepository {
         private final Topic topic;
         private int saves;
