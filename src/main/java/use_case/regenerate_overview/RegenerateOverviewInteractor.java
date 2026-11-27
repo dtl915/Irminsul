@@ -2,6 +2,7 @@ package use_case.regenerate_overview;
 
 import entity.ConceptNode;
 import entity.Topic;
+import use_case.exceptions.LLMException;
 import use_case.gateway.ConceptContext;
 import use_case.gateway.LLMGateway;
 import use_case.gateway.TopicRepository;
@@ -51,7 +52,17 @@ public class RegenerateOverviewInteractor implements RegenerateOverviewInputBoun
         }
 
         ConceptContext context = contextBuilder.build(topic, node.getId());
-        String newOverview = llm.regenerate(context);
+        String newOverview;
+        try {
+            newOverview = llm.regenerate(context);
+        } catch (LLMException e) {
+            presenter.prepareFailView("Couldn't regenerate the overview. Please try again.");
+            return;
+        }
+        if (newOverview == null || newOverview.isBlank()) {
+            presenter.prepareFailView("Couldn't regenerate the overview. Please try again.");
+            return;
+        }
 
         String oldOverview = node.getOverview();
         node.setOverview(newOverview);
