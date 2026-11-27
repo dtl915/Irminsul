@@ -4,6 +4,7 @@ import java.util.List;
 
 import entity.ConceptNode;
 import entity.Topic;
+import use_case.exceptions.RepositoryException;
 import use_case.gateway.TopicRepository;
 import use_case.share.NodeDto;
 
@@ -44,7 +45,12 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
 
         if (node.getState() == ConceptNode.States.UNVISITED) {
             node.markVisited();
-            topicRepo.save(topic);
+            try {
+                topicRepo.save(topic);
+            } catch (RepositoryException e) {
+                presenter.prepareFailView("Couldn't save the topic");
+                return;
+            }
         }
 
         List<NodeDto> prereqs = topic.getPrereqs(node.getId()).stream().map(NodeDto::from).toList();
