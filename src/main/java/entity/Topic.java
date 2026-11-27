@@ -3,6 +3,7 @@ package entity;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -12,8 +13,8 @@ public class Topic {
     private final String id;
     private String name;
     private String rootNodeId;
-    private Map<String, ConceptNode> nodes;
-    private List<Edge> edges;
+    private Map<String, ConceptNode> nodes = new LinkedHashMap<>();
+    private List<Edge> edges = new ArrayList<>();
 
     public Topic(String name, ConceptNode root) {
         if (name == null || name.isBlank() || root == null) {
