@@ -78,6 +78,22 @@ class RegenerateOverviewInteractorTest {
         assertEquals(ConceptNode.States.VISITED, repo.topic.getNode("n").getState());
     }
 
+    @Test
+    void rejectsUnexpandedNodeWithoutCallingService() {
+        interactor.execute(new RegenerateOverviewInputData("c1"));
+
+        assertEquals("Only an expanded concept's overview can be regenerated", presenter.failMessage);
+        assertEquals(List.of(), llm.calls);
+    }
+
+    @Test
+    void rejectsUnknownNodeWithoutCallingService() {
+        interactor.execute(new RegenerateOverviewInputData("nope"));
+
+        assertEquals("This concept no longer exists", presenter.failMessage);
+        assertEquals(List.of(), llm.calls);
+    }
+
     private static final class FakeRepo implements TopicRepository {
         private final Topic topic;
         private int saves;
