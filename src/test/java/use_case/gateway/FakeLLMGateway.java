@@ -6,13 +6,16 @@ import java.util.Deque;
 import java.util.List;
 
 import entity.Conversation;
+import use_case.exceptions.LLMException;
+import use_case.exceptions.MissingSettingsException;
 
 /**
  * Test double for {@link LLMGateway}: returns canned results, can simulate
- * and records every context it was given. Shared by the tests of
+ * failures, and records every context it was given. Shared by the tests of
  * UC-1, 2, 4 and 10.
  *
- * <p>Usage: set the canned result(s), then run the interactor and inspect
+ * <p>Usage: set the canned result(s), or call {@link #failWithLlmError()} or
+ * {@link #failWithMissingSettings()}, then run the interactor and inspect
  * {@link #calls} and the recorded contexts.
  */
 public class FakeLLMGateway implements LLMGateway {
@@ -31,9 +34,24 @@ public class FakeLLMGateway implements LLMGateway {
     /** Returned by {@link #askQuestion}. */
     public String answer = "An answer.";
 
+    private RuntimeException failure;
+
+    /** Makes every call throw {@link LLMException}, as if the service still failed after retries. */
+    public void failWithLlmError() {
+        failure = new LLMException("simulated failure", new RuntimeException("timeout"));
+    }
+
+    /** Makes every call throw {@link MissingSettingsException}. */
+    public void failWithMissingSettings() {
+        failure = new MissingSettingsException("no provider configured");
+    }
+
     private void record(String method, ConceptContext context) {
         calls.add(method);
         contexts.add(context);
+        if (failure != null) {
+            throw failure;
+        }
     }
 
     @Override
