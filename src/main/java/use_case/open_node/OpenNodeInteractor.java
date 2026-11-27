@@ -37,6 +37,10 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
             presenter.prepareFailView("This concept no longer exists");
             return;
         }
+        if (!node.isExpanded()) {
+            presenter.prepareFailView("This concept has not been expanded yet");
+            return;
+        }
 
         if (node.getState() == ConceptNode.States.UNVISITED) {
             node.markVisited();
