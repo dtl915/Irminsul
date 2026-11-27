@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
@@ -14,16 +15,19 @@ import use_case.share.NodeDto;
 
 /**
  * Presenter of use case UC-4: shows the new overview in the node panel and the
- * graph's copy of the node.
+ * graph's copy of the node; opens the settings screen if no provider is set.
  */
 public class RegenerateOverviewPresenter implements RegenerateOverviewOutputBoundary {
 
     private final NodeDetailViewModel nodeDetailVm;
     private final TopicViewModel topicVm;
+    private final ViewManagerModel viewManager;
 
-    public RegenerateOverviewPresenter(NodeDetailViewModel nodeDetailVm, TopicViewModel topicVm) {
+    public RegenerateOverviewPresenter(NodeDetailViewModel nodeDetailVm, TopicViewModel topicVm,
+            ViewManagerModel viewManager) {
         this.nodeDetailVm = nodeDetailVm;
         this.topicVm = topicVm;
+        this.viewManager = viewManager;
     }
 
     @Override
@@ -51,7 +55,7 @@ public class RegenerateOverviewPresenter implements RegenerateOverviewOutputBoun
 
     @Override
     public void prepareMissingSettingsView() {
-        // TODO open the settings screen
+        viewManager.setState(ViewManagerModel.SETTINGS);
     }
 
     private static Optional<NodeDto> find(List<NodeDto> nodes, String nodeId) {

@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import use_case.regenerate_overview.RegenerateOverviewOutputData;
@@ -23,6 +24,7 @@ class RegenerateOverviewPresenterTest {
 
     private NodeDetailViewModel detailVm;
     private TopicViewModel topicVm;
+    private ViewManagerModel viewManager;
     private RegenerateOverviewPresenter presenter;
 
     @BeforeEach
@@ -32,7 +34,9 @@ class RegenerateOverviewPresenterTest {
         topicVm = new TopicViewModel();
         topicVm.setState(topicVm.getState().withTopic(
                 new TopicDto("n", List.of(NODE, CHILD), List.of(new EdgeDto("n", "c")))));
-        presenter = new RegenerateOverviewPresenter(detailVm, topicVm);
+        viewManager = new ViewManagerModel();
+        viewManager.setState(ViewManagerModel.GRAPH);
+        presenter = new RegenerateOverviewPresenter(detailVm, topicVm, viewManager);
     }
 
     @Test
