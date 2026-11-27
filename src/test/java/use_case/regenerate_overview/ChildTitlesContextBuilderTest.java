@@ -27,4 +27,11 @@ class ChildTitlesContextBuilderTest {
         assertEquals(new ConceptContext("Groups", "ov", List.of("Subgroups")), context);
     }
 
+    @Test
+    void leafHasNoRelatedTitles() {
+        ConceptNode n = new ConceptNode("n", "Groups", "ov", ConceptNode.States.VISITED, true);
+        Topic topic = new Topic("t1", "Groups", "n", List.of(n), List.of());
+
+        assertEquals(List.of(), new ChildTitlesContextBuilder().build(topic, "n").relatedTitles());
+    }
 }
