@@ -112,6 +112,17 @@ class RegenerateOverviewInteractorTest {
     }
 
     @Test
+    void restoresOldOverviewWhenSaveFails() {
+        repo.saveFailure = new RepositoryException("disk full");
+
+        interactor.execute(new RegenerateOverviewInputData("n"));
+
+        assertEquals(OLD, repo.topic.getNode("n").getOverview());
+        assertEquals("Couldn't save the topic", presenter.failMessage);
+        assertNull(presenter.success);
+    }
+
+    @Test
     void rejectsUnexpandedNodeWithoutCallingService() {
         interactor.execute(new RegenerateOverviewInputData("c1"));
 
