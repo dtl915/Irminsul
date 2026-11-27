@@ -66,4 +66,10 @@ class RegenerateOverviewPresenterTest {
         assertEquals(NODE, detailVm.getState().openedNode());
     }
 
+    @Test
+    void missingSettingsOpensSettingsScreen() {
+        presenter.prepareMissingSettingsView();
+
+        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+    }
 }
