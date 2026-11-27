@@ -106,6 +106,16 @@ class OpenNodeInteractorTest {
         assertEquals(List.of("fail"), presenter.calls);
     }
 
+    @Test
+    void failsWhenSaveFails() {
+        repo.saveFailure = new RepositoryException("disk full");
+
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals("Couldn't save the topic", presenter.failMessage);
+        assertNull(presenter.success);
+    }
+
     private static final class FakeRepo implements TopicRepository {
         private final Topic topic;
         private int saves;
