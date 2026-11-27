@@ -27,6 +27,6 @@ public class OpenNodePresenter implements OpenNodeOutputBoundary {
 
     @Override
     public void prepareFailView(String message) {
-        // TODO show the error
+        nodeDetailVm.setState(nodeDetailVm.getState().withError(message));
     }
 }
