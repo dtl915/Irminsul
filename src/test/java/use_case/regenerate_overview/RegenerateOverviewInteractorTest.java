@@ -102,6 +102,16 @@ class RegenerateOverviewInteractorTest {
     }
 
     @Test
+    void asksForSettingsWhenNoneConfigured() {
+        llm.failWithMissingSettings();
+
+        interactor.execute(new RegenerateOverviewInputData("n"));
+
+        assertEquals(List.of("missingSettings"), presenter.calls);
+        assertEquals(OLD, repo.topic.getNode("n").getOverview());
+    }
+
+    @Test
     void rejectsUnexpandedNodeWithoutCallingService() {
         interactor.execute(new RegenerateOverviewInputData("c1"));
 
