@@ -38,7 +38,17 @@ public class RegenerateOverviewInteractor implements RegenerateOverviewInputBoun
     @Override
     public void execute(RegenerateOverviewInputData inputData) {
         Topic topic = topicRepo.getCurrentTopic();
-        ConceptNode node = topic.getNode(inputData.nodeId());
+        ConceptNode node;
+        try {
+            node = topic.getNode(inputData.nodeId());
+        } catch (IllegalArgumentException e) {
+            presenter.prepareFailView("This concept no longer exists");
+            return;
+        }
+        if (!node.isExpanded() || node.getOverview() == null || node.getOverview().isBlank()) {
+            presenter.prepareFailView("Only an expanded concept's overview can be regenerated");
+            return;
+        }
 
         ConceptContext context = contextBuilder.build(topic, node.getId());
         String newOverview = llm.regenerate(context);
