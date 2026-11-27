@@ -67,6 +67,17 @@ class RegenerateOverviewInteractorTest {
         assertEquals(new ConceptContext("Groups", OLD, List.of("Subgroups", "Cosets")), llm.contexts.get(0));
     }
 
+    @Test
+    void leavesNeighboursAndEdgesUnchanged() {
+        List<Edge> edgesBefore = repo.topic.getEdges();
+
+        interactor.execute(new RegenerateOverviewInputData("n"));
+
+        assertEquals(edgesBefore, repo.topic.getEdges());
+        assertEquals(4, repo.topic.getNodes().size());
+        assertEquals(ConceptNode.States.VISITED, repo.topic.getNode("n").getState());
+    }
+
     private static final class FakeRepo implements TopicRepository {
         private final Topic topic;
         private int saves;
