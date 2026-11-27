@@ -30,7 +30,13 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
     @Override
     public void execute(OpenNodeInputData inputData) {
         Topic topic = topicRepo.getCurrentTopic();
-        ConceptNode node = topic.getNode(inputData.nodeId());
+        ConceptNode node;
+        try {
+            node = topic.getNode(inputData.nodeId());
+        } catch (IllegalArgumentException e) {
+            presenter.prepareFailView("This concept no longer exists");
+            return;
+        }
 
         if (node.getState() == ConceptNode.States.UNVISITED) {
             node.markVisited();
