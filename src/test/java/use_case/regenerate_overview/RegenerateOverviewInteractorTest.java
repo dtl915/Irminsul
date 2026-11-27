@@ -79,6 +79,29 @@ class RegenerateOverviewInteractorTest {
     }
 
     @Test
+    void keepsOldOverviewWhenServiceFails() {
+        llm.failWithLlmError();
+
+        interactor.execute(new RegenerateOverviewInputData("n"));
+
+        assertEquals(OLD, repo.topic.getNode("n").getOverview());
+        assertEquals(0, repo.saves);
+        assertEquals("Couldn't regenerate the overview. Please try again.", presenter.failMessage);
+        assertNull(presenter.success);
+    }
+
+    @Test
+    void keepsOldOverviewWhenServiceReturnsBlank() {
+        llm.overview = "   ";
+
+        interactor.execute(new RegenerateOverviewInputData("n"));
+
+        assertEquals(OLD, repo.topic.getNode("n").getOverview());
+        assertEquals(0, repo.saves);
+        assertEquals(List.of("fail"), presenter.calls);
+    }
+
+    @Test
     void rejectsUnexpandedNodeWithoutCallingService() {
         interactor.execute(new RegenerateOverviewInputData("c1"));
 
