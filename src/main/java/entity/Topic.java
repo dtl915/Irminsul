@@ -50,6 +50,10 @@ public class Topic {
         return name;
     }
 
+    public String getRootNodeId() {
+        return rootNodeId;
+    }
+
     public void setName(String name) {
         this.name = name;
     }
