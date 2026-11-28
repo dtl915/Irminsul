@@ -5,7 +5,11 @@ import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import use_case.open_node.OpenNodeOutputBoundary;
 import use_case.open_node.OpenNodeOutputData;
 
-/** Presenter of use case UC-3: shows the opened node and selects it in the graph. */
+/**
+ * Presenter of use case UC-3: shows the opened node in the detail panel and
+ * updates its progress state in the graph. Selection and a pending delete
+ * confirmation in the graph are left as they are.
+ */
 public class OpenNodePresenter implements OpenNodeOutputBoundary {
 
     private final NodeDetailViewModel nodeDetailVm;
@@ -20,9 +24,7 @@ public class OpenNodePresenter implements OpenNodeOutputBoundary {
     public void prepareSuccessView(OpenNodeOutputData outputData) {
         nodeDetailVm.setState(nodeDetailVm.getState()
                 .withNewOpenedNode(outputData.node(), outputData.prereqs(), outputData.children()));
-        topicVm.setState(topicVm.getState()
-                .withNode(outputData.node())
-                .withSelection(outputData.node().nodeId()));
+        topicVm.setState(topicVm.getState().withNode(outputData.node()));
     }
 
     @Override
