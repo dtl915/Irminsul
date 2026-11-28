@@ -102,7 +102,7 @@ class OpenNodeInteractorTest {
 
         interactor.execute(new OpenNodeInputData("n"));
 
-        assertEquals("Couldn't save the topic", presenter.failMessage);
+        assertEquals("Couldn't save your changes", presenter.failMessage);
         assertNull(presenter.success);
     }
 

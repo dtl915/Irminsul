@@ -69,7 +69,7 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
                 unsavedVisits.remove(node.getId());
             } catch (RepositoryException e) {
                 unsavedVisits.add(node.getId());
-                presenter.prepareFailView("Couldn't save the topic");
+                presenter.prepareFailView("Couldn't save your changes");
                 return;
             }
         }
