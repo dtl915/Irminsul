@@ -1,5 +1,7 @@
 package use_case.share;
 
+import entity.Edge;
+
 /**
  * An edge of the graph, for the outer layers.
  *
@@ -7,5 +9,7 @@ package use_case.share;
  * @param toNodeId   the id of the node the edge points to
  */
 public record EdgeDto(String fromNodeId, String toNodeId) {
-
+    public static EdgeDto from(Edge edge) {
+        return new EdgeDto(edge.fromNodeId(), edge.toNodeId());
+    }
 }
