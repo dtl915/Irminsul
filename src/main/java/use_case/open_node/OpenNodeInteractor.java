@@ -44,7 +44,13 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
 
     @Override
     public void execute(OpenNodeInputData inputData) {
-        Topic topic = topicRepo.getCurrentTopic();
+        Topic topic;
+        try {
+            topic = topicRepo.getCurrentTopic();
+        } catch (IllegalStateException e) {
+            presenter.prepareFailView("No topic is open");
+            return;
+        }
         ConceptNode node;
         try {
             node = topic.getNode(inputData.nodeId());
