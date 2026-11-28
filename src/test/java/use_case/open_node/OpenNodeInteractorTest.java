@@ -102,7 +102,7 @@ class OpenNodeInteractorTest {
     void failsForUnknownNode() {
         interactor.execute(new OpenNodeInputData("nope"));
 
-        assertEquals("This concept no longer exists", presenter.failMessage);
+        assertEquals("Concept not found", presenter.failMessage);
         assertEquals(List.of("fail"), presenter.calls);
     }
 
