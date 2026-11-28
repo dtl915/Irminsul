@@ -1,7 +1,5 @@
 package interface_adapter.startup;
 
-import java.util.List;
-
 import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.startup.StartupOutputBoundary;
 import use_case.startup.StartupOutputData;

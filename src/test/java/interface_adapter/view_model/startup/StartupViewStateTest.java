@@ -43,6 +43,26 @@ class StartupViewStateTest {
     }
 
     @Test
+    void withLoadErrorKeepsTopicsAndStartupError() {
+        StartupViewState s = StartupViewState.empty().withTopics(List.of(T)).withError("fatal").withLoadError("soft");
+        assertEquals(List.of(T), s.topics());
+        assertEquals("fatal", s.errorMessage());
+        assertEquals("soft", s.nonFatalErrorMessage());
+    }
+
+    @Test
+    void withErrorKeepsLoadError() {
+        StartupViewState s = StartupViewState.empty().withLoadError("soft").withError("fatal");
+        assertEquals("soft", s.nonFatalErrorMessage());
+    }
+
+    @Test
+    void withTopicsClearsLoadError() {
+        StartupViewState s = StartupViewState.empty().withLoadError("soft").withTopics(List.of(T));
+        assertNull(s.nonFatalErrorMessage());
+    }
+
+    @Test
     void viewModelStartsEmptyWithViewName() {
         StartupViewModel vm = new StartupViewModel();
         assertEquals("startup", vm.getViewName());
