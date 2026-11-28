@@ -35,7 +35,7 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
         try {
             node = topic.getNode(inputData.nodeId());
         } catch (IllegalArgumentException e) {
-            presenter.prepareFailView("This concept no longer exists");
+            presenter.prepareFailView("Concept not found");
             return;
         }
         if (!node.isExpanded()) {
