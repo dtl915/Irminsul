@@ -18,6 +18,12 @@ public record TopicDto(String rootNodeId, List<NodeDto> nodes, List<EdgeDto> edg
         edges = List.copyOf(edges);
     }
 
+    /**
+     * Creates the DTO of a topic with all its nodes and edges.
+     *
+     * @param topic the topic
+     * @return the DTO
+     */
     public static TopicDto from(Topic topic) {
         List<NodeDto> nodes = topic.getNodes().stream().map(node -> NodeDto.from(node)).toList();
         List<EdgeDto> edges = topic.getEdges().stream().map(edge -> EdgeDto.from(edge)).toList();
