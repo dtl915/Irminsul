@@ -11,6 +11,8 @@ import use_case.share.NodeDto;
 /**
  * Interactor of use case UC-3, "Open an Expanded Concept Node (View &amp; Mark Visited)".
  * Shows an expanded node with its neighbours, marking it visited the first time.
+ * The node being expanded is a precondition: the view sends unexpanded nodes to
+ * UC-2 instead (spec: UC-3 has no extensions).
  */
 public class OpenNodeInteractor implements OpenNodeInputBoundary {
 
@@ -36,10 +38,6 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
             node = topic.getNode(inputData.nodeId());
         } catch (IllegalArgumentException e) {
             presenter.prepareFailView("Concept not found");
-            return;
-        }
-        if (!node.isExpanded()) {
-            presenter.prepareFailView("This concept has not been expanded yet");
             return;
         }
 
