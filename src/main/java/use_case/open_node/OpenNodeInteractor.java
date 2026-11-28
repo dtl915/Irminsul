@@ -1,5 +1,6 @@
 package use_case.open_node;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,7 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
             presenter.prepareFailView("No topic is open");
             return;
         }
+
         ConceptNode node;
         try {
             node = topic.getNode(inputData.nodeId());
@@ -59,23 +61,53 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
             return;
         }
 
-        boolean newlyVisited = node.getState() == ConceptNode.States.UNVISITED;
-        if (newlyVisited || unsavedVisits.contains(node.getId())) {
-            if (newlyVisited) {
-                node.markVisited();
-            }
-            try {
-                topicRepo.save(topic);
-                unsavedVisits.remove(node.getId());
-            } catch (RepositoryException e) {
-                unsavedVisits.add(node.getId());
-                presenter.prepareFailView("Couldn't save your changes");
-                return;
-            }
+        boolean saved = saveVisitIfNeeded(topic, node);
+        if (!saved) {
+            presenter.prepareFailView("Couldn't save your changes");
+            return;
         }
 
-        List<NodeDto> prereqs = topic.getPrereqs(node.getId()).stream().map(NodeDto::from).toList();
-        List<NodeDto> children = topic.getChildren(node.getId()).stream().map(NodeDto::from).toList();
-        presenter.prepareSuccessView(new OpenNodeOutputData(NodeDto.from(node), prereqs, children));
+        String nodeId = node.getId();
+        List<NodeDto> prereqs = toDtos(topic.getPrereqs(nodeId));
+        List<NodeDto> children = toDtos(topic.getChildren(nodeId));
+        NodeDto nodeDto = NodeDto.from(node);
+        presenter.prepareSuccessView(new OpenNodeOutputData(nodeDto, prereqs, children));
+    }
+
+    /**
+     * Marks the node visited if it is unvisited, and saves the topic when the
+     * node is newly visited or its earlier visit was never saved.
+     *
+     * @param topic the current topic
+     * @param node  the node being opened
+     * @return false if the save failed, true otherwise
+     */
+    private boolean saveVisitIfNeeded(Topic topic, ConceptNode node) {
+        String nodeId = node.getId();
+        boolean newlyVisited = node.getState() == ConceptNode.States.UNVISITED;
+        boolean retryingSave = unsavedVisits.contains(nodeId);
+        if (!newlyVisited && !retryingSave) {
+            return true;
+        }
+
+        if (newlyVisited) {
+            node.markVisited();
+        }
+        try {
+            topicRepo.save(topic);
+        } catch (RepositoryException e) {
+            unsavedVisits.add(nodeId);
+            return false;
+        }
+        unsavedVisits.remove(nodeId);
+        return true;
+    }
+
+    private static List<NodeDto> toDtos(List<ConceptNode> nodes) {
+        List<NodeDto> dtos = new ArrayList<>();
+        for (ConceptNode node : nodes) {
+            dtos.add(NodeDto.from(node));
+        }
+        return List.copyOf(dtos);
     }
 }
