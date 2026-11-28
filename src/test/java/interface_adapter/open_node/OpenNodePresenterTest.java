@@ -16,6 +16,7 @@ import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
 import use_case.share.TopicDto;
 
+/** Tests for {@link OpenNodePresenter}: what the detail panel and the graph show after UC-3. */
 class OpenNodePresenterTest {
 
     private static final NodeDto ROOT_UNVISITED = new NodeDto("r", "Groups", "ov", "UNVISITED", true);
@@ -27,6 +28,7 @@ class OpenNodePresenterTest {
     private TopicViewModel topicVm;
     private OpenNodePresenter presenter;
 
+    /** Opens a graph of three nodes (p -> r -> c) in which r is still unvisited. */
     @BeforeEach
     void setUp() {
         detailVm = new NodeDetailViewModel();
@@ -37,6 +39,7 @@ class OpenNodePresenterTest {
         presenter = new OpenNodePresenter(detailVm, topicVm);
     }
 
+    /** On success the detail panel shows the node, its prerequisites and its children, with no error. */
     @Test
     void successOpensNodeInDetailPanel() {
         presenter.prepareSuccessView(new OpenNodeOutputData(ROOT_VISITED, List.of(PRE), List.of(CHILD)));
@@ -47,6 +50,7 @@ class OpenNodePresenterTest {
         assertNull(detailVm.getState().errorMessage());
     }
 
+    /** On success the node's new progress state replaces the old one in the graph. */
     @Test
     void successUpdatesNodeStateInGraph() {
         presenter.prepareSuccessView(new OpenNodeOutputData(ROOT_VISITED, List.of(PRE), List.of(CHILD)));
@@ -54,6 +58,7 @@ class OpenNodePresenterTest {
         assertEquals(List.of(ROOT_VISITED, CHILD, PRE), topicVm.getState().topic().nodes());
     }
 
+    /** On success the graph's selection and a pending delete confirmation are left as they were. */
     @Test
     void successKeepsSelectionAndPendingDelete() {
         topicVm.setState(topicVm.getState().withSelection("c")
@@ -66,6 +71,7 @@ class OpenNodePresenterTest {
         assertEquals(List.of(new DeleteConfirmationData("c", "Subgroups")), topicVm.getState().pendingDelete());
     }
 
+    /** On failure the error appears in the detail panel and the graph's selection is unchanged. */
     @Test
     void failShowsErrorInDetailPanel() {
         presenter.prepareFailView("Concept not found");

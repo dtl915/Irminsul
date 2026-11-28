@@ -7,6 +7,11 @@ import use_case.open_node.OpenNodeInputData;
 public class OpenNodeController {
     private final OpenNodeInputBoundary interactor;
 
+    /**
+     * Creates the controller.
+     *
+     * @param interactor the input boundary of UC-3 to call
+     */
     public OpenNodeController(OpenNodeInputBoundary interactor) {
         this.interactor = interactor;
     }

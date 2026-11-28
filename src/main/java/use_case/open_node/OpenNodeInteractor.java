@@ -43,6 +43,14 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
         this.presenter = presenter;
     }
 
+    /**
+     * Opens a node of the current topic. An unvisited node is marked visited
+     * and the topic is saved; then the node is presented with its
+     * prerequisites and children. Fails if no topic is open, the node does not
+     * exist, or the save fails.
+     *
+     * @param inputData the id of the node to open
+     */
     @Override
     public void execute(OpenNodeInputData inputData) {
         Topic topic;
@@ -103,6 +111,12 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
         return true;
     }
 
+    /**
+     * Copies nodes for the outer layers.
+     *
+     * @param nodes the nodes to copy
+     * @return their DTOs, in the same order
+     */
     private static List<NodeDto> toDtos(List<ConceptNode> nodes) {
         List<NodeDto> dtos = new ArrayList<>();
         for (ConceptNode node : nodes) {

@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Test;
 
 import entity.ConceptNode;
 
+/** Tests for {@link NodeDto}. */
 class NodeDtoTest {
 
+    /** {@link NodeDto#from} copies every field of the node, with the state as its name. */
     @Test
     void fromCopiesEveryField() {
         ConceptNode node = new ConceptNode("n", "Groups", "A set with an operation.",
