@@ -9,8 +9,10 @@ import org.junit.jupiter.api.Test;
 
 import use_case.open_node.OpenNodeInputData;
 
+/** Tests for {@link OpenNodeController}. */
 class OpenNodeControllerTest {
 
+    /** The controller wraps the node id in input data and passes it to the interactor. */
     @Test
     void executePassesNodeIdToInteractor() {
         List<OpenNodeInputData> received = new ArrayList<>();

@@ -18,12 +18,14 @@ import use_case.gateway.TopicRepository;
 import use_case.gateway.TopicSummary;
 import use_case.share.NodeDto;
 
+/** Tests for {@link OpenNodeInteractor}, use case UC-3. */
 class OpenNodeInteractorTest {
 
     private FakeRepo repo;
     private FakePresenter presenter;
     private OpenNodeInteractor interactor;
 
+    /** Builds a topic where n has prerequisite pre and children c1, c2 and leaf; n is expanded but unvisited. */
     @BeforeEach
     void setUp() {
         // pre -> n -> c1, n -> c2 ; n is expanded but not visited yet
@@ -41,6 +43,7 @@ class OpenNodeInteractorTest {
         interactor = new OpenNodeInteractor(repo, presenter);
     }
 
+    /** Opening a node presents it with its prerequisites and children. */
     @Test
     void presentsNodeWithPrereqsAndChildren() {
         interactor.execute(new OpenNodeInputData("n"));
@@ -52,6 +55,7 @@ class OpenNodeInteractorTest {
         assertEquals(List.of("success"), presenter.calls);
     }
 
+    /** Opening an unvisited node marks it visited and saves the topic once. */
     @Test
     void marksUnvisitedNodeVisitedAndSaves() {
         interactor.execute(new OpenNodeInputData("n"));
@@ -60,6 +64,7 @@ class OpenNodeInteractorTest {
         assertEquals(1, repo.saves);
     }
 
+    /** Opening a node that is already visited does not save again. */
     @Test
     void doesNotSaveWhenAlreadyVisited() {
         repo.topic.getNode("n").markVisited();
@@ -70,6 +75,7 @@ class OpenNodeInteractorTest {
         assertEquals("VISITED", presenter.success.node().state());
     }
 
+    /** Opening a mastered node keeps it mastered and does not save. */
     @Test
     void keepsMasteredStateWhenOpened() {
         repo.topic.getNode("n").markMastered();
@@ -80,6 +86,7 @@ class OpenNodeInteractorTest {
         assertEquals(0, repo.saves);
     }
 
+    /** Only the opened node is marked visited, not its neighbours. */
     @Test
     void neighboursAreNotMarkedVisited() {
         interactor.execute(new OpenNodeInputData("n"));
@@ -88,6 +95,7 @@ class OpenNodeInteractorTest {
         assertEquals(ConceptNode.States.UNVISITED, repo.topic.getNode("pre").getState());
     }
 
+    /** An id that is not in the topic fails with "Concept not found". */
     @Test
     void failsForUnknownNode() {
         interactor.execute(new OpenNodeInputData("nope"));
@@ -96,6 +104,7 @@ class OpenNodeInteractorTest {
         assertEquals(List.of("fail"), presenter.calls);
     }
 
+    /** A failed save is reported through the fail view instead of opening the node. */
     @Test
     void failsWhenSaveFails() {
         repo.saveFailure = new RepositoryException("disk full");
@@ -106,6 +115,7 @@ class OpenNodeInteractorTest {
         assertNull(presenter.success);
     }
 
+    /** After a failed save the node stays visited in memory (UC-12 3a). */
     @Test
     void failedSaveKeepsVisitInMemory() {
         repo.saveFailure = new RepositoryException("disk full");
@@ -115,6 +125,7 @@ class OpenNodeInteractorTest {
         assertEquals(ConceptNode.States.VISITED, repo.topic.getNode("n").getState());
     }
 
+    /** Opening the node again retries the save that failed, and then opens it. */
     @Test
     void reopeningRetriesFailedSave() {
         repo.saveFailure = new RepositoryException("disk full");
@@ -128,6 +139,7 @@ class OpenNodeInteractorTest {
         assertEquals(List.of("fail", "success"), presenter.calls);
     }
 
+    /** Once the retried save succeeds, opening the node again does not save. */
     @Test
     void doesNotSaveAgainAfterRetrySucceeded() {
         repo.saveFailure = new RepositoryException("disk full");
@@ -140,6 +152,7 @@ class OpenNodeInteractorTest {
         assertEquals(1, repo.saves);
     }
 
+    /** With no topic open, the interactor fails with "No topic is open" instead of crashing. */
     @Test
     void failsWhenNoTopicIsOpen() {
         repo.topic = null;
@@ -150,6 +163,7 @@ class OpenNodeInteractorTest {
         assertEquals(List.of("fail"), presenter.calls);
     }
 
+    /** Repository holding one topic in memory; it counts saves and can be made to fail them. */
     private static final class FakeRepo implements TopicRepository {
         private Topic topic;
         private int saves;
@@ -191,6 +205,7 @@ class OpenNodeInteractorTest {
         }
     }
 
+    /** Presenter that records which views were prepared and with what. */
     private static final class FakePresenter implements OpenNodeOutputBoundary {
         private final List<String> calls = new ArrayList<>();
         private OpenNodeOutputData success;

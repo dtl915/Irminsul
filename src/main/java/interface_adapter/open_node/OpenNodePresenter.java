@@ -18,11 +18,23 @@ public class OpenNodePresenter implements OpenNodeOutputBoundary {
     private final NodeDetailViewModel nodeDetailVm;
     private final TopicViewModel topicVm;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param nodeDetailVm the view model of the node detail panel
+     * @param topicVm      the view model of the graph
+     */
     public OpenNodePresenter(NodeDetailViewModel nodeDetailVm, TopicViewModel topicVm) {
         this.nodeDetailVm = nodeDetailVm;
         this.topicVm = topicVm;
     }
 
+    /**
+     * Shows the opened node with its prerequisites and children in the detail
+     * panel, and updates the node's progress state in the graph.
+     *
+     * @param outputData the opened node, its prerequisites and its children
+     */
     @Override
     public void prepareSuccessView(OpenNodeOutputData outputData) {
         NodeDto node = outputData.node();
@@ -36,6 +48,11 @@ public class OpenNodePresenter implements OpenNodeOutputBoundary {
         topicVm.setState(graphState.withNode(node));
     }
 
+    /**
+     * Shows the error in the detail panel. The graph is left unchanged.
+     *
+     * @param message a user-readable description of what went wrong
+     */
     @Override
     public void prepareFailView(String message) {
         NodeDetailViewState detailState = nodeDetailVm.getState();
