@@ -68,9 +68,9 @@ class OpenNodePresenterTest {
 
     @Test
     void failShowsErrorInDetailPanel() {
-        presenter.prepareFailView("This concept has not been expanded yet");
+        presenter.prepareFailView("Concept not found");
 
-        assertEquals("This concept has not been expanded yet", detailVm.getState().errorMessage());
+        assertEquals("Concept not found", detailVm.getState().errorMessage());
         assertNull(topicVm.getState().selectedNodeId());
     }
 }
