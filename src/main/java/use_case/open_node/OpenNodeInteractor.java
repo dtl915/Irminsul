@@ -1,6 +1,8 @@
 package use_case.open_node;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import entity.ConceptNode;
 import entity.Topic;
@@ -18,6 +20,16 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
 
     private final TopicRepository topicRepo;
     private final OpenNodeOutputBoundary presenter;
+
+    /**
+     * Nodes marked visited in memory whose save failed. Opening one of them
+     * again retries the save, so the visit is not lost (UC-12 3a keeps the
+     * in-memory graph intact on a write failure).
+     *
+     * <p>TODO: once ConceptNode can undo markVisited (to be added by Claire),
+     * restore the node's previous state on a failed save and remove this set.
+     */
+    private final Set<String> unsavedVisits = new HashSet<>();
 
     /**
      * Creates the interactor.
@@ -41,11 +53,16 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
             return;
         }
 
-        if (node.getState() == ConceptNode.States.UNVISITED) {
-            node.markVisited();
+        boolean newlyVisited = node.getState() == ConceptNode.States.UNVISITED;
+        if (newlyVisited || unsavedVisits.contains(node.getId())) {
+            if (newlyVisited) {
+                node.markVisited();
+            }
             try {
                 topicRepo.save(topic);
+                unsavedVisits.remove(node.getId());
             } catch (RepositoryException e) {
+                unsavedVisits.add(node.getId());
                 presenter.prepareFailView("Couldn't save the topic");
                 return;
             }
