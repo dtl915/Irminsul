@@ -106,6 +106,40 @@ class OpenNodeInteractorTest {
         assertNull(presenter.success);
     }
 
+    @Test
+    void failedSaveKeepsVisitInMemory() {
+        repo.saveFailure = new RepositoryException("disk full");
+
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals(ConceptNode.States.VISITED, repo.topic.getNode("n").getState());
+    }
+
+    @Test
+    void reopeningRetriesFailedSave() {
+        repo.saveFailure = new RepositoryException("disk full");
+        interactor.execute(new OpenNodeInputData("n"));
+
+        repo.saveFailure = null;
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals(1, repo.saves);
+        assertEquals("VISITED", presenter.success.node().state());
+        assertEquals(List.of("fail", "success"), presenter.calls);
+    }
+
+    @Test
+    void doesNotSaveAgainAfterRetrySucceeded() {
+        repo.saveFailure = new RepositoryException("disk full");
+        interactor.execute(new OpenNodeInputData("n"));
+        repo.saveFailure = null;
+        interactor.execute(new OpenNodeInputData("n"));
+
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals(1, repo.saves);
+    }
+
     private static final class FakeRepo implements TopicRepository {
         private final Topic topic;
         private int saves;
