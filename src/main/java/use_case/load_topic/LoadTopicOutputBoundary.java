@@ -1,7 +1,8 @@
 package use_case.load_topic;
 
 /**
- * Output boundary of use case UC-13, "Load a Saved Topic (Resume)", implemented by the presenter.
+ * Output boundary of use case UC-13, "Load a Saved Topic (Resume)", implemented
+ * by the presenter.
  * The use case loads a saved topic and makes it the current topic.
  */
 public interface LoadTopicOutputBoundary {
