@@ -140,8 +140,18 @@ class OpenNodeInteractorTest {
         assertEquals(1, repo.saves);
     }
 
+    @Test
+    void failsWhenNoTopicIsOpen() {
+        repo.topic = null;
+
+        interactor.execute(new OpenNodeInputData("n"));
+
+        assertEquals("No topic is open", presenter.failMessage);
+        assertEquals(List.of("fail"), presenter.calls);
+    }
+
     private static final class FakeRepo implements TopicRepository {
-        private final Topic topic;
+        private Topic topic;
         private int saves;
         private RepositoryException saveFailure;
 
@@ -151,6 +161,9 @@ class OpenNodeInteractorTest {
 
         @Override
         public Topic getCurrentTopic() {
+            if (topic == null) {
+                throw new IllegalStateException("no topic is open");
+            }
             return topic;
         }
 
