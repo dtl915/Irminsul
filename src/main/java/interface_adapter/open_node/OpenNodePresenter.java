@@ -1,9 +1,12 @@
 package interface_adapter.open_node;
 
 import interface_adapter.view_model.graph.TopicViewModel;
+import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
 import use_case.open_node.OpenNodeOutputBoundary;
 import use_case.open_node.OpenNodeOutputData;
+import use_case.share.NodeDto;
 
 /**
  * Presenter of use case UC-3: shows the opened node in the detail panel and
@@ -22,13 +25,20 @@ public class OpenNodePresenter implements OpenNodeOutputBoundary {
 
     @Override
     public void prepareSuccessView(OpenNodeOutputData outputData) {
-        nodeDetailVm.setState(nodeDetailVm.getState()
-                .withNewOpenedNode(outputData.node(), outputData.prereqs(), outputData.children()));
-        topicVm.setState(topicVm.getState().withNode(outputData.node()));
+        NodeDto node = outputData.node();
+
+        NodeDetailViewState detailState = nodeDetailVm.getState();
+        NodeDetailViewState openedState =
+                detailState.withNewOpenedNode(node, outputData.prereqs(), outputData.children());
+        nodeDetailVm.setState(openedState);
+
+        TopicViewState graphState = topicVm.getState();
+        topicVm.setState(graphState.withNode(node));
     }
 
     @Override
     public void prepareFailView(String message) {
-        nodeDetailVm.setState(nodeDetailVm.getState().withError(message));
+        NodeDetailViewState detailState = nodeDetailVm.getState();
+        nodeDetailVm.setState(detailState.withError(message));
     }
 }
