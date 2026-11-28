@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import use_case.delete_node.DeleteConfirmationData;
 import use_case.open_node.OpenNodeOutputData;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
@@ -47,11 +48,22 @@ class OpenNodePresenterTest {
     }
 
     @Test
-    void successUpdatesNodeInGraphAndSelectsIt() {
+    void successUpdatesNodeStateInGraph() {
         presenter.prepareSuccessView(new OpenNodeOutputData(ROOT_VISITED, List.of(PRE), List.of(CHILD)));
 
         assertEquals(List.of(ROOT_VISITED, CHILD, PRE), topicVm.getState().topic().nodes());
-        assertEquals("r", topicVm.getState().selectedNodeId());
+    }
+
+    @Test
+    void successKeepsSelectionAndPendingDelete() {
+        topicVm.setState(topicVm.getState().withSelection("c")
+                .withPendingDelete("c", List.of(new DeleteConfirmationData("c", "Subgroups"))));
+
+        presenter.prepareSuccessView(new OpenNodeOutputData(ROOT_VISITED, List.of(PRE), List.of(CHILD)));
+
+        assertEquals("c", topicVm.getState().selectedNodeId());
+        assertEquals("c", topicVm.getState().pendingDeleteTargetId());
+        assertEquals(List.of(new DeleteConfirmationData("c", "Subgroups")), topicVm.getState().pendingDelete());
     }
 
     @Test
