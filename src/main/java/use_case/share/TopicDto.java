@@ -2,6 +2,8 @@ package use_case.share;
 
 import java.util.List;
 
+import entity.Topic;
+
 /**
  * A topic with its graph, for the outer layers.
  *
@@ -14,5 +16,11 @@ public record TopicDto(String rootNodeId, List<NodeDto> nodes, List<EdgeDto> edg
     public TopicDto {
         nodes = List.copyOf(nodes);
         edges = List.copyOf(edges);
+    }
+
+    public static TopicDto from(Topic topic) {
+        List<NodeDto> nodes = topic.getNodes().stream().map(node -> NodeDto.from(node)).toList();
+        List<EdgeDto> edges = topic.getEdges().stream().map(edge -> EdgeDto.from(edge)).toList();
+        return new TopicDto(topic.getRootNodeId(), nodes, edges);
     }
 }
