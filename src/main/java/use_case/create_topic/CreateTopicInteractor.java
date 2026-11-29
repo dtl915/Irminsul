@@ -87,7 +87,8 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
         root.markExpanded();
         boolean saved = save(topic);
 
-        presenter.prepareSuccessView(new CreateTopicOutputData(TopicDto.from(topic)));
+        TopicDto topicDto = TopicDto.from(topic);
+        presenter.prepareSuccessView(new CreateTopicOutputData(topicDto));
         if (!saved) {
             presenter.prepareFailView(SAVE_FAILED);
         }
