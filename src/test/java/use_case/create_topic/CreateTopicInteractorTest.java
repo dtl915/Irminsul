@@ -186,6 +186,26 @@ class CreateTopicInteractorTest {
         assertEquals("Groups", presentedRoot().title());
     }
 
+    /** A blank title is rejected before the LLM is called; nothing is saved (2a). */
+    @Test
+    void rejectsBlankTitle() {
+        interactor.execute(new CreateTopicInputData("   "));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Title cannot be empty", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+        assertEquals(0, repo.saves);
+    }
+
+    /** A null title is treated like a blank one. */
+    @Test
+    void rejectsNullTitle() {
+        interactor.execute(new CreateTopicInputData(null));
+
+        assertEquals("Title cannot be empty", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+    }
+
     /** Repository that records saves and can be made to fail. */
     private static final class FakeRepo implements TopicRepository {
         private Topic saved;
