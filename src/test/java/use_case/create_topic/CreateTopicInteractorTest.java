@@ -302,6 +302,53 @@ class CreateTopicInteractorTest {
         assertEquals(List.of("Subgroups"), neighbourTitles(presenter.success.topic(), true));
     }
 
+    /** If the LLM fails, an error is shown and nothing is created or saved (4c). */
+    @Test
+    void createsNothingWhenServiceFails() {
+        llm.failWithLlmError();
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Couldn't reach the AI service", presenter.failMessage);
+        assertEquals(0, repo.saves);
+        assertNull(presenter.success);
+    }
+
+    /** An expansion without an overview counts as a failed request (4c: empty content). */
+    @Test
+    void createsNothingWhenOverviewIsBlank() {
+        llm.expansions.add(new ExpansionResult("", List.of("Sets"), List.of("Subgroups")));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals("Couldn't reach the AI service", presenter.failMessage);
+        assertEquals(0, repo.saves);
+        assertNull(presenter.success);
+    }
+
+    /** No result at all also counts as a failed request. */
+    @Test
+    void createsNothingWhenResultIsNull() {
+        llm.expansions.add(new ExpansionResult(null, null, null));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals("Couldn't reach the AI service", presenter.failMessage);
+        assertEquals(0, repo.saves);
+    }
+
+    /** Without an LLM provider the settings screen is requested, and nothing is created. */
+    @Test
+    void asksForSettingsWhenNoProviderIsSet() {
+        llm.failWithMissingSettings();
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("missingSettings"), presenter.calls);
+        assertEquals(0, repo.saves);
+    }
+
     /** Repository that records saves and can be made to fail. */
     private static final class FakeRepo implements TopicRepository {
         private Topic saved;
