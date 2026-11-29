@@ -265,6 +265,43 @@ class CreateTopicInteractorTest {
         assertEquals(1, repo.saves);
     }
 
+    /** With no prerequisites and no children, the root is still expanded and has its overview (4b). */
+    @Test
+    void zeroNeighboursGivesAnExpandedRootWithOnlyAnOverview() {
+        llm.expansions.add(expansion(List.of(), List.of()));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        TopicDto topic = presenter.success.topic();
+        assertEquals(1, topic.nodes().size());
+        assertTrue(topic.edges().isEmpty());
+        assertTrue(presentedRoot().expanded());
+        assertEquals(OVERVIEW, presentedRoot().overview());
+        assertEquals(1, repo.saves);
+    }
+
+    /** Missing prerequisite or child lists are treated as empty. */
+    @Test
+    void treatsMissingListsAsEmpty() {
+        llm.expansions.add(new ExpansionResult(OVERVIEW, null, null));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(1, presenter.success.topic().nodes().size());
+    }
+
+    /** Blank titles from the LLM are skipped, and the others are stripped. */
+    @Test
+    void skipsBlankTitlesFromTheLlm() {
+        List<String> children = new ArrayList<>(List.of(" Subgroups ", "", "  "));
+        children.add(null);
+        llm.expansions.add(expansion(List.of(), children));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("Subgroups"), neighbourTitles(presenter.success.topic(), true));
+    }
+
     /** Repository that records saves and can be made to fail. */
     private static final class FakeRepo implements TopicRepository {
         private Topic saved;
