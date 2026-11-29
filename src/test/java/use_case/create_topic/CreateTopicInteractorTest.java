@@ -206,6 +206,65 @@ class CreateTopicInteractorTest {
         assertTrue(llm.calls.isEmpty());
     }
 
+    /** More than 5 children makes the interactor ask once more, and the revised result is used (4a). */
+    @Test
+    void asksOnceMoreWhenTooManyChildren() {
+        llm.expansions.add(expansion(List.of("Sets"), titles("Child", 7)));
+        llm.expansions.add(expansion(List.of("Sets"), titles("Child", 4)));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("expand", "reExpand"), llm.calls);
+        assertEquals(titles("Child", 4), neighbourTitles(presenter.success.topic(), true));
+    }
+
+    /** More than 5 prerequisites also makes the interactor ask once more (4a). */
+    @Test
+    void asksOnceMoreWhenTooManyPrereqs() {
+        llm.expansions.add(expansion(titles("Prereq", 6), List.of()));
+        llm.expansions.add(expansion(titles("Prereq", 3), List.of()));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("expand", "reExpand"), llm.calls);
+        assertEquals(titles("Prereq", 3), neighbourTitles(presenter.success.topic(), false));
+    }
+
+    /** If the revised result is still too long, it is accepted as is and the LLM isn't asked a third time (4a). */
+    @Test
+    void acceptsRevisedResultEvenIfStillTooLong() {
+        llm.expansions.add(expansion(List.of(), titles("Child", 8)));
+        llm.expansions.add(expansion(List.of(), titles("Child", 6)));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("expand", "reExpand"), llm.calls);
+        assertEquals(titles("Child", 6), neighbourTitles(presenter.success.topic(), true));
+    }
+
+    /** Exactly 5 of each is within the limit, so the LLM isn't asked again. */
+    @Test
+    void doesNotAskAgainForExactlyFive() {
+        llm.expansions.add(expansion(titles("Prereq", 5), titles("Child", 5)));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(List.of("expand"), llm.calls);
+        assertEquals(11, presenter.success.topic().nodes().size());
+    }
+
+    /** If asking again fails, the first result is used rather than creating nothing. */
+    @Test
+    void usesFirstResultWhenAskingAgainFails() {
+        llm.expansions.add(expansion(List.of(), titles("Child", 6)));
+        llm.expansions.add(new ExpansionResult("  ", List.of(), List.of()));
+
+        interactor.execute(new CreateTopicInputData("Groups"));
+
+        assertEquals(titles("Child", 6), neighbourTitles(presenter.success.topic(), true));
+        assertEquals(1, repo.saves);
+    }
+
     /** Repository that records saves and can be made to fail. */
     private static final class FakeRepo implements TopicRepository {
         private Topic saved;
