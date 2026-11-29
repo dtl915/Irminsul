@@ -101,4 +101,35 @@ class CreateTopicPresenterTest {
 
         assertNull(startupVm.getState().nonFatalErrorMessage());
     }
+
+    /** A failure while on the launcher shows the error there and stays on the launcher. */
+    @Test
+    void failOnLauncherShowsErrorOnLauncher() {
+        presenter.prepareFailView("Couldn't reach the AI service");
+
+        assertEquals("Couldn't reach the AI service", startupVm.getState().nonFatalErrorMessage());
+        assertNull(topicVm.getState().errorMessage());
+        assertEquals(ViewManagerModel.LAUNCHER, viewManager.getState());
+    }
+
+    /** A save failure after the topic was shown appears on the graph screen, which keeps the topic. */
+    @Test
+    void failAfterSuccessShowsErrorOnGraph() {
+        presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
+
+        presenter.prepareFailView("Couldn't save your changes");
+
+        assertEquals("Couldn't save your changes", topicVm.getState().errorMessage());
+        assertEquals(TOPIC, topicVm.getState().topic());
+        assertNull(startupVm.getState().nonFatalErrorMessage());
+        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
+    }
+
+    /** Without an LLM provider the settings screen is opened. */
+    @Test
+    void missingSettingsOpensSettingsScreen() {
+        presenter.prepareMissingSettingsView();
+
+        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+    }
 }
