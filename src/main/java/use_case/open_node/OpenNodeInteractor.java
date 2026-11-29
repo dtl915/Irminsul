@@ -23,12 +23,9 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
     private final OpenNodeOutputBoundary presenter;
 
     /**
-     * Nodes marked visited in memory whose save failed. Opening one of them
-     * again retries the save, so the visit is not lost (UC-12 3a keeps the
-     * in-memory graph intact on a write failure).
-     *
-     * <p>TODO: once ConceptNode can undo markVisited (to be added by Claire),
-     * restore the node's previous state on a failed save and remove this set.
+     * Nodes marked visited in memory whose save failed. A failed save does not
+     * undo the visit (UC-12 3a keeps the in-memory graph intact); opening one
+     * of these nodes again retries the save, so the visit is not lost.
      */
     private final Set<String> unsavedVisits = new HashSet<>();
 
@@ -46,8 +43,12 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
     /**
      * Opens a node of the current topic. An unvisited node is marked visited
      * and the topic is saved; then the node is presented with its
-     * prerequisites and children. Fails if no topic is open, the node does not
-     * exist, or the save fails.
+     * prerequisites and children. Fails if no topic is open or the node does
+     * not exist.
+     *
+     * <p>If the save fails, the node stays visited in memory and is still
+     * opened, and then a save error is shown on top (UC-12 3a: alert the user
+     * and keep the in-memory graph intact).
      *
      * @param inputData the id of the node to open
      */
@@ -70,16 +71,16 @@ public class OpenNodeInteractor implements OpenNodeInputBoundary {
         }
 
         boolean saved = saveVisitIfNeeded(topic, node);
-        if (!saved) {
-            presenter.prepareFailView("Couldn't save your changes");
-            return;
-        }
 
         String nodeId = node.getId();
         List<NodeDto> prereqs = toDtos(topic.getPrereqs(nodeId));
         List<NodeDto> children = toDtos(topic.getChildren(nodeId));
         NodeDto nodeDto = NodeDto.from(node);
         presenter.prepareSuccessView(new OpenNodeOutputData(nodeDto, prereqs, children));
+
+        if (!saved) {
+            presenter.prepareFailView("Couldn't save your changes");
+        }
     }
 
     /**

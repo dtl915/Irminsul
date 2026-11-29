@@ -71,6 +71,18 @@ class OpenNodePresenterTest {
         assertEquals(List.of(new DeleteConfirmationData("c", "Subgroups")), topicVm.getState().pendingDelete());
     }
 
+    /** A save error after a success keeps the opened node on screen and adds the error. */
+    @Test
+    void saveErrorAfterSuccessKeepsOpenedNode() {
+        presenter.prepareSuccessView(new OpenNodeOutputData(ROOT_VISITED, List.of(PRE), List.of(CHILD)));
+
+        presenter.prepareFailView("Couldn't save your changes");
+
+        assertEquals(ROOT_VISITED, detailVm.getState().openedNode());
+        assertEquals("Couldn't save your changes", detailVm.getState().errorMessage());
+        assertEquals(List.of(ROOT_VISITED, CHILD, PRE), topicVm.getState().topic().nodes());
+    }
+
     /** On failure the error appears in the detail panel and the graph's selection is unchanged. */
     @Test
     void failShowsErrorInDetailPanel() {

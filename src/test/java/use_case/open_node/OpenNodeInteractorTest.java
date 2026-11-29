@@ -1,7 +1,6 @@
 package use_case.open_node;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -104,15 +103,16 @@ class OpenNodeInteractorTest {
         assertEquals(List.of("fail"), presenter.calls);
     }
 
-    /** A failed save is reported through the fail view instead of opening the node. */
+    /** A failed save still opens the node, then shows the save error on top. */
     @Test
-    void failsWhenSaveFails() {
+    void opensNodeAndWarnsWhenSaveFails() {
         repo.saveFailure = new RepositoryException("disk full");
 
         interactor.execute(new OpenNodeInputData("n"));
 
+        assertEquals("VISITED", presenter.success.node().state());
         assertEquals("Couldn't save your changes", presenter.failMessage);
-        assertNull(presenter.success);
+        assertEquals(List.of("success", "fail"), presenter.calls);
     }
 
     /** After a failed save the node stays visited in memory (UC-12 3a). */
@@ -125,7 +125,7 @@ class OpenNodeInteractorTest {
         assertEquals(ConceptNode.States.VISITED, repo.topic.getNode("n").getState());
     }
 
-    /** Opening the node again retries the save that failed, and then opens it. */
+    /** Opening the node again retries the save that failed. */
     @Test
     void reopeningRetriesFailedSave() {
         repo.saveFailure = new RepositoryException("disk full");
@@ -136,7 +136,7 @@ class OpenNodeInteractorTest {
 
         assertEquals(1, repo.saves);
         assertEquals("VISITED", presenter.success.node().state());
-        assertEquals(List.of("fail", "success"), presenter.calls);
+        assertEquals(List.of("success", "fail", "success"), presenter.calls);
     }
 
     /** Once the retried save succeeds, opening the node again does not save. */
