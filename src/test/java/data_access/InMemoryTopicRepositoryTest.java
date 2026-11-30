@@ -7,6 +7,7 @@ import data_access.InMemoryTopicRepository;
 import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.RepositoryException;
+import use_case.gateway.TopicSummary;
 
 import java.util.*;
 
@@ -124,6 +125,34 @@ class InMemoryTopicRepositoryTest {
 
         Topic loaded = repo.loadTopic(topic.getId());
         assertSame(loaded, repo.getCurrentTopic());
+    }
+
+
+    // ---------- multiple topics ----------
+
+    @Test
+    void listTopicsShowsMostRecentlySavedFirst() {
+        Topic a = sampleTopic("A");
+        Topic b = sampleTopic("B");
+        repo.save(a);
+        repo.save(b);
+        repo.save(a);   // A becomes the most recent
+
+        List<TopicSummary> list = repo.listTopics();
+        assertEquals(List.of(a.getId(), b.getId()), list.stream().map(TopicSummary::id).toList());
+    }
+
+    @Test
+    void savingOneTopicLeavesAnotherUnchanged() {
+        Topic a = sampleTopic("A");
+        Topic b = sampleTopic("B");
+        repo.save(a);
+        repo.save(b);
+
+        a.setName("A changed");
+        repo.save(a);
+
+        assertSameGraph(b, repo.loadTopic(b.getId()));
     }
 
 }
