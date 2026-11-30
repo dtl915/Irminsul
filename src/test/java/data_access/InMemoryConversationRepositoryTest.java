@@ -51,8 +51,6 @@ class InMemoryConversationRepositoryTest {
         assertTrue(repo.loadConversation("n1").isEmpty());
     }
 
-    // ---------- appending ----------
-
     @Test
     void appendedMessageComesBackUnchanged() {
         Message sent = message(Message.Role.USER, "What is recursion?", 1);
