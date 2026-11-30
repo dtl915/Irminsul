@@ -35,7 +35,7 @@ public class InMemoryConversationRepository implements ConversationRepository {
         conversationStorage.computeIfAbsent(nodeId, k -> new ArrayList<>()).add(message);
     }
 
-    public void registerNode(Set<String> nodeIds) {
+    public void registerNodes(Set<String> nodeIds) {
         // Register a new node ID to allow conversations to be stored for it
         knownNodeIds.addAll(nodeIds);
     }
