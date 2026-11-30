@@ -36,9 +36,8 @@ public class AddChildNodeInteractor implements AddChildNodeInputBoundary {
             return;
         }
 
-        ConceptNode parentNode;
         try {
-            parentNode = topic.getNode(parentId);
+            topic.getNode(parentId);
         } catch (IllegalArgumentException e) {
             presenter.prepareFailView("Concept not found");
             return;
