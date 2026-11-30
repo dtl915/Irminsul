@@ -158,7 +158,7 @@ class AddChildNodeInteractorTest {
 
         withFailingSave.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
 
-        assertEquals("Failed to save the new concept", presenter.failMessage);
+        assertEquals("Failed to save the new node", presenter.failMessage);
         assertNull(presenter.success);
         assertEquals(2, failing.loadTopic(topic.getId()).getNodes().size());
     }
