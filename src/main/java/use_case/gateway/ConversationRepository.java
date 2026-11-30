@@ -1,6 +1,7 @@
 package use_case.gateway;
 
 import entity.Conversation;
+import entity.Message;
 import use_case.exceptions.RepositoryException;
 
 /**
@@ -19,11 +20,12 @@ public interface ConversationRepository {
     Conversation loadConversation(String nodeId);
 
     /**
-     * Saves the conversation.
+     * Appends a message to the conversation of the given node.
      *
-     * @param conversation the conversation to save
+     * @param nodeId the id of the node to which to append the message
+     * @param message the message to append
      * @throws RepositoryException if it cannot be saved
      *                             (for example, the node no longer exists)
      */
-    void saveConversation(Conversation conversation);
+    void appendMessage(String nodeId, Message message);
 }
