@@ -82,8 +82,6 @@ class InMemoryConversationRepositoryTest {
                 () -> repo.appendMessage("never-saved", message(Message.Role.USER, "hi", 1)));
     }
 
-    // ---------- deleting ----------
-
     @Test
     void deleteConversationsRemovesOnlyTheGivenNodes() {
         repo.appendMessage("n1", message(Message.Role.USER, "delete me", 1));
