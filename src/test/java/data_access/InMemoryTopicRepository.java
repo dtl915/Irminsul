@@ -10,7 +10,6 @@ import entity.ConceptNode;
 import entity.Edge;
 import use_case.exceptions.RepositoryException;
 
-
 public class InMemoryTopicRepository implements TopicRepository {
     // Implementation of the TopicRepository interface for in-memory storage
     private final Map<String, Topic> topics = new HashMap<>();
@@ -23,7 +22,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         this.conversations = conversations;
     }
 
-    @Override 
+    @Override
     public List<TopicSummary> listTopics() {
         // Implementation for listing topics
         List<TopicSummary> summaries = new ArrayList<>();
@@ -37,18 +36,18 @@ public class InMemoryTopicRepository implements TopicRepository {
         return summaries;
     }
 
-    @Override 
+    @Override
     public Topic loadTopic(String topicId) {
         // Implementation for loading a topic
         Topic topic = topics.get(topicId);
         if (topic == null) {
             throw new RepositoryException("No topic with ID: " + topicId, null);
-        } 
+        }
         currentTopic = copy(topic);
         return currentTopic;
     }
 
-    @Override 
+    @Override
     public Topic getCurrentTopic() {
         // Implementation for getting the current topic
         if (currentTopic == null) {
@@ -57,8 +56,8 @@ public class InMemoryTopicRepository implements TopicRepository {
         return currentTopic;
     }
 
-    @Override 
-    public void save(Topic topic) { 
+    @Override
+    public void save(Topic topic) {
         // Implementation for saving a topic
         if (topic == null) {
             throw new RepositoryException("Topic must not be null", null);
@@ -76,7 +75,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         currentTopic = topic;
     }
 
-    @Override 
+    @Override
     public void deleteNodes(Set<String> nodeIds) {
         // Implementation for deleting nodes
         for (Topic savedTopic : topics.values()) {
@@ -93,7 +92,6 @@ public class InMemoryTopicRepository implements TopicRepository {
         topics.putAll(updatedTopics);
         conversations.deleteConversations(nodeIds);
     }
-
 
     private static Set<String> nodeIds(Topic topic) {
         // Get the set of node IDs in the topic
@@ -133,8 +131,8 @@ public class InMemoryTopicRepository implements TopicRepository {
         List<ConceptNode> nodes = new ArrayList<>();
         for (ConceptNode n : topic.getNodes()) {
             if (!nodeIds.contains(n.getId())) {
-                nodes.add(n);         
-            }   
+                nodes.add(n);
+            }
         }
 
         List<Edge> edges = new ArrayList<>();
