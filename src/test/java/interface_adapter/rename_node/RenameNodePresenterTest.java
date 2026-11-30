@@ -56,7 +56,7 @@ class RenameNodePresenterTest {
 
         TopicViewState state = topicViewModel.getState();
         assertEquals("Stopping condition", graphTitle(state, "c"));
-        assertEquals("Recursion", graphTitle(state, "r"));          // other nodes unchanged
+        assertEquals("Recursion", graphTitle(state, "r")); // other nodes unchanged
     }
 
     @Test
@@ -89,8 +89,8 @@ class RenameNodePresenterTest {
     void successWithNoTopicOnScreenDoesNotFail() {
         topicViewModel.setState(TopicViewState.empty());
 
-        assertDoesNotThrow(() ->
-                presenter.prepareSuccessView(new RenameNodeOutputData(node("c", "Stopping condition"))));
+        assertDoesNotThrow(
+                () -> presenter.prepareSuccessView(new RenameNodeOutputData(node("c", "Stopping condition"))));
         assertNull(topicViewModel.getState().topic());
     }
 

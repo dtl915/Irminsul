@@ -37,7 +37,8 @@ class RenameNodeFlowTest {
         topic.addChild(root.getId(), child);
         repository.save(topic);
 
-        // The screen as it would look: graph shows both nodes, detail panel has the child open
+        // The screen as it would look: graph shows both nodes, detail panel has the
+        // child open
         topicViewModel = new TopicViewModel();
         topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
                 root.getId(), List.of(NodeDto.from(root), NodeDto.from(child)), List.of())));
