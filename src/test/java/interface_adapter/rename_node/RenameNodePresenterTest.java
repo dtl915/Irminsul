@@ -78,7 +78,7 @@ class RenameNodePresenterTest {
 
     @Test
     void successClearsPreviousError() {
-        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError("Title can't be empty"));
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError("Title can't be empty."));
 
         presenter.prepareSuccessView(new RenameNodeOutputData(node("c", "Stopping condition")));
 
@@ -94,5 +94,20 @@ class RenameNodePresenterTest {
         assertNull(topicViewModel.getState().topic());
     }
 
+    // ---------- failure ----------
 
+    @Test
+    void failureShowsErrorInDetailPanel() {
+        presenter.prepareFailView("Title can't be empty.");
+
+        assertEquals("Title can't be empty.", nodeDetailViewModel.getState().errorMessage());
+    }
+
+    @Test
+    void failureLeavesTitlesUnchanged() {
+        presenter.prepareFailView("Concept not found.");
+
+        assertEquals("Base case", nodeDetailViewModel.getState().openedNode().title());
+        assertEquals("Base case", graphTitle(topicViewModel.getState(), "c"));
+    }
 }
