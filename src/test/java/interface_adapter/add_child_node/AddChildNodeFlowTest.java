@@ -1,5 +1,75 @@
-package interface_adapter.add_child_node;
+package interface_adapter.add_child_node;   // same package as RenameNodeFlowTest's counterpart
 
-public class AddChildNodeFlowTest {
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+import data_access.InMemoryConversationRepository;
+import data_access.InMemoryTopicRepository;
+import entity.ConceptNode;
+import entity.Edge;
+import entity.Topic;
+import interface_adapter.view_model.graph.TopicViewModel;
+import interface_adapter.view_model.graph.TopicViewState;
+import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
+
+import java.util.List;
+
+import use_case.add_child_node.AddChildNodeInteractor;
+import use_case.share.EdgeDto;
+import use_case.share.NodeDto;
+import use_case.share.TopicDto;
+
+/** Controller -> interactor -> presenter -> view models, with an in-memory repository. */
+class AddChildNodeFlowTest {
+
+    private InMemoryTopicRepository repository;
+    private TopicViewModel topicViewModel;
+    private NodeDetailViewModel nodeDetailViewModel;
+    private AddChildNodeController controller;
+
+    private Topic topic;
+    private ConceptNode root;
+    private ConceptNode child;
+
+    @BeforeEach
+    void setUp() {
+        // A saved topic: Recursion -> Base case
+        repository = new InMemoryTopicRepository(new InMemoryConversationRepository());
+        root = new ConceptNode("Recursion");
+        child = new ConceptNode("Base case");
+        topic = new Topic("Recursion", root);
+        topic.addChild(root.getId(), child);
+        repository.save(topic);
+
+        // The screen: graph shows both nodes, detail panel has Recursion open
+        topicViewModel = new TopicViewModel();
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
+                root.getId(),
+                List.of(NodeDto.from(root), NodeDto.from(child)),
+                List.of(EdgeDto.from(new Edge(root.getId(), child.getId()))))));
+        nodeDetailViewModel = new NodeDetailViewModel();
+        nodeDetailViewModel.setState(NodeDetailViewState.empty().withNewOpenedNode(
+                NodeDto.from(root), List.of(), List.of(NodeDto.from(child))));
+
+        controller = new AddChildNodeController(new AddChildNodeInteractor(repository,
+                new AddChildNodePresenter(topicViewModel, nodeDetailViewModel)));
+    }
+
+    /** The ID of the one node on the graph that wasn't there at the start. */
+    private String newNodeId() {
+        for (NodeDto n : topicViewModel.getState().topic().nodes()) {
+            if (!n.nodeId().equals(root.getId()) && !n.nodeId().equals(child.getId())) {
+                return n.nodeId();
+            }
+        }
+        return null;
+    }
+
+    private Topic stored() {
+        return repository.loadTopic(topic.getId());
+    }
+
+
     
 }
