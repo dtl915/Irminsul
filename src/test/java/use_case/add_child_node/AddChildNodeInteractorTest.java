@@ -136,5 +136,63 @@ class AddChildNodeInteractorTest {
         assertEquals(2, stored().getNodes().size());
     }
 
+    // ---------- failures outside the interactor ----------
 
+    @Test
+    void noOpenTopicShowsError() {
+        InMemoryTopicRepository empty = new InMemoryTopicRepository(new InMemoryConversationRepository());
+        AddChildNodeInteractor noTopic = new AddChildNodeInteractor(empty, presenter);
+
+        noTopic.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
+
+        assertEquals("No topic is open", presenter.failMessage);
+        assertNull(presenter.success);
+    }
+
+    @Test
+    void saveFailureShowsErrorAndStoresNothing() {
+        FailingSaveRepository failing = new FailingSaveRepository();
+        failing.save(topic);
+        failing.failNext = true;
+        AddChildNodeInteractor withFailingSave = new AddChildNodeInteractor(failing, presenter);
+
+        withFailingSave.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
+
+        assertEquals("Failed to save the new concept", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals(2, failing.loadTopic(topic.getId()).getNodes().size());
+    }
+
+    // ---------- fakes ----------
+
+    private static final class FakePresenter implements AddChildNodeOutputBoundary {
+        AddChildNodeOutputData success;
+        String failMessage;
+
+        @Override
+        public void prepareSuccessView(AddChildNodeOutputData outputData) {
+            success = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            failMessage = message;
+        }
+    }
+
+    private static final class FailingSaveRepository extends InMemoryTopicRepository {
+        boolean failNext;
+
+        FailingSaveRepository() {
+            super(new InMemoryConversationRepository());
+        }
+
+        @Override
+        public void save(Topic topic) {
+            if (failNext) {
+                throw new RepositoryException("disk full", null);
+            }
+            super.save(topic);
+        }
+    }
 }
