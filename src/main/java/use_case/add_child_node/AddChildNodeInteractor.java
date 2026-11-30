@@ -49,6 +49,9 @@ public class AddChildNodeInteractor implements AddChildNodeInputBoundary {
         try {
             repository.save(topic);
         } catch (RepositoryException e) {
+            try {
+                repository.loadTopic(topic.getId());
+            } catch (RepositoryException ignored) {}
             presenter.prepareFailView("Failed to save the new node");
             return;
         }
