@@ -70,6 +70,37 @@ class AddChildNodeFlowTest {
         return repository.loadTopic(topic.getId());
     }
 
+    @Test
+    void addingUnderOpenNodeUpdatesGraphPanelAndStorage() {
+        controller.execute(root.getId(), "Tail recursion");
 
-    
+        String newId = newNodeId();
+        assertNotNull(newId);
+
+        // graph
+        assertEquals(3, topicViewModel.getState().topic().nodes().size());
+        assertTrue(topicViewModel.getState().topic().edges()
+                .contains(EdgeDto.from(new Edge(root.getId(), newId))));
+
+        // detail panel (Recursion is open, so its children list grows)
+        List<NodeDto> children = nodeDetailViewModel.getState().openedChildren();
+        assertEquals(2, children.size());
+        assertEquals("Tail recursion", children.get(1).title());
+        assertNull(nodeDetailViewModel.getState().errorMessage());
+
+        // storage
+        assertEquals("Tail recursion", stored().getNode(newId).getTitle());
+        assertTrue(stored().getEdges().contains(new Edge(root.getId(), newId)));
+    }
+
+    @Test
+    void addingUnderANodeThatIsNotOpenLeavesPanelListUnchanged() {
+        controller.execute(child.getId(), "Factorial example");
+
+        String newId = newNodeId();
+        assertTrue(topicViewModel.getState().topic().edges()
+                .contains(EdgeDto.from(new Edge(child.getId(), newId))));
+        assertEquals(List.of(NodeDto.from(child)), nodeDetailViewModel.getState().openedChildren());
+        assertTrue(stored().getEdges().contains(new Edge(child.getId(), newId)));
+    }
 }
