@@ -91,4 +91,26 @@ class AddChildNodePresenterTest {
         assertNull(nodeDetailViewModel.getState().errorMessage());
     }
 
+
+    // ---------- graph ----------
+
+    @Test
+    void successAddsNodeAndEdgeToGraph() {
+        presenter.prepareSuccessView(addToParent("r"));
+
+        TopicDto graph = topicViewModel.getState().topic();
+        assertEquals(List.of(root, child, added), graph.nodes());
+        assertTrue(graph.edges().contains(edge("r", "n")));
+        assertTrue(graph.edges().contains(edge("r", "c")));          // old edge kept
+    }
+
+    @Test
+    void successWithNoTopicOnScreenDoesNotFail() {
+        topicViewModel.setState(TopicViewState.empty());
+
+        assertDoesNotThrow(() -> presenter.prepareSuccessView(addToParent("r")));
+        assertNull(topicViewModel.getState().topic());
+    }
+
+
 }
