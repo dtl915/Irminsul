@@ -108,5 +108,33 @@ class AddChildNodeInteractorTest {
                 new Message(Message.Role.USER, "What is this?", Instant.ofEpochMilli(1))));
     }
 
+    // ---------- invalid input ----------
+
+    @Test
+    void blankTitleShowsErrorAndAddsNothing() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), "   "));
+
+        assertEquals("Title can't be empty", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals(2, stored().getNodes().size());
+    }
+
+    @Test
+    void nullTitleShowsErrorAndAddsNothing() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), null));
+
+        assertEquals("Title can't be empty", presenter.failMessage);
+        assertEquals(2, stored().getNodes().size());
+    }
+
+    @Test
+    void unknownParentShowsErrorAndAddsNothing() {
+        interactor.execute(new AddChildNodeInputData("no-such-node", "Tail recursion"));
+
+        assertEquals("Concept not found", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals(2, stored().getNodes().size());
+    }
+
 
 }
