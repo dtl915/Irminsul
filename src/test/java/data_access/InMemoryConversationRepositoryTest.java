@@ -10,7 +10,6 @@ import use_case.exceptions.RepositoryException;
 import java.time.Instant;
 import java.util.*;
 
-
 class InMemoryConversationRepositoryTest {
 
     private InMemoryConversationRepository repo;
@@ -18,7 +17,7 @@ class InMemoryConversationRepositoryTest {
     @BeforeEach
     void setUp() {
         repo = new InMemoryConversationRepository();
-        repo.registerNodes(Set.of("n1", "n2"));   // as if a topic with these nodes was saved
+        repo.registerNodes(Set.of("n1", "n2")); // as if a topic with these nodes was saved
     }
 
     private static Message message(Message.Role role, String content, long millis) {
@@ -32,7 +31,6 @@ class InMemoryConversationRepositoryTest {
         }
         return result;
     }
-
 
     // ---------- loading ----------
 
@@ -48,7 +46,7 @@ class InMemoryConversationRepositoryTest {
     @Test
     void loadedConversationIsACopy() {
         Conversation chat = repo.loadConversation("n1");
-        chat.addMessage(Message.Role.USER, "not stored", Instant.ofEpochMilli(1));   // not appended
+        chat.addMessage(Message.Role.USER, "not stored", Instant.ofEpochMilli(1)); // not appended
 
         assertTrue(repo.loadConversation("n1").isEmpty());
     }
