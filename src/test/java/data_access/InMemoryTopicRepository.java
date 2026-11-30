@@ -63,6 +63,14 @@ public class InMemoryTopicRepository implements TopicRepository {
         if (topic == null) {
             throw new RepositoryException("Topic must not be null", null);
         }
+        Set<String> newIds = nodeIds(topic);
+        Topic previous = topics.get(topic.getId());
+        if (previous != null) {
+            Set<String> deletedIds = new HashSet<>(nodeIds(previous));
+            deletedIds.removeAll(newIds);
+            conversations.deleteConversations(deletedIds);
+        }
+        conversations.registerNode(newIds);
         topics.put(topic.getId(), copy(topic));
         lastUpdated.put(topic.getId(), nextTime());
         currentTopic = topic;
@@ -87,6 +95,14 @@ public class InMemoryTopicRepository implements TopicRepository {
     }
 
 
+    private static Set<String> nodeIds(Topic topic) {
+        // Get the set of node IDs in the topic
+        Set<String> ids = new HashSet<>();
+        for (ConceptNode node : topic.getNodes()) {
+            ids.add(node.getId());
+        }
+        return ids;
+    }
 
     private static Topic copy(Topic topic) {
         // Create a deep copy of the topic to prevent external modifications
