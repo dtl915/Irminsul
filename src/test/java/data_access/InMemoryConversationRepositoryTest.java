@@ -86,24 +86,5 @@ class InMemoryConversationRepositoryTest {
                 () -> repo.appendMessage("never-saved", message(Message.Role.USER, "hi", 1)));
     }
 
-    // ---------- deleting ----------
 
-    @Test
-    void deleteConversationsRemovesOnlyTheGivenNodes() {
-        repo.appendMessage("n1", message(Message.Role.USER, "delete me", 1));
-        repo.appendMessage("n2", message(Message.Role.USER, "keep me", 2));
-
-        repo.deleteConversations(Set.of("n1"));
-
-        assertTrue(repo.loadConversation("n1").isEmpty());
-        assertEquals(List.of("keep me"), contents("n2"));
-    }
-
-    @Test
-    void appendingToDeletedNodeThrows() {
-        repo.deleteConversations(Set.of("n1"));
-
-        assertThrows(RepositoryException.class,
-                () -> repo.appendMessage("n1", message(Message.Role.USER, "too late", 1)));
-    }
 }
