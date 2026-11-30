@@ -82,5 +82,31 @@ class AddChildNodeInteractorTest {
         assertEquals(newNodeId(), presenter.success.newEdge().toNodeId());
     }
 
+    @Test
+    void canAddChildToANonRootNode() {
+        interactor.execute(new AddChildNodeInputData(child.getId(), "Factorial example"));
+
+        assertTrue(stored().getEdges().contains(new Edge(child.getId(), newNodeId())));
+    }
+
+    @Test
+    void sameTitleTwiceCreatesTwoSeparateNodes() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), "Example"));
+        String firstId = newNodeId();
+        interactor.execute(new AddChildNodeInputData(root.getId(), "Example"));
+        String secondId = newNodeId();
+
+        assertNotEquals(firstId, secondId);
+        assertEquals(4, stored().getNodes().size());
+    }
+
+    @Test
+    void newChildCanReceiveMessages() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
+
+        assertDoesNotThrow(() -> conversations.appendMessage(newNodeId(),
+                new Message(Message.Role.USER, "What is this?", Instant.ofEpochMilli(1))));
+    }
+
 
 }
