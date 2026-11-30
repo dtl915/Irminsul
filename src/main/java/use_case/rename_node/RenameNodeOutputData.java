@@ -7,4 +7,5 @@ import use_case.share.NodeDto;
  *
  * @param node the renamed node, as stored
  */
-public record RenameNodeOutputData(NodeDto node) {}
+public record RenameNodeOutputData(NodeDto node) {
+}
