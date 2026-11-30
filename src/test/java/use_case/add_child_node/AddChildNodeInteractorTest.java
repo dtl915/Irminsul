@@ -49,4 +49,38 @@ class AddChildNodeInteractorTest {
         return presenter.success.newNode().nodeId();
     }
 
+    
+    // ---------- success ----------
+
+    @Test
+    void addsChildUnderParentAndSavesIt() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
+
+        Topic stored = stored();
+        assertEquals(3, stored.getNodes().size());
+        ConceptNode added = stored.getNode(newNodeId());
+        assertEquals("Tail recursion", added.getTitle());
+        assertTrue(stored.getEdges().contains(new Edge(root.getId(), newNodeId())));
+        assertNull(presenter.failMessage);
+    }
+
+    @Test
+    void newChildStartsUnvisitedAndNotExpanded() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
+
+        ConceptNode added = stored().getNode(newNodeId());
+        assertEquals("UNVISITED", added.getState().name());
+        assertFalse(added.isExpanded());
+    }
+
+    @Test
+    void outputHasNewNodeAndEdgeFromParentToIt() {
+        interactor.execute(new AddChildNodeInputData(root.getId(), "Tail recursion"));
+
+        assertEquals("Tail recursion", presenter.success.newNode().title());
+        assertEquals(root.getId(), presenter.success.newEdge().fromNodeId());
+        assertEquals(newNodeId(), presenter.success.newEdge().toNodeId());
+    }
+
+
 }
