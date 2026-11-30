@@ -113,4 +113,20 @@ class AddChildNodePresenterTest {
     }
 
 
+    // ---------- failure ----------
+
+    @Test
+    void failureShowsErrorInDetailPanel() {
+        presenter.prepareFailView("Title can't be empty");
+
+        assertEquals("Title can't be empty", nodeDetailViewModel.getState().errorMessage());
+    }
+
+    @Test
+    void failureChangesNothingElse() {
+        presenter.prepareFailView("Concept not found");
+
+        assertEquals(List.of(root, child), topicViewModel.getState().topic().nodes());
+        assertEquals(List.of(child), nodeDetailViewModel.getState().openedChildren());
+    }
 }
