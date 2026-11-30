@@ -4,11 +4,11 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import data_access.InMemoryTopicRepository;
-import entity.ConceptNode;
-import entity.Topic;
+import entity.*;
 import use_case.exceptions.RepositoryException;
 import use_case.gateway.TopicSummary;
 
+import java.time.Instant;
 import java.util.*;
 
 
@@ -153,6 +153,67 @@ class InMemoryTopicRepositoryTest {
         repo.save(a);
 
         assertSameGraph(b, repo.loadTopic(b.getId()));
+    }
+
+
+    // ---------- deleting nodes ----------
+
+    @Test
+    void conversationChangesAreNotStoredUntilSaved() {
+        Conversation chat = conversations.loadConversation("n1");
+        chat.addMessage(Message.Role.USER, "not saved", Instant.ofEpochMilli(1));   // no save
+
+        assertTrue(conversations.loadConversation("n1").isEmpty());
+    }
+
+
+    @Test
+    void deleteNodesRemovesNodesAndTheirEdges() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        repo.deleteNodes(Set.of(child.getId(), grandchild.getId()));
+
+        Topic loaded = repo.loadTopic(topic.getId());
+        assertEquals(2, loaded.getNodes().size());                    // root and prereq remain
+        assertTrue(loaded.getEdges().stream()
+                .noneMatch(e -> e.fromNodeId().equals(child.getId()) || e.toNodeId().equals(child.getId())));
+    }
+
+    @Test
+    void deleteNodesAlsoDeletesTheirConversations() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+        Conversation childNodeChat = conversations.loadConversation(child.getId());
+        Conversation rootNodeChat = conversations.loadConversation(root.getId());
+        childNodeChat.addMessage(Message.Role.USER, "hi", Instant.ofEpochMilli(1));
+        conversations.saveConversation(childNodeChat);
+        rootNodeChat.addMessage(Message.Role.USER, "keep me", Instant.ofEpochMilli(2));
+        conversations.saveConversation(rootNodeChat);
+
+        repo.deleteNodes(Set.of(child.getId(), grandchild.getId()));
+
+        assertTrue(conversations.loadConversation(child.getId()).isEmpty());
+        assertEquals(1, conversations.loadConversation(root.getId()).getMessages().size());
+    }
+
+    @Test
+    void deletingTheRootThrowsAndChangesNothing() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        assertThrows(RepositoryException.class, () -> repo.deleteNodes(Set.of(root.getId())));
+        assertSameGraph(topic, repo.loadTopic(topic.getId()));
+    }
+
+    @Test
+    void deletionThatDisconnectsTheGraphThrowsAndChangesNothing() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        // Deleting only C leaves D cut off from the root.
+        assertThrows(RepositoryException.class, () -> repo.deleteNodes(Set.of(child.getId())));
+        assertSameGraph(topic, repo.loadTopic(topic.getId()));
     }
 
 }
