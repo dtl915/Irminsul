@@ -43,11 +43,13 @@ public class RenameNodeInteractor implements RenameNodeInputBoundary {
         }
 
         node = topic.getNode(nodeId);
+        String oldTitle = node.getTitle();
         node.setTitle(newTitle);
 
         try {
             repository.save(topic);
         } catch (RepositoryException e) {
+            node.setTitle(oldTitle);
             presenter.prepareFailView("Failed to save the new title.");
             return;
         }
