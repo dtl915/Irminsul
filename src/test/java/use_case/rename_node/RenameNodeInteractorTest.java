@@ -108,6 +108,7 @@ class RenameNodeInteractorTest {
         withFailingSave.execute(new RenameNodeInputData(child.getId(), "Stopping condition"));
 
         assertEquals("Failed to save the new title.", presenter.failMessage);
+        assertEquals("Base case", failing.getCurrentTopic().getNode(child.getId()).getTitle());
         assertNull(presenter.success);
         assertEquals("Base case",
                 failing.loadTopic(topic.getId()).getNode(child.getId()).getTitle());
