@@ -6,6 +6,7 @@ import data_access.dao.MessageDao;
 import data_access.dao.NodeDao;
 import data_access.dao.TopicDao;
 import entity.Conversation;
+import entity.Message;
 import use_case.gateway.ConversationRepository;
 
 public class JdbcConversationRepository implements ConversationRepository {
@@ -28,7 +29,7 @@ public class JdbcConversationRepository implements ConversationRepository {
     }
 
     @Override
-    public void saveConversation(Conversation conversation) {
+    public void appendMessage(String nodeId, Message message) {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 

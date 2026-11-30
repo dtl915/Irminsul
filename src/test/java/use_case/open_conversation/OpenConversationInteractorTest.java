@@ -93,7 +93,7 @@ class OpenConversationInteractorTest {
         }
 
         @Override
-        public void saveConversation(Conversation conversation) {
+        public void appendMessage(String nodeId, Message message) {
             throw new UnsupportedOperationException();
         }
     }

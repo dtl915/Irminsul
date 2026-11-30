@@ -166,6 +166,17 @@ class InMemoryTopicRepositoryTest {
         assertTrue(conversations.loadConversation("n1").isEmpty());
     }
 
+    @Test
+    void deletedNodesCanNoLongerReceiveMessages() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        repo.deleteNodes(Set.of(child.getId(), grandchild.getId()));
+
+        assertThrows(RepositoryException.class, () -> conversations.appendMessage(child.getId(),
+                new Message(Message.Role.USER, "too late", Instant.ofEpochMilli(1))));
+    }
+
 
     @Test
     void deleteNodesRemovesNodesAndTheirEdges() {
@@ -187,9 +198,9 @@ class InMemoryTopicRepositoryTest {
         Conversation childNodeChat = conversations.loadConversation(child.getId());
         Conversation rootNodeChat = conversations.loadConversation(root.getId());
         childNodeChat.addMessage(Message.Role.USER, "hi", Instant.ofEpochMilli(1));
-        conversations.saveConversation(childNodeChat);
+        conversations.appendMessage(child.getId(), childNodeChat.getMessages().get(0));
         rootNodeChat.addMessage(Message.Role.USER, "keep me", Instant.ofEpochMilli(2));
-        conversations.saveConversation(rootNodeChat);
+        conversations.appendMessage(root.getId(), rootNodeChat.getMessages().get(0));
 
         repo.deleteNodes(Set.of(child.getId(), grandchild.getId()));
 
