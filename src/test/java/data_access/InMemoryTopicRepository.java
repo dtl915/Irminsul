@@ -70,7 +70,7 @@ public class InMemoryTopicRepository implements TopicRepository {
             deletedIds.removeAll(newIds);
             conversations.deleteConversations(deletedIds);
         }
-        conversations.registerNode(newIds);
+        conversations.registerNodes(newIds);
         topics.put(topic.getId(), copy(topic));
         lastUpdated.put(topic.getId(), nextTime());
         currentTopic = topic;
