@@ -36,6 +36,27 @@ class RenameNodeInteractorTest {
         return repository.loadTopic(topic.getId()).getNode(child.getId()).getTitle();
     }
 
+    // ---------- success ----------
+
+    @Test
+    void renamesNodeAndSavesIt() {
+        interactor.execute(new RenameNodeInputData(child.getId(), "Stopping condition"));
+
+        assertEquals("Stopping condition", storedChildTitle());
+        assertNotNull(presenter.success);
+        assertEquals(child.getId(), presenter.success.nodeId());
+        assertEquals("Stopping condition", presenter.success.newTitle());
+        assertNull(presenter.failMessage);
+    }
+
+    @Test
+    void renamingOneNodeLeavesOthersUnchanged() {
+        interactor.execute(new RenameNodeInputData(child.getId(), "Stopping condition"));
+
+        Topic stored = repository.loadTopic(topic.getId());
+        assertEquals("Recursion", stored.getNode(root.getId()).getTitle());
+    }
+
 
 
     // ---------- fakes ----------
