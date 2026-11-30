@@ -85,7 +85,33 @@ class RenameNodeInteractorTest {
         assertEquals("Base case", storedChildTitle());
     }
 
+    // ---------- failures outside the interactor ----------
 
+    @Test
+    void noOpenTopicShowsError() {
+        InMemoryTopicRepository empty = new InMemoryTopicRepository(new InMemoryConversationRepository());
+        RenameNodeInteractor noTopic = new RenameNodeInteractor(empty, presenter);
+
+        noTopic.execute(new RenameNodeInputData(child.getId(), "New title"));
+
+        assertEquals("No topic is open.", presenter.failMessage);
+        assertNull(presenter.success);
+    }
+
+    @Test
+    void saveFailureShowsErrorAndKeepsStoredTitle() {
+        FailingSaveRepository failing = new FailingSaveRepository();
+        failing.save(topic);              // set-up save succeeds
+        failing.failNext = true;          // the interactor's save will fail
+        RenameNodeInteractor withFailingSave = new RenameNodeInteractor(failing, presenter);
+
+        withFailingSave.execute(new RenameNodeInputData(child.getId(), "Stopping condition"));
+
+        assertEquals("Failed to save the new title.", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals("Base case",
+                failing.loadTopic(topic.getId()).getNode(child.getId()).getTitle());
+    }
 
     // ---------- fakes ----------
 
