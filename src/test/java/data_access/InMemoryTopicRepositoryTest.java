@@ -3,7 +3,6 @@ package data_access;
 import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import data_access.InMemoryTopicRepository;
 import entity.*;
 import use_case.exceptions.RepositoryException;
 import use_case.gateway.TopicSummary;
