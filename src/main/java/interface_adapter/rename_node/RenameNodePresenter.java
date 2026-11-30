@@ -1,15 +1,41 @@
 package interface_adapter.rename_node;
 
+import interface_adapter.view_model.graph.TopicViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import use_case.rename_node.RenameNodeOutputBoundary;
 import use_case.rename_node.RenameNodeOutputData;
+import use_case.share.NodeDto;
 
+/**
+ * Presenter of use case UC-5, "Rename a Concept Node".
+ * Shows the renamed node on the graph and in the node detail panel, or shows the error.
+ */
 public class RenameNodePresenter implements RenameNodeOutputBoundary {
+
+    private final TopicViewModel topicViewModel;
+    private final NodeDetailViewModel nodeDetailViewModel;
+
+    public RenameNodePresenter(TopicViewModel topicViewModel, NodeDetailViewModel nodeDetailViewModel) {
+        this.topicViewModel = topicViewModel;
+        this.nodeDetailViewModel = nodeDetailViewModel;
+    }
 
     @Override
     public void prepareSuccessView(RenameNodeOutputData outputData) {
+        NodeDto renamed = outputData.node();
+
+        if (topicViewModel.getState().topic() != null) {
+            topicViewModel.setState(topicViewModel.getState().withNode(renamed));
+            topicViewModel.firePropertyChanged();
+        }
+
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withNode(renamed));
+        nodeDetailViewModel.firePropertyChanged();
     }
 
     @Override
     public void prepareFailView(String message) {
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError(message));
+        nodeDetailViewModel.firePropertyChanged();
     }
 }
