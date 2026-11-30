@@ -12,7 +12,7 @@ public class InMemoryConversationRepository implements ConversationRepository {
     private final Map<String, List<Message>> conversationStorage = new HashMap<>();
     private final Set<String> knownNodeIds = new HashSet<>();
 
-    @Override 
+    @Override
     public Conversation loadConversation(String nodeId) {
         // Loads the conversation of the given node, oldest message first.
         // Returns an empty conversation if the node has no messages yet.
@@ -41,7 +41,7 @@ public class InMemoryConversationRepository implements ConversationRepository {
     }
 
     void deleteConversations(Set<String> nodeIds) {
-        // Delete the conversations for the given node IDs from the in-memory storage 
+        // Delete the conversations for the given node IDs from the in-memory storage
         conversationStorage.keySet().removeAll(nodeIds);
         knownNodeIds.removeAll(nodeIds);
     }
