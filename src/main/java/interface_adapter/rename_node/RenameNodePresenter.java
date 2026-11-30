@@ -8,7 +8,8 @@ import use_case.share.NodeDto;
 
 /**
  * Presenter of use case UC-5, "Rename a Concept Node".
- * Shows the renamed node on the graph and in the node detail panel, or shows the error.
+ * Shows the renamed node on the graph and in the node detail panel, or shows
+ * the error.
  */
 public class RenameNodePresenter implements RenameNodeOutputBoundary {
 
