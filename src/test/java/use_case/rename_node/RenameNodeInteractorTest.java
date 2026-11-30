@@ -28,10 +28,10 @@ class RenameNodeInteractorTest {
         child = new ConceptNode("Base case");
         topic = new Topic("Recursion", root);
         topic.addChild(root.getId(), child);
-        repository.save(topic);          // also makes it the current topic
+        repository.save(topic); // also makes it the current topic
     }
 
-    // The child's title as stored in the repository, not in memory. 
+    // The child's title as stored in the repository, not in memory.
     private String storedChildTitle() {
         return repository.loadTopic(topic.getId()).getNode(child.getId()).getTitle();
     }
@@ -101,8 +101,8 @@ class RenameNodeInteractorTest {
     @Test
     void saveFailureShowsErrorAndKeepsStoredTitle() {
         FailingSaveRepository failing = new FailingSaveRepository();
-        failing.save(topic);              // set-up save succeeds
-        failing.failNext = true;          // the interactor's save will fail
+        failing.save(topic); // set-up save succeeds
+        failing.failNext = true; // the interactor's save will fail
         RenameNodeInteractor withFailingSave = new RenameNodeInteractor(failing, presenter);
 
         withFailingSave.execute(new RenameNodeInputData(child.getId(), "Stopping condition"));
