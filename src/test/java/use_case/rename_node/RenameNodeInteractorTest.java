@@ -57,6 +57,34 @@ class RenameNodeInteractorTest {
         assertEquals("Recursion", stored.getNode(root.getId()).getTitle());
     }
 
+    // ---------- invalid input ----------
+
+    @Test
+    void blankTitleShowsErrorAndChangesNothing() {
+        interactor.execute(new RenameNodeInputData(child.getId(), "   "));
+
+        assertEquals("Title can't be empty.", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals("Base case", storedChildTitle());
+    }
+
+    @Test
+    void nullTitleShowsErrorAndChangesNothing() {
+        interactor.execute(new RenameNodeInputData(child.getId(), null));
+
+        assertEquals("Title can't be empty.", presenter.failMessage);
+        assertEquals("Base case", storedChildTitle());
+    }
+
+    @Test
+    void unknownNodeShowsErrorAndChangesNothing() {
+        interactor.execute(new RenameNodeInputData("no-such-node", "New title"));
+
+        assertEquals("Concept not found.", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals("Base case", storedChildTitle());
+    }
+
 
 
     // ---------- fakes ----------
