@@ -39,5 +39,6 @@ public class AddChildNodePresenter implements AddChildNodeOutputBoundary {
 
     @Override
     public void prepareFailView(String message) {
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError(message));
     }
 }
