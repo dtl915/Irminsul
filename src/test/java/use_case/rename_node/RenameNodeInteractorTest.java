@@ -1,0 +1,75 @@
+package use_case.rename_node;
+
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+import data_access.*;
+import entity.ConceptNode;
+import entity.Topic;
+import use_case.exceptions.RepositoryException;
+
+class RenameNodeInteractorTest {
+
+    private InMemoryTopicRepository repository;
+    private FakePresenter presenter;
+    private RenameNodeInteractor interactor;
+
+    private Topic topic;
+    private ConceptNode root;
+    private ConceptNode child;
+
+    @BeforeEach
+    void setUp() {
+        repository = new InMemoryTopicRepository(new InMemoryConversationRepository());
+        presenter = new FakePresenter();
+        interactor = new RenameNodeInteractor(repository, presenter);
+
+        root = new ConceptNode("Recursion");
+        child = new ConceptNode("Base case");
+        topic = new Topic("Recursion", root);
+        topic.addChild(root.getId(), child);
+        repository.save(topic);          // also makes it the current topic
+    }
+
+    // The child's title as stored in the repository, not in memory. 
+    private String storedChildTitle() {
+        return repository.loadTopic(topic.getId()).getNode(child.getId()).getTitle();
+    }
+
+
+
+    // ---------- fakes ----------
+
+    /** Records what the interactor reported. */
+    private static final class FakePresenter implements RenameNodeOutputBoundary {
+        RenameNodeOutputData success;
+        String failMessage;
+
+        @Override
+        public void prepareSuccessView(RenameNodeOutputData outputData) {
+            success = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            failMessage = message;
+        }
+    }
+
+    /** An in-memory repository whose save can be made to fail. */
+    private static final class FailingSaveRepository extends InMemoryTopicRepository {
+        boolean failNext;
+
+        FailingSaveRepository() {
+            super(new InMemoryConversationRepository());
+        }
+
+        @Override
+        public void save(Topic topic) {
+            if (failNext) {
+                throw new RepositoryException("disk full", null);
+            }
+            super.save(topic);
+        }
+    }
+}
