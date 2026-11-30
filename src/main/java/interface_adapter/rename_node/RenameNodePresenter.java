@@ -26,16 +26,13 @@ public class RenameNodePresenter implements RenameNodeOutputBoundary {
 
         if (topicViewModel.getState().topic() != null) {
             topicViewModel.setState(topicViewModel.getState().withNode(renamed));
-            topicViewModel.firePropertyChanged();
         }
 
         nodeDetailViewModel.setState(nodeDetailViewModel.getState().withNode(renamed));
-        nodeDetailViewModel.firePropertyChanged();
     }
 
     @Override
     public void prepareFailView(String message) {
         nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError(message));
-        nodeDetailViewModel.firePropertyChanged();
     }
 }
