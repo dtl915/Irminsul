@@ -44,8 +44,8 @@ class RenameNodeInteractorTest {
 
         assertEquals("Stopping condition", storedChildTitle());
         assertNotNull(presenter.success);
-        assertEquals(child.getId(), presenter.success.nodeId());
-        assertEquals("Stopping condition", presenter.success.newTitle());
+        assertEquals(child.getId(), presenter.success.node().nodeId());
+        assertEquals("Stopping condition", presenter.success.node().title());
         assertNull(presenter.failMessage);
     }
 
