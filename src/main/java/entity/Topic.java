@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,6 +31,9 @@ public class Topic {
         if (id == null || id.isBlank() || name == null || name.isBlank() || rootNodeId == null
                 || rootNodeId.isBlank() || nodes == null || edges == null) {
             throw new IllegalArgumentException("one or more field is empty");
+        }
+        if (!isConnected(rootNodeId, nodes, edges)) {
+            throw new IllegalArgumentException("graph is not connected");
         }
         this.id = id;
         this.name = name;
@@ -79,6 +83,9 @@ public class Topic {
     }
 
     private void addEdge(String parentId, String childId) {
+        if (isCyclic(parentId, childId)) {
+            throw new IllegalArgumentException("adding this edge would create a cycle");
+        }
         edges.add(new Edge(parentId, childId));
     }
 
@@ -114,6 +121,26 @@ public class Topic {
             }
         }
         return false;
+    }
+
+    public static boolean isConnected(String rootNodeId, Collection<ConceptNode> nodes, Collection<Edge> edges) {
+        Set<String> visited = new HashSet<>();
+        visited.add(rootNodeId);
+        boolean newNodeAdded = true;
+        while (newNodeAdded) {
+            newNodeAdded = false;
+            for (Edge edge : edges) {
+                if (visited.contains(edge.fromNodeId()) && !visited.contains(edge.toNodeId())) {
+                    visited.add(edge.toNodeId());
+                    newNodeAdded = true;
+                }
+                if (!visited.contains(edge.fromNodeId()) && visited.contains(edge.toNodeId())) {
+                    visited.add(edge.fromNodeId());
+                    newNodeAdded = true;
+                }
+            }
+        }
+        return visited.size() == nodes.size();
     }
 
     public List<ConceptNode> getChildren(String nodeId) {
