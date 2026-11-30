@@ -75,4 +75,55 @@ class InMemoryTopicRepositoryTest {
     }
 
 
+    // ---------- save and load ----------
+
+    @Test
+    void saveThenLoadReturnsSameGraph() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        assertSameGraph(topic, repo.loadTopic(topic.getId()));
+    }
+
+    @Test
+    void loadedTopicIsACopy() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        Topic loaded = repo.loadTopic(topic.getId());
+        loaded.setName("Changed");        // not saved
+
+        Topic again = repo.loadTopic(topic.getId());
+        assertEquals("Recursion", again.getName());
+    }
+
+    @Test
+    void savedTopicIsStoredAsACopy() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+        topic.setName("Changed after save"); // not saved again
+
+        assertEquals("Recursion", repo.loadTopic(topic.getId()).getName());
+    }
+
+    @Test
+    void savingAgainUpdatesWithoutDuplicating() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+        topic.setName("Recursion basics");
+        repo.save(topic);
+
+        assertEquals("Recursion basics", repo.loadTopic(topic.getId()).getName());
+        assertEquals(1, repo.listTopics().size());
+    }
+
+    @Test
+    void loadSetsTheCurrentTopic() {
+        Topic topic = sampleTopic("Recursion");
+        repo.save(topic);
+
+        Topic loaded = repo.loadTopic(topic.getId());
+        assertSame(loaded, repo.getCurrentTopic());
+    }
+
 }
