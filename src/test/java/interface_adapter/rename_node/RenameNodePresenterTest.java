@@ -78,11 +78,7 @@ class RenameNodePresenterTest {
 
     @Test
     void successClearsPreviousError() {
-<<<<<<< HEAD
         nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError("Title can't be empty."));
-=======
-        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError("Title can't be empty"));
->>>>>>> 0cdf714 (add presenter test for successful scenarios)
 
         presenter.prepareSuccessView(new RenameNodeOutputData(node("c", "Stopping condition")));
 
@@ -93,7 +89,6 @@ class RenameNodePresenterTest {
     void successWithNoTopicOnScreenDoesNotFail() {
         topicViewModel.setState(TopicViewState.empty());
 
-<<<<<<< HEAD
         assertDoesNotThrow(
                 () -> presenter.prepareSuccessView(new RenameNodeOutputData(node("c", "Stopping condition"))));
         assertNull(topicViewModel.getState().topic());
@@ -114,12 +109,5 @@ class RenameNodePresenterTest {
 
         assertEquals("Base case", nodeDetailViewModel.getState().openedNode().title());
         assertEquals("Base case", graphTitle(topicViewModel.getState(), "c"));
-    }=======
-
-    assertDoesNotThrow(() ->
-                presenter.prepareSuccessView(new RenameNodeOutputData(node("c", "Stopping condition"))));
-        assertNull(topicViewModel.getState().topic());
     }
-
-    >>>>>>>0cdf714 (add presenter test for successful scenarios)
 }
