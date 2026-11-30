@@ -1,8 +1,58 @@
 package use_case.rename_node;
 
+import use_case.gateway.TopicRepository;
+import entity.Topic;
+import entity.ConceptNode;
+import use_case.exceptions.RepositoryException;
+
 public class RenameNodeInteractor implements RenameNodeInputBoundary {
+
+    private final TopicRepository repository;
+    private final RenameNodeOutputBoundary presenter;
+
+    public RenameNodeInteractor(TopicRepository repository, RenameNodeOutputBoundary presenter) {
+        this.repository = repository;
+        this.presenter = presenter;
+    }
 
     @Override
     public void execute(RenameNodeInputData inputData) {
+        String nodeId = inputData.nodeId();
+        String newTitle = inputData.newTitle();
+
+        if (newTitle == null || newTitle.isBlank()) {
+            presenter.prepareFailView("Title can't be empty.");
+            return;
+        }
+
+        Topic topic;
+        try {
+            topic = repository.getCurrentTopic();
+        } catch (IllegalStateException e) {
+            presenter.prepareFailView("No topic is open.");
+            return;
+        }
+
+        ConceptNode node;
+        try {
+            node = topic.getNode(nodeId);
+        } catch (IllegalArgumentException e) {
+            presenter.prepareFailView("Concept not found.");
+            return;
+        }
+
+        node = topic.getNode(nodeId);
+        node.setTitle(newTitle);
+
+        try {
+            repository.save(topic);
+        } catch (RepositoryException e) {
+            presenter.prepareFailView("Failed to save the new title.");
+            return;
+        }
+
+        presenter.prepareSuccessView(new RenameNodeOutputData(node.getId(), node.getTitle()));
+
     }
+
 }
