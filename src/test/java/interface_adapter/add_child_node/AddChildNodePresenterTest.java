@@ -27,10 +27,30 @@ class AddChildNodePresenterTest {
     private final NodeDto child = node("c", "Base case");
     private final NodeDto added = node("n", "Tail recursion");
 
+    @BeforeEach
+    void setUp() {
+        topicViewModel = new TopicViewModel();
+        nodeDetailViewModel = new NodeDetailViewModel();
+        presenter = new AddChildNodePresenter(topicViewModel, nodeDetailViewModel);
 
+        // Graph: Recursion -> Base case. Detail panel: Recursion is open.
+        topicViewModel.setState(TopicViewState.empty().withTopic(
+                new TopicDto("r", List.of(root, child), List.of(edge("r", "c")))));
+        nodeDetailViewModel.setState(NodeDetailViewState.empty()
+                .withNewOpenedNode(root, List.of(), List.of(child)));
+    }
 
     private static NodeDto node(String id, String title) {
         return new NodeDto(id, title, "", "UNVISITED", false);
+    }
+
+    private static EdgeDto edge(String from, String to) {
+        return EdgeDto.from(new Edge(from, to));
+    }
+
+    // The new node "n" added under the given parent.
+    private static AddChildNodeOutputData addToParent(String parentId) {
+        return new AddChildNodeOutputData(node("n", "Tail recursion"), edge(parentId, "n"));
     }
 
 }
