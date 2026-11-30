@@ -4,6 +4,7 @@ import use_case.gateway.TopicRepository;
 import entity.Topic;
 import entity.ConceptNode;
 import use_case.exceptions.RepositoryException;
+import use_case.share.NodeDto;
 
 public class RenameNodeInteractor implements RenameNodeInputBoundary {
 
@@ -51,7 +52,7 @@ public class RenameNodeInteractor implements RenameNodeInputBoundary {
             return;
         }
 
-        presenter.prepareSuccessView(new RenameNodeOutputData(node.getId(), node.getTitle()));
+        presenter.prepareSuccessView(new RenameNodeOutputData(NodeDto.from(node)));
 
     }
 
