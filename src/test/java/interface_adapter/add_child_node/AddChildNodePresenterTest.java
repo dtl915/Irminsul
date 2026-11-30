@@ -53,4 +53,42 @@ class AddChildNodePresenterTest {
         return new AddChildNodeOutputData(node("n", "Tail recursion"), edge(parentId, "n"));
     }
 
+
+    // ---------- detail panel ----------
+
+    @Test
+    void successAddsChildWhenParentIsOpen() {
+        presenter.prepareSuccessView(addToParent("r"));
+
+        assertEquals(List.of(child, added), nodeDetailViewModel.getState().openedChildren());
+    }
+
+    @Test
+    void successLeavesPanelUnchangedWhenAnotherNodeIsOpen() {
+        // The panel shows "Base case"; the new child goes under "Recursion".
+        nodeDetailViewModel.setState(NodeDetailViewState.empty()
+                .withNewOpenedNode(child, List.of(root), List.of()));
+
+        presenter.prepareSuccessView(addToParent("r"));
+
+        assertEquals(List.of(), nodeDetailViewModel.getState().openedChildren());
+    }
+
+    @Test
+    void successWithNothingOpenInPanelDoesNotFail() {
+        nodeDetailViewModel.setState(NodeDetailViewState.empty());
+
+        assertDoesNotThrow(() -> presenter.prepareSuccessView(addToParent("r")));
+        assertNull(nodeDetailViewModel.getState().openedNode());
+    }
+
+    @Test
+    void successClearsPreviousErrorWhenParentIsOpen() {
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError("Title can't be empty"));
+
+        presenter.prepareSuccessView(addToParent("r"));
+
+        assertNull(nodeDetailViewModel.getState().errorMessage());
+    }
+
 }
