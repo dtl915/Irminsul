@@ -2,8 +2,13 @@ package interface_adapter.add_child_node;
 
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
 import use_case.add_child_node.AddChildNodeOutputBoundary;
 import use_case.add_child_node.AddChildNodeOutputData;
+import use_case.share.*;
+import use_case.add_child_node.AddChildNodeOutputData;
+
+import java.util.*;
 
 public class AddChildNodePresenter implements AddChildNodeOutputBoundary {
 
@@ -17,6 +22,19 @@ public class AddChildNodePresenter implements AddChildNodeOutputBoundary {
 
     @Override
     public void prepareSuccessView(AddChildNodeOutputData outputData) {
+        NodeDto childNode = outputData.newNode();
+        String parentId = outputData.newEdge().fromNodeId();
+        String childId = outputData.newEdge().toNodeId();
+        EdgeDto edge = new EdgeDto(parentId, childId);
+
+        if (topicViewModel.getState().topic() != null) {
+            topicViewModel.setState(topicViewModel.getState().withNewNodes(List.of(childNode), List.of(edge)));
+        }
+        
+        NodeDetailViewState detail = nodeDetailViewModel.getState();
+        if (detail.openedNode() != null && detail.openedNode().nodeId().equals(parentId)) {
+            nodeDetailViewModel.setState(detail.withAddedChildren(List.of(childNode)));
+        }
     }
 
     @Override
