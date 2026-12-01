@@ -229,6 +229,27 @@ class AskQuestionInteractorTest {
         assertTrue(llm.calls.isEmpty());
     }
 
+    /** A node that is not in the topic is reported before the LLM is called. */
+    @Test
+    void rejectsUnknownNode() {
+        interactor.execute(new AskQuestionInputData("missing", "Why?"));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Concept not found", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+    }
+
+    /** With no open topic an error is shown instead of crashing. */
+    @Test
+    void showsErrorWhenNoTopicIsOpen() {
+        topicRepo.topic = null;
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals("No topic is open", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+    }
+
     /** Clock that starts at a given instant and moves one second forward each time it is read. */
     private static final class TickingClock extends Clock {
         private Instant next;
