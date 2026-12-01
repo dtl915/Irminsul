@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import use_case.regenerate_overview.RegenerateOverviewInputData;
 
+/** Tests that UC-4's controller passes the node id to the interactor. */
 class RegenerateOverviewControllerTest {
 
     @Test
