@@ -198,7 +198,7 @@ class DeleteNodeInteractorTest {
 
         new DeleteNodeInteractor(failing, presenter).execute(new DeleteNodeInputData(child.getId(), true));
 
-        assertEquals("Couldn't delete the concept", presenter.failMessage);
+        assertEquals("can't delete the concept", presenter.failMessage);
         assertNull(presenter.success);
         assertEquals(all(), nodeIds(failing.loadTopic(topic.getId())));   // storage unchanged
         assertEquals(all(), nodeIds(failing.getCurrentTopic()));          // live topic unchanged

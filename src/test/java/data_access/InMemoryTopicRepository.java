@@ -51,7 +51,7 @@ public class InMemoryTopicRepository implements TopicRepository {
     public Topic getCurrentTopic() {
         // Implementation for getting the current topic
         if (currentTopic == null) {
-            throw new IllegalStateException("No topic is currently open.");
+            throw new IllegalStateException("No topic is open");
         }
         return currentTopic;
     }
@@ -145,7 +145,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         try {
             return new Topic(topic.getId(), topic.getName(), topic.getRootNodeId(), nodes, edges);
         } catch (IllegalArgumentException e) {
-            throw new RepositoryException("Deleting these nodes breaks the topic.", e);
+            throw new RepositoryException("Deleting these nodes breaks the topic", e);
         }
     }
 
