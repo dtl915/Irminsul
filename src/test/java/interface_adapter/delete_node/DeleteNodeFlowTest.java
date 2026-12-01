@@ -62,5 +62,29 @@ class DeleteNodeFlowTest {
                 new DeleteNodePresenter(topicViewModel, nodeDetailViewModel)));
     }
 
+    private static EdgeDto edgeDto(ConceptNode from, ConceptNode to) {
+        return EdgeDto.from(new Edge(from.getId(), to.getId()));
+    }
+
+    private Set<String> graphIds() {
+        Set<String> ids = new HashSet<>();
+        for (NodeDto n : topicViewModel.getState().topic().nodes()) {
+            ids.add(n.nodeId());
+        }
+        return ids;
+    }
+
+    private Set<String> storedIds() {
+        Set<String> ids = new HashSet<>();
+        for (ConceptNode n : repository.loadTopic(topic.getId()).getNodes()) {
+            ids.add(n.getId());
+        }
+        return ids;
+    }
+
+    private Set<String> all() {
+        return Set.of(prereq.getId(), root.getId(), child.getId(), grandchild.getId());
+    }
+
 
 }
