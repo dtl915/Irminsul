@@ -124,6 +124,16 @@ public record TopicViewState(
     }
 
     /**
+     * Returns this state with no deletion waiting for confirmation
+     * (the user cancelled, or the deletion failed).
+     *
+     * @return the new state
+     */
+    public TopicViewState withoutPendingDelete() {
+        return new TopicViewState(topic, selectedNodeId, errorMessage, List.of(), null);
+    }
+
+    /**
      * Returns this state with a node selected.
      *
      * @param selectedNodeId the id of the node being selected
