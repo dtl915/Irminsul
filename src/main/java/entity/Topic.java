@@ -220,23 +220,7 @@ public class Topic {
      * @return true if the graph is connected
      */
     public static boolean isConnected(String rootNodeId, Collection<ConceptNode> nodes, Collection<Edge> edges) {
-        Set<String> visited = new HashSet<>();
-        visited.add(rootNodeId);
-        boolean newNodeAdded = true;
-        while (newNodeAdded) {
-            newNodeAdded = false;
-            for (Edge edge : edges) {
-                if (visited.contains(edge.fromNodeId()) && !visited.contains(edge.toNodeId())) {
-                    visited.add(edge.toNodeId());
-                    newNodeAdded = true;
-                }
-                if (!visited.contains(edge.fromNodeId()) && visited.contains(edge.toNodeId())) {
-                    visited.add(edge.fromNodeId());
-                    newNodeAdded = true;
-                }
-            }
-        }
-        return visited.size() == nodes.size();
+        return reachableFromRoot(rootNodeId, edges).size() == nodes.size();
     }
 
     /**
@@ -280,36 +264,72 @@ public class Topic {
     }
 
     /**
-     * Returns the nodes that deleting a node would remove: the node itself, its children and its prerequisites.
+     * Returns the nodes that deleting a node would remove: the node itself, its
+     * children and its prerequisites.
      *
      * @param nodeId the id of the node
      * @return the node, its children and its prerequisites
      * @throws IllegalArgumentException if no node has that id
      */
     public List<ConceptNode> getDeleteNodeImpact(String nodeId) {
-        List<ConceptNode> res = getChildren(nodeId);
-        res.addAll(getPrereqs(nodeId));
-        res.add(getNode(nodeId));
-        return res;
+        if (!nodes.containsKey(nodeId)) {
+            throw new IllegalArgumentException("node id does not exist");
+        }
+        if (nodeId.equals(rootNodeId)) {
+            throw new IllegalArgumentException("The root concept can't be deleted ");
+        }
+        List<Edge> remainingEdges = new ArrayList<>();
+        for (Edge edge : edges) {
+            if (!edge.fromNodeId().equals(nodeId) && !edge.toNodeId().equals(nodeId)) {
+                remainingEdges.add(edge);
+            }
+        }
+
+        Set<String> connected = reachableFromRoot(rootNodeId, remainingEdges);
+
+        List<ConceptNode> removed = new ArrayList<>();
+        for (ConceptNode node : nodes.values()) {
+            if (!connected.contains(node.getId())) {
+                removed.add(node);
+            }
+        }
+        return removed;
+    }
+
+    private static Set<String> reachableFromRoot(String rootNodeId, Collection<Edge> edges) {
+        Set<String> visited = new HashSet<>();
+        visited.add(rootNodeId);
+        boolean newNodeAdded = true;
+        while (newNodeAdded) {
+            newNodeAdded = false;
+            for (Edge edge : edges) {
+                if (visited.contains(edge.fromNodeId()) && visited.add(edge.toNodeId())) {
+                    newNodeAdded = true;
+                }
+                if (visited.contains(edge.toNodeId()) && visited.add(edge.fromNodeId())) {
+                    newNodeAdded = true;
+                }
+            }
+        }
+        return visited;
     }
 
     /**
-     * Removes a node, its children and its prerequisites, and every edge touching them.
+     * Removes a node, its children and its prerequisites, and every edge touching
+     * them.
      *
      * @param nodeId the id of the node to remove
      * @throws IllegalArgumentException if no node has that id
      */
     public void removeNode(String nodeId) {
-        Collection<String> nodeIdsToDelete = new HashSet<>();
+        Set<String> removedIds = new HashSet<>();
         for (ConceptNode node : getDeleteNodeImpact(nodeId)) {
-            nodeIdsToDelete.add(node.getId());
-            nodes.remove(node.getId());
+            removedIds.add(node.getId());
         }
-
-        edges = edges.stream()
-                .filter(edge -> (!(nodeIdsToDelete.contains(edge.fromNodeId())
-                        || nodeIdsToDelete.contains(edge.toNodeId()))))
-                .toList();
+        for (String id : removedIds) {
+            nodes.remove(id);
+        }
+        edges.removeIf(edge -> removedIds.contains(edge.fromNodeId()) || removedIds.contains(edge.toNodeId()));
     }
 
 }
