@@ -193,11 +193,14 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
         root.setOverview(expansion.overview());
         String rootId = root.getId();
 
-        for (String prereqTitle : titlesOf(expansion.prereqs())) {
+        List<String> prereqTitles = titlesOf(expansion.prereqs());
+        List<String> childTitles = titlesOf(expansion.children());
+
+        for (String prereqTitle : prereqTitles) {
             ConceptNode prereq = new ConceptNode(prereqTitle);
             topic.addPrereq(rootId, prereq);
         }
-        for (String childTitle : titlesOf(expansion.children())) {
+        for (String childTitle : childTitles) {
             ConceptNode child = new ConceptNode(childTitle);
             topic.addChild(rootId, child);
         }

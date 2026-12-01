@@ -117,11 +117,15 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
         List<NodeDto> children = new ArrayList<>();
 
         for (EdgeDto edge : topic.edges()) {
-            if (edge.toNodeId().equals(rootId)) {
-                prereqs.add(findNode(topic, edge.fromNodeId()));
+            String parentId = edge.fromNodeId();
+            String childId = edge.toNodeId();
+            if (childId.equals(rootId)) {
+                NodeDto prereq = findNode(topic, parentId);
+                prereqs.add(prereq);
             }
-            if (edge.fromNodeId().equals(rootId)) {
-                children.add(findNode(topic, edge.toNodeId()));
+            if (parentId.equals(rootId)) {
+                NodeDto child = findNode(topic, childId);
+                children.add(child);
             }
         }
 
