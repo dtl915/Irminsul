@@ -78,4 +78,22 @@ class AskQuestionPresenterTest {
 
         assertEquals(ConversationViewState.empty(), conversationVm.getState());
     }
+
+    /** On failure the error is shown and the earlier messages stay. */
+    @Test
+    void failShowsErrorAndKeepsMessages() {
+        presenter.prepareFailView("Couldn't get an answer");
+
+        assertEquals("Couldn't get an answer", conversationVm.getState().errorMessage());
+        assertEquals(List.of(EARLIER), conversationVm.getState().conversation().messages());
+        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
+    }
+
+    /** Without an LLM provider the settings screen is opened. */
+    @Test
+    void missingSettingsOpensSettingsScreen() {
+        presenter.prepareMissingSettingsView();
+
+        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+    }
 }
