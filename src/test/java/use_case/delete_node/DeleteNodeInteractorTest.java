@@ -88,6 +88,73 @@ class DeleteNodeInteractorTest {
         assertNull(presenter.failMessage);
     }
 
+    // ---------- second round: confirmed delete ----------
+
+    @Test
+    void confirmedDeleteRemovesNodeAndItsSubtreeEverywhere() {
+        interactor.execute(new DeleteNodeInputData(child.getId(), true));
+
+        Set<String> remaining = Set.of(prereq.getId(), root.getId());
+        assertEquals(remaining, storedIds());
+        assertEquals(remaining, liveIds());
+        assertEquals(Set.of(child.getId(), grandchild.getId()),
+                new HashSet<>(presenter.success.removedNodeIds()));      // CHECK accessor name
+        assertNull(presenter.failMessage);
+    }
+
+    @Test
+    void confirmedDeleteRemovesTheirEdges() {
+        interactor.execute(new DeleteNodeInputData(child.getId(), true));
+
+        for (Edge e : repository.loadTopic(topic.getId()).getEdges()) {
+            assertNotEquals(child.getId(), e.fromNodeId());
+            assertNotEquals(child.getId(), e.toNodeId());
+        }
+    }
+
+    @Test
+    void deletingALeafRemovesOnlyIt() {
+        interactor.execute(new DeleteNodeInputData(grandchild.getId(), true));
+
+        assertEquals(Set.of(prereq.getId(), root.getId(), child.getId()), storedIds());
+    }
+
+    @Test
+    void deletingTheRootsPrerequisiteKeepsTheRest() {
+        interactor.execute(new DeleteNodeInputData(prereq.getId(), true));
+
+        assertEquals(Set.of(root.getId(), child.getId(), grandchild.getId()), storedIds());
+    }
+
+    @Test
+    void nodeWithAnotherPathToTheRootSurvives() {
+        // R -> C -> D and R -> X -> D: D has two parents
+        ConceptNode r = new ConceptNode("Root");
+        ConceptNode c = new ConceptNode("C");
+        ConceptNode x = new ConceptNode("X");
+        ConceptNode d = new ConceptNode("D");
+        Topic diamond = new Topic("diamond", "Diamond", r.getId(), List.of(r, c, x, d), List.of(
+                new Edge(r.getId(), c.getId()), new Edge(r.getId(), x.getId()),
+                new Edge(c.getId(), d.getId()), new Edge(x.getId(), d.getId())));
+        repository.save(diamond);
+
+        interactor.execute(new DeleteNodeInputData(c.getId(), true));
+
+        assertEquals(Set.of(r.getId(), x.getId(), d.getId()),
+                nodeIds(repository.loadTopic("diamond")));
+    }
+
+    @Test
+    void confirmedDeleteRemovesConversationsOfRemovedNodesOnly() {
+        conversations.appendMessage(child.getId(), new Message(Message.Role.USER, "bye", Instant.ofEpochMilli(1)));
+        conversations.appendMessage(root.getId(), new Message(Message.Role.USER, "keep", Instant.ofEpochMilli(2)));
+
+        interactor.execute(new DeleteNodeInputData(child.getId(), true));
+
+        assertTrue(conversations.loadConversation(child.getId()).isEmpty());
+        assertEquals(1, conversations.loadConversation(root.getId()).getMessages().size());
+    }
+
 
 
     // ---------- fakes ----------
