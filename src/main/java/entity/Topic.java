@@ -9,6 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * A topic: a connected, acyclic graph of concept nodes, grown from a root node,
+ * with the
+ * edges that link prerequisites to the concepts that depend on them.
+ */
 public class Topic {
 
     private final String id;
@@ -17,6 +22,14 @@ public class Topic {
     private Map<String, ConceptNode> nodes = new LinkedHashMap<>();
     private List<Edge> edges = new ArrayList<>();
 
+    /**
+     * Creates a new topic with a random id and the root node as its only node.
+     *
+     * @param name the topic's name
+     * @param root the root node
+     * @throws IllegalArgumentException if the name is null or blank, or the root is
+     *                                  null
+     */
     public Topic(String name, ConceptNode root) {
         if (name == null || name.isBlank() || root == null) {
             throw new IllegalArgumentException("name or root is empty");
@@ -27,6 +40,17 @@ public class Topic {
         this.nodes.put(this.rootNodeId, root);
     }
 
+    /**
+     * Recreates an existing topic.
+     *
+     * @param id         the topic's id
+     * @param name       the topic's name
+     * @param rootNodeId the id of the root node
+     * @param nodes      all the topic's nodes
+     * @param edges      all the topic's edges
+     * @throws IllegalArgumentException if a field is null or blank, or the graph is
+     *                                  not connected
+     */
     public Topic(String id, String name, String rootNodeId, Collection<ConceptNode> nodes, Collection<Edge> edges) {
         if (id == null || id.isBlank() || name == null || name.isBlank() || rootNodeId == null
                 || rootNodeId.isBlank() || nodes == null || edges == null) {
@@ -47,22 +71,49 @@ public class Topic {
         }
     }
 
+    /**
+     * Returns the topic's id.
+     *
+     * @return the id
+     */
     public String getId() {
         return id;
     }
 
+    /**
+     * Returns the topic's name.
+     *
+     * @return the name
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the id of the root node.
+     *
+     * @return the root node's id
+     */
     public String getRootNodeId() {
         return rootNodeId;
     }
 
+    /**
+     * Renames the topic.
+     *
+     * @param name the new name
+     */
     public void setName(String name) {
         this.name = name;
     }
 
+    /**
+     * Returns a node of the topic.
+     *
+     * @param nodeId the id of the node
+     * @return the node
+     * @throws IllegalArgumentException if no node has that id
+     */
     public ConceptNode getNode(String nodeId) {
         if (!nodes.containsKey(nodeId)) {
             throw new IllegalArgumentException("node id does not exist");
@@ -70,6 +121,11 @@ public class Topic {
         return nodes.get(nodeId);
     }
 
+    /**
+     * Returns all the topic's nodes.
+     *
+     * @return a copy of the list of nodes
+     */
     public List<ConceptNode> getNodes() {
         return new ArrayList<>(nodes.values());
     }
@@ -78,6 +134,11 @@ public class Topic {
         nodes.put(node.getId(), node);
     }
 
+    /**
+     * Returns all the topic's edges.
+     *
+     * @return an unmodifiable copy of the list of edges
+     */
     public List<Edge> getEdges() {
         return List.copyOf(edges);
     }
@@ -89,6 +150,16 @@ public class Topic {
         edges.add(new Edge(parentId, childId));
     }
 
+    /**
+     * Adds a new node as a prerequisite of an existing node.
+     *
+     * @param childId the id of the existing node
+     * @param prereq  the new prerequisite node
+     * @throws IllegalArgumentException if the node doesn't exist, the prerequisite
+     *                                  is already
+     *                                  in the topic, or the edge would create a
+     *                                  cycle
+     */
     public void addPrereq(String childId, ConceptNode prereq) {
         if (!nodes.containsKey(childId)) {
             throw new IllegalArgumentException("node id does not exist");
@@ -100,6 +171,15 @@ public class Topic {
         addEdge(prereq.getId(), childId);
     }
 
+    /**
+     * Adds a new node as a child of an existing node.
+     *
+     * @param parentId the id of the existing node
+     * @param child    the new child node
+     * @throws IllegalArgumentException if the node doesn't exist, the child is
+     *                                  already in the
+     *                                  topic, or the edge would create a cycle
+     */
     public void addChild(String parentId, ConceptNode child) {
         if (!nodes.containsKey(parentId)) {
             throw new IllegalArgumentException("node id does not exist");
@@ -111,18 +191,34 @@ public class Topic {
         addEdge(parentId, child.getId());
     }
 
+    /**
+     * Whether an edge from the parent to the child would create a cycle.
+     *
+     * @param parentId the id of the edge's start
+     * @param childId  the id of the edge's end
+     * @return true if it would
+     */
     public boolean isCyclic(String parentId, String childId) {
-        if (parentId == childId) {
+        if (parentId.equals(childId)) {
             return true;
         }
         for (Edge edge : edges) {
-            if (edge.fromNodeId() == childId && isCyclic(parentId, edge.toNodeId())) {
+            if (edge.fromNodeId().equals(childId) && isCyclic(parentId, edge.toNodeId())) {
                 return true;
             }
         }
         return false;
     }
 
+    /**
+     * Whether every node can be reached from the root, ignoring the edges'
+     * direction.
+     *
+     * @param rootNodeId the id of the root node
+     * @param nodes      the nodes
+     * @param edges      the edges
+     * @return true if the graph is connected
+     */
     public static boolean isConnected(String rootNodeId, Collection<ConceptNode> nodes, Collection<Edge> edges) {
         Set<String> visited = new HashSet<>();
         visited.add(rootNodeId);
@@ -143,6 +239,13 @@ public class Topic {
         return visited.size() == nodes.size();
     }
 
+    /**
+     * Returns the nodes that depend on a node.
+     *
+     * @param nodeId the id of the node
+     * @return its child nodes
+     * @throws IllegalArgumentException if no node has that id
+     */
     public List<ConceptNode> getChildren(String nodeId) {
         if (!nodes.containsKey(nodeId)) {
             throw new IllegalArgumentException("node id does not exist");
@@ -156,6 +259,13 @@ public class Topic {
         return children;
     }
 
+    /**
+     * Returns the nodes a node depends on.
+     *
+     * @param nodeId the id of the node
+     * @return its prerequisite nodes
+     * @throws IllegalArgumentException if no node has that id
+     */
     public List<ConceptNode> getPrereqs(String nodeId) {
         if (!nodes.containsKey(nodeId)) {
             throw new IllegalArgumentException("node id does not exist");
@@ -169,12 +279,26 @@ public class Topic {
         return prereqs;
     }
 
+    /**
+     * Returns the nodes that deleting a node would remove: the node itself, its children and its prerequisites.
+     *
+     * @param nodeId the id of the node
+     * @return the node, its children and its prerequisites
+     * @throws IllegalArgumentException if no node has that id
+     */
     public List<ConceptNode> getDeleteNodeImpact(String nodeId) {
         List<ConceptNode> res = getChildren(nodeId);
         res.addAll(getPrereqs(nodeId));
+        res.add(getNode(nodeId));
         return res;
     }
 
+    /**
+     * Removes a node, its children and its prerequisites, and every edge touching them.
+     *
+     * @param nodeId the id of the node to remove
+     * @throws IllegalArgumentException if no node has that id
+     */
     public void removeNode(String nodeId) {
         Collection<String> nodeIdsToDelete = new HashSet<>();
         for (ConceptNode node : getDeleteNodeImpact(nodeId)) {
