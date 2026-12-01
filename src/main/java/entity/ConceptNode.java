@@ -29,8 +29,11 @@ public class ConceptNode {
      * @param title the concept's title
      */
     public ConceptNode(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("title of the node is empty");
+        }
         this.id = UUID.randomUUID().toString();
-        this.title = title;
+        this.title = title.trim();
         this.overview = "";
         this.state = States.UNVISITED;
         this.expanded = false;
@@ -51,7 +54,7 @@ public class ConceptNode {
             throw new IllegalArgumentException("id or title of the node is empty");
         }
         this.id = id;
-        this.title = title;
+        this.title = title.trim();
         this.overview = overview;
         this.state = state;
         this.expanded = expanded;
@@ -85,7 +88,7 @@ public class ConceptNode {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("title is empty");
         }
-        this.title = title;
+        this.title = title.trim();
     }
 
     /**
