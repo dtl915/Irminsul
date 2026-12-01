@@ -1,6 +1,6 @@
 package interface_adapter.delete_node;
 
-import java.util.List;
+import java.util.*;
 
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
@@ -20,14 +20,23 @@ public class DeleteNodePresenter implements DeleteNodeOutputBoundary {
 
     @Override
     public void prepareSuccessView(DeleteNodeOutputData outputData) {
-        j
+        Set<String> removedIds = Set.copyOf(outputData.removedNodeIds());
+        if (topicViewModel.getState().topic() != null) {
+            topicViewModel.setState(topicViewModel.getState().withoutNodes(removedIds));
+        } else {
+            topicViewModel.setState(topicViewModel.getState().withoutPendingDelete());
+        }
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withoutNodes(removedIds));
     }
 
     @Override
     public void prepareFailView(String message) {
+        topicViewModel.setState(topicViewModel.getState().withoutPendingDelete());
+        nodeDetailViewModel.setState(nodeDetailViewModel.getState().withError(message));
     }
 
     @Override
     public void prepareConfirmationView(String targetNodeId, List<DeleteConfirmationData> titlesToRemove) {
+        topicViewModel.setState(topicViewModel.getState().withPendingDelete(targetNodeId, titlesToRemove));
     }
 }
