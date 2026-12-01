@@ -125,6 +125,26 @@ class AskQuestionInteractorTest {
         assertEquals("Why?", presenter.success.question().content());
     }
 
+    /** A blank question is rejected without calling the LLM or saving anything (2a). */
+    @Test
+    void rejectsBlankQuestion() {
+        interactor.execute(new AskQuestionInputData("n", "  "));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Question can't be empty", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+        assertEquals(0, conversationRepo.appends);
+    }
+
+    /** A null question is treated like a blank one. */
+    @Test
+    void rejectsNullQuestion() {
+        interactor.execute(new AskQuestionInputData("n", null));
+
+        assertEquals("Question can't be empty", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+    }
+
     /** Clock that starts at a given instant and moves one second forward each time it is read. */
     private static final class TickingClock extends Clock {
         private Instant next;
