@@ -64,6 +64,10 @@ public class ConceptNode {
         return state;
     }
 
+    public void setState(States state) {
+        this.state = state;
+    }
+
     public void markVisited() {
         state = States.VISITED;
     }
