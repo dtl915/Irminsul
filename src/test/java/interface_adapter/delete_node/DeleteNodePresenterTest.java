@@ -137,6 +137,24 @@ class DeleteNodePresenterTest {
         assertFalse(topicViewModel.getState().hasPendingDelete());
     }
 
+    // ---------- failure ----------
 
+    @Test
+    void failureClosesTheWarningAndShowsError() {
+        topicViewModel.setState(topicViewModel.getState().withPendingDelete("c", warningFor(c, d)));
 
+        presenter.prepareFailView("Couldn't delete the concept");
+
+        assertFalse(topicViewModel.getState().hasPendingDelete());
+        assertEquals("Couldn't delete the concept", nodeDetailViewModel.getState().errorMessage());
+    }
+
+    @Test
+    void failureChangesNothingElse() {
+        presenter.prepareFailView("The root concept can't be deleted");
+
+        assertEquals(List.of(p, r, c, d), topicViewModel.getState().topic().nodes());
+        assertEquals(r, nodeDetailViewModel.getState().openedNode());
+        assertEquals(List.of(c), nodeDetailViewModel.getState().openedChildren());
+    }
 }
