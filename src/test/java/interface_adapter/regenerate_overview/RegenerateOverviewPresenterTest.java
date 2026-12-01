@@ -10,12 +10,14 @@ import org.junit.jupiter.api.Test;
 
 import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
+import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import use_case.regenerate_overview.RegenerateOverviewOutputData;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
 import use_case.share.TopicDto;
 
+/** Tests that UC-4's presenter updates the detail panel, the graph and the current screen. */
 class RegenerateOverviewPresenterTest {
 
     private static final NodeDto NODE = new NodeDto("n", "Groups", "old", "VISITED", true);
@@ -64,6 +66,26 @@ class RegenerateOverviewPresenterTest {
 
         assertEquals("Couldn't regenerate the overview. Please try again.", detailVm.getState().errorMessage());
         assertEquals(NODE, detailVm.getState().openedNode());
+    }
+
+    @Test
+    void successUpdatesAListedChildInPanelAndGraph() {
+        presenter.prepareSuccessView(new RegenerateOverviewOutputData("c", "child overview"));
+
+        NodeDto childNew = new NodeDto("c", "Subgroups", "child overview", "UNVISITED", false);
+        assertEquals(NODE, detailVm.getState().openedNode());
+        assertEquals(List.of(childNew), detailVm.getState().openedChildren());
+        assertEquals(List.of(NODE, childNew), topicVm.getState().topic().nodes());
+    }
+
+    @Test
+    void successWithNoTopicOpenLeavesGraphEmpty() {
+        topicVm.setState(TopicViewState.empty());
+
+        presenter.prepareSuccessView(new RegenerateOverviewOutputData("n", "new"));
+
+        assertNull(topicVm.getState().topic());
+        assertEquals(NODE_NEW, detailVm.getState().openedNode());
     }
 
     @Test

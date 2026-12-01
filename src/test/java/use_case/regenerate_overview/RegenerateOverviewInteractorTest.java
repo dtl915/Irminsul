@@ -20,6 +20,7 @@ import use_case.gateway.TopicRepository;
 import use_case.gateway.TopicSummary;
 import use_case.share.ChildTitlesContextBuilder;
 
+/** Tests UC-4's interactor against a fake repository, LLM and presenter. */
 class RegenerateOverviewInteractorTest {
 
     private static final String OLD = "A set with an operation.";
@@ -60,11 +61,11 @@ class RegenerateOverviewInteractorTest {
     }
 
     @Test
-    void sendsTitleOverviewAndOnlyChildTitlesAsContext() {
+    void sendsTitleAndOnlyChildTitlesAsContext() {
         interactor.execute(new RegenerateOverviewInputData("n"));
 
         assertEquals(List.of("regenerate"), llm.calls);
-        assertEquals(new ConceptContext("Groups", OLD, List.of("Subgroups", "Cosets")), llm.contexts.get(0));
+        assertEquals(new ConceptContext("Groups", "", List.of("Subgroups", "Cosets")), llm.contexts.get(0));
     }
 
     @Test
@@ -86,7 +87,7 @@ class RegenerateOverviewInteractorTest {
 
         assertEquals(OLD, repo.topic.getNode("n").getOverview());
         assertEquals(0, repo.saves);
-        assertEquals("Couldn't regenerate the overview. Please try again.", presenter.failMessage);
+        assertEquals(RegenerateOverviewInteractor.LLM_FAILED_MESSAGE, presenter.failMessage);
         assertNull(presenter.success);
     }
 
@@ -112,21 +113,23 @@ class RegenerateOverviewInteractorTest {
     }
 
     @Test
-    void restoresOldOverviewWhenSaveFails() {
+    void keepsNewOverviewInMemoryAndAlertsWhenSaveFails() {
+        llm.overview = "New overview.";
         repo.saveFailure = new RepositoryException("disk full");
 
         interactor.execute(new RegenerateOverviewInputData("n"));
 
-        assertEquals(OLD, repo.topic.getNode("n").getOverview());
-        assertEquals("Couldn't save the topic", presenter.failMessage);
-        assertNull(presenter.success);
+        assertEquals("New overview.", repo.topic.getNode("n").getOverview());
+        assertEquals(List.of("success", "fail"), presenter.calls);
+        assertEquals(new RegenerateOverviewOutputData("n", "New overview."), presenter.success);
+        assertEquals(RegenerateOverviewInteractor.SAVE_FAILED_MESSAGE, presenter.failMessage);
     }
 
     @Test
     void rejectsUnexpandedNodeWithoutCallingService() {
         interactor.execute(new RegenerateOverviewInputData("c1"));
 
-        assertEquals("Only an expanded concept's overview can be regenerated", presenter.failMessage);
+        assertEquals(RegenerateOverviewInteractor.NOT_EXPANDED_MESSAGE, presenter.failMessage);
         assertEquals(List.of(), llm.calls);
     }
 
@@ -134,7 +137,18 @@ class RegenerateOverviewInteractorTest {
     void rejectsUnknownNodeWithoutCallingService() {
         interactor.execute(new RegenerateOverviewInputData("nope"));
 
-        assertEquals("This concept no longer exists", presenter.failMessage);
+        assertEquals(RegenerateOverviewInteractor.NODE_NOT_FOUND_MESSAGE, presenter.failMessage);
+        assertEquals(List.of(), llm.calls);
+    }
+
+    @Test
+    void failsWhenNoTopicIsOpen() {
+        repo.noTopicOpen = true;
+
+        interactor.execute(new RegenerateOverviewInputData("n"));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals(RegenerateOverviewInteractor.NO_TOPIC_MESSAGE, presenter.failMessage);
         assertEquals(List.of(), llm.calls);
     }
 
@@ -142,6 +156,7 @@ class RegenerateOverviewInteractorTest {
         private final Topic topic;
         private int saves;
         private RepositoryException saveFailure;
+        private boolean noTopicOpen;
 
         FakeRepo(Topic topic) {
             this.topic = topic;
@@ -149,6 +164,9 @@ class RegenerateOverviewInteractorTest {
 
         @Override
         public Topic getCurrentTopic() {
+            if (noTopicOpen) {
+                throw new IllegalStateException("no topic is open");
+            }
             return topic;
         }
 
