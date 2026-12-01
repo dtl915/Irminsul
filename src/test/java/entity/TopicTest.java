@@ -196,36 +196,89 @@ class TopicTest {
         assertThrows(IllegalArgumentException.class, () -> topic.getPrereqs("nope"));
     }
 
-    @Test
-    void deleteImpactIsTheNodeItsChildrenAndItsPrereqs() {
-        List<ConceptNode> impact = topic.getDeleteNodeImpact(c.getId());
+    // ---------- deleting: the node and everything cut off from the root ----------
 
-        assertEquals(3, impact.size());
-        assertEquals(Set.of("B", "C", "D"), titles(impact));
+    @Test
+    void deleteImpactOfALeafIsOnlyTheLeaf() {
+        assertEquals(Set.of("A"), titles(topic.getDeleteNodeImpact(a.getId())));
+        assertEquals(Set.of("D"), titles(topic.getDeleteNodeImpact(d.getId())));
     }
 
     @Test
-    void deleteImpactRejectsUnknownNode() {
+    void deleteImpactIncludesTheWholeSubtreeCutOffFromTheRoot() {
+        assertEquals(Set.of("B", "C", "D"), titles(topic.getDeleteNodeImpact(b.getId())));
+        assertEquals(Set.of("C", "D"), titles(topic.getDeleteNodeImpact(c.getId())));
+    }
+
+    @Test
+    void deleteImpactKeepsTheNodesTheRootStillReaches() {
+        // Deleting c leaves root, a and b connected.
+        assertFalse(titles(topic.getDeleteNodeImpact(c.getId())).contains("B"));
+    }
+
+    @Test
+    void nodeWithAnotherPathToTheRootSurvives() {
+        // Diamond: root -> a -> s and root -> b -> s
+        ConceptNode s = new ConceptNode("S");
+        Topic diamond = new Topic("diamond-id", "Diamond", root.getId(),
+                List.of(root, a, b, s),
+                List.of(new Edge(root.getId(), a.getId()), new Edge(root.getId(), b.getId()),
+                        new Edge(a.getId(), s.getId()), new Edge(b.getId(), s.getId())));
+
+        assertEquals(Set.of("A"), titles(diamond.getDeleteNodeImpact(a.getId())));
+        diamond.removeNode(a.getId());
+        assertEquals(Set.of("Root", "B", "S"), titles(diamond.getNodes()));
+    }
+
+    @Test
+    void deleteImpactIgnoresEdgeDirection() {
+        // p is a prerequisite of a: p -> a. Deleting b keeps it reachable via a.
+        ConceptNode p = new ConceptNode("P");
+        topic.addPrereq(a.getId(), p);
+
+        assertEquals(Set.of("B", "C", "D"), titles(topic.getDeleteNodeImpact(b.getId())));
+        assertEquals(Set.of("A", "P"), titles(topic.getDeleteNodeImpact(a.getId())));
+    }
+
+    @Test
+    void deleteImpactRejectsRootAndUnknownNode() {
+        assertThrows(IllegalArgumentException.class, () -> topic.getDeleteNodeImpact(root.getId()));
         assertThrows(IllegalArgumentException.class, () -> topic.getDeleteNodeImpact("nope"));
     }
 
     // ---------- removal ----------
 
     @Test
-    void removeNodeRemovesItsNeighboursAndTouchingEdges() {
-        topic.removeNode(c.getId());
+    void removeLeafRemovesOnlyTheLeafAndItsEdges() {
+        topic.removeNode(a.getId());
 
-        assertEquals(Set.of("Root", "A"), titles(topic.getNodes()));
-        assertEquals(List.of(new Edge(root.getId(), a.getId())), topic.getEdges());
-        assertThrows(IllegalArgumentException.class, () -> topic.getNode(c.getId()));
+        assertEquals(Set.of("Root", "B", "C", "D"), titles(topic.getNodes()));
+        assertEquals(3, topic.getEdges().size());
+        assertFalse(topic.getEdges().contains(new Edge(root.getId(), a.getId())));
     }
 
     @Test
-    void removeLeafRemovesItAndItsPrereq() {
-        topic.removeNode(a.getId());
+    void removeNodeRemovesItsCutOffSubtree() {
+        topic.removeNode(b.getId());
 
-        assertEquals(Set.of("B", "C", "D"), titles(topic.getNodes()));
+        assertEquals(Set.of("Root", "A"), titles(topic.getNodes()));
+        assertEquals(List.of(new Edge(root.getId(), a.getId())), topic.getEdges());
+        assertThrows(IllegalArgumentException.class, () -> topic.getNode(d.getId()));
+    }
+
+    @Test
+    void removeNodeKeepsTheRootAndItsParentsSideIntact() {
+        topic.removeNode(c.getId());
+
+        assertEquals(Set.of("Root", "A", "B"), titles(topic.getNodes()));
         assertEquals(2, topic.getEdges().size());
+    }
+
+    @Test
+    void removeRootThrowsAndChangesNothing() {
+        assertThrows(IllegalArgumentException.class, () -> topic.removeNode(root.getId()));
+        assertEquals(5, topic.getNodes().size());
+        assertEquals(4, topic.getEdges().size());
     }
 
     @Test
@@ -233,5 +286,13 @@ class TopicTest {
         assertThrows(IllegalArgumentException.class, () -> topic.removeNode("nope"));
         assertEquals(5, topic.getNodes().size());
         assertEquals(4, topic.getEdges().size());
+    }
+
+    @Test
+    void canRemoveSeveralNodesInARow() {
+        topic.removeNode(a.getId());
+        topic.removeNode(c.getId());
+
+        assertEquals(Set.of("Root", "B"), titles(topic.getNodes()));
     }
 }
