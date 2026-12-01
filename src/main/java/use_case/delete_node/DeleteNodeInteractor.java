@@ -25,7 +25,7 @@ public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
         Topic topic;
         try {
             topic = repository.getCurrentTopic();
-        } catch (RepositoryException e) {
+        } catch (IllegalStateException e) {
             presenter.prepareFailView("No topic is open");
             return;
         }
@@ -39,7 +39,7 @@ public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
             presenter.prepareFailView("The root concept can't be deleted");
             return;
         }
-        
+
 
         List<ConceptNode> toRemove = topic.getDeleteNodeImpact(nodeId);
 
