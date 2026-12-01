@@ -64,7 +64,31 @@ class DeleteNodeInteractorTest {
         return Set.of(prereq.getId(), root.getId(), child.getId(), grandchild.getId());
     }
 
-    
+    // ---------- first round: confirmation ----------
+
+    @Test
+    void requestListsNodeAndEverythingItDisconnects() {
+        interactor.execute(new DeleteNodeInputData(child.getId(), false));
+
+        assertEquals(child.getId(), presenter.confirmationTargetId);
+        Set<String> listed = new HashSet<>();
+        for (DeleteConfirmationData d : presenter.confirmationData) {
+            listed.add(d.nodeId());                                   
+        }
+        assertEquals(Set.of(child.getId(), grandchild.getId()), listed);
+    }
+
+    @Test
+    void requestChangesNothing() {
+        interactor.execute(new DeleteNodeInputData(child.getId(), false));
+
+        assertEquals(all(), storedIds());
+        assertEquals(all(), liveIds());
+        assertNull(presenter.success);
+        assertNull(presenter.failMessage);
+    }
+
+
 
     // ---------- fakes ----------
 
