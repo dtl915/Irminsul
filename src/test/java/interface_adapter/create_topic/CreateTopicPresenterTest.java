@@ -84,8 +84,8 @@ class CreateTopicPresenterTest {
     /** On success a conversation left from an earlier topic is cleared. */
     @Test
     void successClearsConversationOfEarlierTopic() {
-        conversationVm.setState(ConversationViewState.empty()
-                .withConversation(new ConversationDto("old", List.of())));
+        ConversationDto old = new ConversationDto("old", List.of());
+        conversationVm.setState(ConversationViewState.empty().withConversation(old));
 
         presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
 
