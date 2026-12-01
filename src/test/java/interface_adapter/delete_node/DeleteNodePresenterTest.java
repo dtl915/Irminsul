@@ -80,5 +80,63 @@ class DeleteNodePresenterTest {
         assertEquals(List.of(c), nodeDetailViewModel.getState().openedChildren());
     }
 
+        // ---------- second round: success ----------
+
+    @Test
+    void successRemovesNodesAndTheirEdgesFromGraph() {
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        TopicDto graph = topicViewModel.getState().topic();
+        assertEquals(List.of(p, r), graph.nodes());
+        assertEquals(List.of(edge("p", "r")), graph.edges());
+    }
+
+    @Test
+    void successClosesTheWarning() {
+        topicViewModel.setState(topicViewModel.getState().withPendingDelete("c", warningFor(c, d)));
+
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        assertFalse(topicViewModel.getState().hasPendingDelete());
+    }
+
+    @Test
+    void successClearsSelectionIfTheSelectedNodeWasRemoved() {
+        topicViewModel.setState(topicViewModel.getState().withSelection("d"));
+
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        assertNull(topicViewModel.getState().selectedNodeId());
+    }
+
+    @Test
+    void successRemovesDeletedNeighboursFromOpenPanel() {
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        NodeDetailViewState detail = nodeDetailViewModel.getState();
+        assertEquals(r, detail.openedNode());            // the open node stays
+        assertEquals(List.of(), detail.openedChildren());
+        assertEquals(List.of(p), detail.openedPrereqs());
+    }
+
+    @Test
+    void successClearsPanelIfTheOpenNodeWasRemoved() {
+        nodeDetailViewModel.setState(NodeDetailViewState.empty()
+                .withNewOpenedNode(c, List.of(r), List.of(d)));
+
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        assertNull(nodeDetailViewModel.getState().openedNode());
+    }
+
+    @Test
+    void successWithNoTopicOnScreenDoesNotFail() {
+        topicViewModel.setState(TopicViewState.empty().withPendingDelete("c", warningFor(c)));
+
+        assertDoesNotThrow(() -> presenter.prepareSuccessView(removed("c")));
+        assertFalse(topicViewModel.getState().hasPendingDelete());
+    }
+
+
 
 }
