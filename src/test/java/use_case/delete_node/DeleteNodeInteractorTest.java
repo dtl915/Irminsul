@@ -1,0 +1,67 @@
+package use_case.delete_node;
+
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+import data_access.InMemoryConversationRepository;
+import data_access.InMemoryTopicRepository;
+import entity.ConceptNode;
+import entity.Edge;
+import entity.Message;
+import entity.Topic;
+import use_case.exceptions.RepositoryException;
+
+import java.time.Instant;
+import java.util.*;
+;
+
+class DeleteNodeInteractorTest {
+
+    private InMemoryConversationRepository conversations;
+    private InMemoryTopicRepository repository;
+    private FakePresenter presenter;
+    private DeleteNodeInteractor interactor;
+
+    // Sample graph:  P -> R -> C -> D   (P is the root's prerequisite)
+    private Topic topic;
+    private ConceptNode prereq, root, child, grandchild;
+
+    @BeforeEach
+    void setUp() {
+        conversations = new InMemoryConversationRepository();
+        repository = new InMemoryTopicRepository(conversations);
+        presenter = new FakePresenter();
+        interactor = new DeleteNodeInteractor(repository, presenter);
+
+        root = new ConceptNode("Recursion");
+        prereq = new ConceptNode("Functions");
+        child = new ConceptNode("Base case");
+        grandchild = new ConceptNode("Stopping condition");
+        topic = new Topic("Recursion", root);
+        topic.addPrereq(root.getId(), prereq);
+        topic.addChild(root.getId(), child);
+        topic.addChild(child.getId(), grandchild);
+        repository.save(topic);          // also makes it the current topic
+    }
+
+    private static Set<String> nodeIds(Topic t) {
+        Set<String> ids = new HashSet<>();
+        for (ConceptNode n : t.getNodes()) {
+            ids.add(n.getId());
+        }
+        return ids;
+    }
+
+    private Set<String> storedIds() {
+        return nodeIds(repository.loadTopic(topic.getId()));
+    }
+
+    private Set<String> liveIds() {
+        return nodeIds(repository.getCurrentTopic());
+    }
+
+    private Set<String> all() {
+        return Set.of(prereq.getId(), root.getId(), child.getId(), grandchild.getId());
+    }
+
+}
