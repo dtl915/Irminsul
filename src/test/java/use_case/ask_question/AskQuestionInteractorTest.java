@@ -145,6 +145,53 @@ class AskQuestionInteractorTest {
         assertTrue(llm.calls.isEmpty());
     }
 
+    /** If the LLM fails, an error is shown and nothing is added to the conversation (3a). */
+    @Test
+    void recordsNothingWhenServiceFails() {
+        llm.failWithLlmError();
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Couldn't get an answer", presenter.failMessage);
+        assertEquals(0, conversationRepo.appends);
+        assertEquals(2, conversationRepo.stored.get("n").size());
+    }
+
+    /** A blank answer counts as a failed request (3a: empty content). */
+    @Test
+    void recordsNothingWhenAnswerIsBlank() {
+        llm.answer = " ";
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals("Couldn't get an answer", presenter.failMessage);
+        assertEquals(0, conversationRepo.appends);
+        assertNull(presenter.success);
+    }
+
+    /** No answer at all also counts as a failed request. */
+    @Test
+    void recordsNothingWhenAnswerIsNull() {
+        llm.answer = null;
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals("Couldn't get an answer", presenter.failMessage);
+        assertEquals(0, conversationRepo.appends);
+    }
+
+    /** Without an LLM provider the settings screen is requested, and nothing is recorded. */
+    @Test
+    void asksForSettingsWhenNoProviderIsSet() {
+        llm.failWithMissingSettings();
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals(List.of("missingSettings"), presenter.calls);
+        assertEquals(0, conversationRepo.appends);
+    }
+
     /** Clock that starts at a given instant and moves one second forward each time it is read. */
     private static final class TickingClock extends Clock {
         private Instant next;
