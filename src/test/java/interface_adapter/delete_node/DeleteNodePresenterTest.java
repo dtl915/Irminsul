@@ -60,5 +60,25 @@ class DeleteNodePresenterTest {
         return new DeleteNodeOutputData(List.of(ids));
     }
 
+    // ---------- first round: confirmation ----------
+
+    @Test
+    void confirmationOpensTheWarning() {
+        presenter.prepareConfirmationView("c", warningFor(c, d));
+
+        TopicViewState state = topicViewModel.getState();
+        assertTrue(state.hasPendingDelete());
+        assertEquals("c", state.pendingDeleteTargetId());
+        assertEquals(warningFor(c, d), state.pendingDelete());
+    }
+
+    @Test
+    void confirmationRemovesNothing() {
+        presenter.prepareConfirmationView("c", warningFor(c, d));
+
+        assertEquals(List.of(p, r, c, d), topicViewModel.getState().topic().nodes());
+        assertEquals(List.of(c), nodeDetailViewModel.getState().openedChildren());
+    }
+
 
 }
