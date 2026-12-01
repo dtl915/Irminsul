@@ -86,5 +86,68 @@ class DeleteNodeFlowTest {
         return Set.of(prereq.getId(), root.getId(), child.getId(), grandchild.getId());
     }
 
+    @Test
+    void requestShowsWarningAndDeletesNothing() {
+        controller.execute(child.getId(), false);
 
+        TopicViewState state = topicViewModel.getState();
+        assertTrue(state.hasPendingDelete());
+        assertEquals(child.getId(), state.pendingDeleteTargetId());
+        Set<String> listed = new HashSet<>();
+        for (DeleteConfirmationData d : state.pendingDelete()) {
+            listed.add(d.nodeId());                                          
+        }
+        assertEquals(Set.of(child.getId(), grandchild.getId()), listed);
+
+        assertEquals(all(), graphIds());
+        assertEquals(all(), storedIds());
+    }
+
+    @Test
+    void confirmingDeletesFromGraphPanelStorageAndChats() {
+        conversations.appendMessage(child.getId(),
+                new Message(Message.Role.USER, "bye", Instant.ofEpochMilli(1)));
+
+        controller.execute(child.getId(), false);   // warning
+        controller.execute(child.getId(), true);    // confirm
+
+        Set<String> remaining = Set.of(prereq.getId(), root.getId());
+        assertEquals(remaining, graphIds());
+        assertEquals(remaining, storedIds());
+        assertFalse(topicViewModel.getState().hasPendingDelete());
+
+        NodeDetailViewState detail = nodeDetailViewModel.getState();
+        assertEquals(root.getId(), detail.openedNode().nodeId());   // the root stays open
+        assertEquals(List.of(), detail.openedChildren());           // its deleted child is gone
+
+        assertTrue(conversations.loadConversation(child.getId()).isEmpty());
+    }
+
+    @Test
+    void deletingTheOpenNodeClearsThePanel() {
+        nodeDetailViewModel.setState(NodeDetailViewState.empty().withNewOpenedNode(
+                NodeDto.from(child), List.of(NodeDto.from(root)), List.of(NodeDto.from(grandchild))));
+
+        controller.execute(child.getId(), true);
+
+        assertNull(nodeDetailViewModel.getState().openedNode());
+    }
+
+    @Test
+    void rootShowsErrorAndNoWarning() {
+        controller.execute(root.getId(), false);
+
+        assertEquals("The root concept can't be deleted", nodeDetailViewModel.getState().errorMessage());
+        assertFalse(topicViewModel.getState().hasPendingDelete());
+        assertEquals(all(), storedIds());
+    }
+
+    @Test
+    void unknownNodeShowsErrorAndDeletesNothing() {
+        controller.execute("no-such-node", true);
+
+        assertEquals("Concept not found", nodeDetailViewModel.getState().errorMessage());
+        assertEquals(all(), graphIds());
+        assertEquals(all(), storedIds());
+    }
 }
