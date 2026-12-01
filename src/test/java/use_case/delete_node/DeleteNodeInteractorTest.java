@@ -64,4 +64,41 @@ class DeleteNodeInteractorTest {
         return Set.of(prereq.getId(), root.getId(), child.getId(), grandchild.getId());
     }
 
+    
+
+    // ---------- fakes ----------
+
+    private static final class FakePresenter implements DeleteNodeOutputBoundary {
+        String confirmationTargetId;
+        List<DeleteConfirmationData> confirmationData;
+        DeleteNodeOutputData success;
+        String failMessage;
+
+        @Override
+        public void prepareConfirmationView(String targetId, List<DeleteConfirmationData> data) {   // CHECK signature
+            confirmationTargetId = targetId;
+            confirmationData = data;
+        }
+
+        @Override
+        public void prepareSuccessView(DeleteNodeOutputData outputData) {
+            success = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            failMessage = message;
+        }
+    }
+
+    private static final class FailingDeleteRepository extends InMemoryTopicRepository {
+        FailingDeleteRepository() {
+            super(new InMemoryConversationRepository());
+        }
+
+        @Override
+        public void deleteNodes(Set<String> nodeIds) {
+            throw new RepositoryException("disk full", null);
+        }
+    }
 }
