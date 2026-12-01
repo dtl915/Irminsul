@@ -44,14 +44,45 @@ class CreateTopicInteractorTest {
     }
 
     /**
-     * Makes an expansion result.
+     * Queues the LLM's next expansion, with {@link #OVERVIEW} as its overview.
      *
      * @param prereqs  titles of the prerequisites
      * @param children titles of the children
-     * @return the result with {@link #OVERVIEW} as its overview
      */
-    private static ExpansionResult expansion(List<String> prereqs, List<String> children) {
-        return new ExpansionResult(OVERVIEW, prereqs, children);
+    private void answerWith(List<String> prereqs, List<String> children) {
+        answerWith(OVERVIEW, prereqs, children);
+    }
+
+    /**
+     * Queues the LLM's next expansion.
+     *
+     * @param overview the overview
+     * @param prereqs  titles of the prerequisites
+     * @param children titles of the children
+     */
+    private void answerWith(String overview, List<String> prereqs, List<String> children) {
+        ExpansionResult result = new ExpansionResult(overview, prereqs, children);
+        llm.expansions.add(result);
+    }
+
+    /**
+     * Collects the titles of the presented root's children.
+     *
+     * @return the titles, in edge order
+     */
+    private List<String> presentedChildTitles() {
+        TopicDto topic = presenter.success.topic();
+        return neighbourTitles(topic, true);
+    }
+
+    /**
+     * Collects the titles of the presented root's prerequisites.
+     *
+     * @return the titles, in edge order
+     */
+    private List<String> presentedPrereqTitles() {
+        TopicDto topic = presenter.success.topic();
+        return neighbourTitles(topic, false);
     }
 
     /**
@@ -121,12 +152,13 @@ class CreateTopicInteractorTest {
     /** The topic and its root are named after the title, which is the only context sent to the LLM. */
     @Test
     void sendsOnlyTheTitleAsContext() {
-        llm.expansions.add(expansion(List.of(), List.of()));
+        answerWith(List.of(), List.of());
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
         assertEquals(List.of("expand"), llm.calls);
-        assertEquals(new ConceptContext("Groups", "", List.of()), llm.contexts.get(0));
+        ConceptContext expected = new ConceptContext("Groups", "", List.of());
+        assertEquals(List.of(expected), llm.contexts);
         assertEquals("Groups", repo.saved.getName());
         assertEquals("Groups", presentedRoot().title());
     }
@@ -134,7 +166,7 @@ class CreateTopicInteractorTest {
     /** The overview goes on the root; prerequisites become its parents and sub-concepts its children. */
     @Test
     void addsOverviewPrereqsAndChildrenToRoot() {
-        llm.expansions.add(expansion(List.of("Sets", "Functions"), List.of("Subgroups", "Cosets", "Rings")));
+        answerWith(List.of("Sets", "Functions"), List.of("Subgroups", "Cosets", "Rings"));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -149,7 +181,7 @@ class CreateTopicInteractorTest {
     /** The root is visited and expanded; the new neighbours are unvisited, unexpanded and have no overview. */
     @Test
     void marksRootVisitedAndExpandedButNotItsNeighbours() {
-        llm.expansions.add(expansion(List.of("Sets"), List.of("Subgroups")));
+        answerWith(List.of("Sets"), List.of("Subgroups"));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -160,13 +192,14 @@ class CreateTopicInteractorTest {
             assertEquals(expectedState, node.state(), node.title());
             assertEquals(isRoot, node.expanded(), node.title());
         }
-        assertEquals("", findNode(topic, topic.edges().get(0).fromNodeId()).overview());
+        String prereqId = topic.edges().get(0).fromNodeId();
+        assertEquals("", findNode(topic, prereqId).overview());
     }
 
     /** The topic is saved once, and the saved topic is the one presented. */
     @Test
     void savesTheNewTopicOnceAndPresentsIt() {
-        llm.expansions.add(expansion(List.of("Sets"), List.of("Subgroups")));
+        answerWith(List.of("Sets"), List.of("Subgroups"));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -178,7 +211,7 @@ class CreateTopicInteractorTest {
     /** Spaces around the title are removed. */
     @Test
     void stripsTheTitle() {
-        llm.expansions.add(expansion(List.of(), List.of()));
+        answerWith(List.of(), List.of());
 
         interactor.execute(new CreateTopicInputData("  Groups \n"));
 
@@ -209,43 +242,43 @@ class CreateTopicInteractorTest {
     /** More than 5 children makes the interactor ask once more, and the revised result is used (4a). */
     @Test
     void asksOnceMoreWhenTooManyChildren() {
-        llm.expansions.add(expansion(List.of("Sets"), titles("Child", 7)));
-        llm.expansions.add(expansion(List.of("Sets"), titles("Child", 4)));
+        answerWith(List.of("Sets"), titles("Child", 7));
+        answerWith(List.of("Sets"), titles("Child", 4));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
         assertEquals(List.of("expand", "reExpand"), llm.calls);
-        assertEquals(titles("Child", 4), neighbourTitles(presenter.success.topic(), true));
+        assertEquals(titles("Child", 4), presentedChildTitles());
     }
 
     /** More than 5 prerequisites also makes the interactor ask once more (4a). */
     @Test
     void asksOnceMoreWhenTooManyPrereqs() {
-        llm.expansions.add(expansion(titles("Prereq", 6), List.of()));
-        llm.expansions.add(expansion(titles("Prereq", 3), List.of()));
+        answerWith(titles("Prereq", 6), List.of());
+        answerWith(titles("Prereq", 3), List.of());
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
         assertEquals(List.of("expand", "reExpand"), llm.calls);
-        assertEquals(titles("Prereq", 3), neighbourTitles(presenter.success.topic(), false));
+        assertEquals(titles("Prereq", 3), presentedPrereqTitles());
     }
 
     /** If the revised result is still too long, it is accepted as is and the LLM isn't asked a third time (4a). */
     @Test
     void acceptsRevisedResultEvenIfStillTooLong() {
-        llm.expansions.add(expansion(List.of(), titles("Child", 8)));
-        llm.expansions.add(expansion(List.of(), titles("Child", 6)));
+        answerWith(List.of(), titles("Child", 8));
+        answerWith(List.of(), titles("Child", 6));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
         assertEquals(List.of("expand", "reExpand"), llm.calls);
-        assertEquals(titles("Child", 6), neighbourTitles(presenter.success.topic(), true));
+        assertEquals(titles("Child", 6), presentedChildTitles());
     }
 
     /** Exactly 5 of each is within the limit, so the LLM isn't asked again. */
     @Test
     void doesNotAskAgainForExactlyFive() {
-        llm.expansions.add(expansion(titles("Prereq", 5), titles("Child", 5)));
+        answerWith(titles("Prereq", 5), titles("Child", 5));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -256,19 +289,19 @@ class CreateTopicInteractorTest {
     /** If asking again fails, the first result is used rather than creating nothing. */
     @Test
     void usesFirstResultWhenAskingAgainFails() {
-        llm.expansions.add(expansion(List.of(), titles("Child", 6)));
-        llm.expansions.add(new ExpansionResult("  ", List.of(), List.of()));
+        answerWith(List.of(), titles("Child", 6));
+        answerWith("  ", List.of(), List.of());
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
-        assertEquals(titles("Child", 6), neighbourTitles(presenter.success.topic(), true));
+        assertEquals(titles("Child", 6), presentedChildTitles());
         assertEquals(1, repo.saves);
     }
 
     /** With no prerequisites and no children, the root is still expanded and has its overview (4b). */
     @Test
     void zeroNeighboursGivesAnExpandedRootWithOnlyAnOverview() {
-        llm.expansions.add(expansion(List.of(), List.of()));
+        answerWith(List.of(), List.of());
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -283,7 +316,7 @@ class CreateTopicInteractorTest {
     /** Missing prerequisite or child lists are treated as empty. */
     @Test
     void treatsMissingListsAsEmpty() {
-        llm.expansions.add(new ExpansionResult(OVERVIEW, null, null));
+        answerWith(OVERVIEW, null, null);
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -295,11 +328,11 @@ class CreateTopicInteractorTest {
     void skipsBlankTitlesFromTheLlm() {
         List<String> children = new ArrayList<>(List.of(" Subgroups ", "", "  "));
         children.add(null);
-        llm.expansions.add(expansion(List.of(), children));
+        answerWith(List.of(), children);
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
-        assertEquals(List.of("Subgroups"), neighbourTitles(presenter.success.topic(), true));
+        assertEquals(List.of("Subgroups"), presentedChildTitles());
     }
 
     /** If the LLM fails, an error is shown and nothing is created or saved (4c). */
@@ -318,7 +351,7 @@ class CreateTopicInteractorTest {
     /** An expansion without an overview counts as a failed request (4c: empty content). */
     @Test
     void createsNothingWhenOverviewIsBlank() {
-        llm.expansions.add(new ExpansionResult("", List.of("Sets"), List.of("Subgroups")));
+        answerWith("", List.of("Sets"), List.of("Subgroups"));
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -330,7 +363,7 @@ class CreateTopicInteractorTest {
     /** No result at all also counts as a failed request. */
     @Test
     void createsNothingWhenResultIsNull() {
-        llm.expansions.add(new ExpansionResult(null, null, null));
+        answerWith(null, null, null);
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
@@ -352,7 +385,7 @@ class CreateTopicInteractorTest {
     /** If the save fails, the topic is still shown, then the save error (UC-12 3a). */
     @Test
     void showsTopicThenSaveErrorWhenSaveFails() {
-        llm.expansions.add(expansion(List.of("Sets"), List.of("Subgroups")));
+        answerWith(List.of("Sets"), List.of("Subgroups"));
         repo.saveFailure = new RepositoryException("disk full");
 
         interactor.execute(new CreateTopicInputData("Groups"));

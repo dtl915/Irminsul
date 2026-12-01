@@ -20,6 +20,7 @@ class CreateTopicControllerTest {
 
         controller.execute(" Groups ");
 
-        assertEquals(List.of(new CreateTopicInputData(" Groups ")), received);
+        CreateTopicInputData expected = new CreateTopicInputData(" Groups ");
+        assertEquals(List.of(expected), received);
     }
 }
