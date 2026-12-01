@@ -156,6 +156,54 @@ class DeleteNodeInteractorTest {
     }
 
 
+    // ---------- rejected in both rounds ----------
+
+    @Test
+    void rootCannotBeDeletedInEitherRound() {
+        interactor.execute(new DeleteNodeInputData(root.getId(), false));
+        assertEquals("The root concept can't be deleted", presenter.failMessage);
+        assertNull(presenter.confirmationData);
+
+        presenter.failMessage = null;
+        interactor.execute(new DeleteNodeInputData(root.getId(), true));
+        assertEquals("The root concept can't be deleted", presenter.failMessage);
+        assertEquals(all(), storedIds());
+    }
+
+    @Test
+    void unknownNodeFailsInEitherRound() {
+        interactor.execute(new DeleteNodeInputData("no-such-node", false));
+        assertEquals("Concept not found", presenter.failMessage);
+
+        presenter.failMessage = null;
+        interactor.execute(new DeleteNodeInputData("no-such-node", true));
+        assertEquals("Concept not found", presenter.failMessage);
+        assertEquals(all(), storedIds());
+    }
+
+    @Test
+    void noOpenTopicShowsError() {
+        InMemoryTopicRepository empty = new InMemoryTopicRepository(new InMemoryConversationRepository());
+
+        new DeleteNodeInteractor(empty, presenter).execute(new DeleteNodeInputData(child.getId(), true));
+
+        assertEquals("No topic is open", presenter.failMessage);
+        assertNull(presenter.success);
+    }
+
+    @Test
+    void deleteFailureShowsErrorAndChangesNothing() {
+        FailingDeleteRepository failing = new FailingDeleteRepository();
+        failing.save(topic);
+
+        new DeleteNodeInteractor(failing, presenter).execute(new DeleteNodeInputData(child.getId(), true));
+
+        assertEquals("Couldn't delete the concept", presenter.failMessage);
+        assertNull(presenter.success);
+        assertEquals(all(), nodeIds(failing.loadTopic(topic.getId())));   // storage unchanged
+        assertEquals(all(), nodeIds(failing.getCurrentTopic()));          // live topic unchanged
+    }
+
 
     // ---------- fakes ----------
 
