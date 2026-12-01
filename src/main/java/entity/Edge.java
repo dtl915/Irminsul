@@ -1,5 +1,12 @@
 package entity;
 
+/**
+ * A directed link between two concepts: the first is a prerequisite of the second.
+ *
+ * @param fromNodeId the id of the prerequisite (parent) node
+ * @param toNodeId   the id of the dependent (child) node
+ * @throws IllegalArgumentException if an id is null or blank, or both ids are equal
+ */
 public record Edge(String fromNodeId, String toNodeId) {
     public Edge {
         if (fromNodeId == null || fromNodeId.isBlank()
