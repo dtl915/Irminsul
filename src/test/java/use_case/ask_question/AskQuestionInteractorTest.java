@@ -1,0 +1,255 @@
+package use_case.ask_question;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import entity.ConceptNode;
+import entity.Conversation;
+import entity.Edge;
+import entity.Message;
+import entity.Topic;
+import use_case.exceptions.RepositoryException;
+import use_case.gateway.ConceptContext;
+import use_case.gateway.ConversationRepository;
+import use_case.gateway.FakeLLMGateway;
+import use_case.gateway.TopicRepository;
+import use_case.gateway.TopicSummary;
+import use_case.share.MessageDto;
+import use_case.share.TitleOverviewContextBuilder;
+
+/** Tests for {@link AskQuestionInteractor}, use case UC-10. */
+class AskQuestionInteractorTest {
+
+    private static final String OVERVIEW = "A group is a set with an associative operation.";
+    private static final Instant T0 = Instant.parse("2026-11-29T10:00:00Z");
+    private static final Instant T1 = Instant.parse("2026-11-29T10:00:01Z");
+    private static final Instant T2 = Instant.parse("2026-11-29T10:00:02Z");
+
+    private FakeTopicRepo topicRepo;
+    private FakeConversationRepo conversationRepo;
+    private RecordingLlm llm;
+    private FakePresenter presenter;
+    private AskQuestionInteractor interactor;
+
+    /** Builds a topic where n (Groups) has a prerequisite and a child; n already has one earlier exchange. */
+    @BeforeEach
+    void setUp() {
+        ConceptNode pre = new ConceptNode("pre", "Sets", "", ConceptNode.States.UNVISITED, false);
+        ConceptNode n = new ConceptNode("n", "Groups", OVERVIEW, ConceptNode.States.VISITED, true);
+        ConceptNode c = new ConceptNode("c", "Subgroups", "", ConceptNode.States.UNVISITED, false);
+        Topic topic = new Topic("t1", "Groups", "n", List.of(pre, n, c),
+                List.of(new Edge("pre", "n"), new Edge("n", "c")));
+
+        Conversation earlier = new Conversation("n");
+        earlier.addMessage(Message.Role.USER, "Is Z a group?", T0);
+        earlier.addMessage(Message.Role.ASSISTANT, "Yes, under addition.", T0);
+
+        topicRepo = new FakeTopicRepo(topic);
+        conversationRepo = new FakeConversationRepo();
+        conversationRepo.stored.put("n", earlier.getMessages());
+        llm = new RecordingLlm();
+        presenter = new FakePresenter();
+        interactor = new AskQuestionInteractor(topicRepo, conversationRepo, llm,
+                new TitleOverviewContextBuilder(), presenter, new TickingClock(T1));
+    }
+
+    /** The question and the answer are presented, with the node id and their timestamps. */
+    @Test
+    void presentsQuestionAndAnswer() {
+        llm.answer = "The identity is unique.";
+
+        interactor.execute(new AskQuestionInputData("n", "Why is the identity unique?"));
+
+        MessageDto question = new MessageDto("USER", "Why is the identity unique?", T1);
+        MessageDto answer = new MessageDto("ASSISTANT", "The identity is unique.", T2);
+        assertEquals(new AskQuestionOutputData("n", question, answer), presenter.success);
+        assertEquals(List.of("success"), presenter.calls);
+    }
+
+    /** The question and then the answer are appended after the earlier messages. */
+    @Test
+    void appendsQuestionThenAnswer() {
+        llm.answer = "The identity is unique.";
+
+        interactor.execute(new AskQuestionInputData("n", "Why is the identity unique?"));
+
+        assertEquals(2, conversationRepo.appends);
+        List<Message> messages = conversationRepo.stored.get("n");
+        assertEquals(4, messages.size());
+        assertEquals(new Message(Message.Role.USER, "Why is the identity unique?", T1), messages.get(2));
+        assertEquals(new Message(Message.Role.ASSISTANT, "The identity is unique.", T2), messages.get(3));
+    }
+
+    /** The LLM gets the node's title and overview, the earlier messages only, and the question. */
+    @Test
+    void sendsTitleOverviewHistoryAndQuestionToLlm() {
+        interactor.execute(new AskQuestionInputData("n", "Why is the identity unique?"));
+
+        assertEquals(List.of("askQuestion"), llm.calls);
+        ConceptContext expected = new ConceptContext("Groups", OVERVIEW, List.of());
+        assertEquals(List.of(expected), llm.contexts);
+        assertEquals(List.of("Why is the identity unique?"), llm.questions);
+        assertEquals(List.of(2), llm.historySizes);
+    }
+
+    /** The first question about a node starts its conversation. */
+    @Test
+    void firstQuestionStartsTheConversation() {
+        interactor.execute(new AskQuestionInputData("c", "What is a subgroup?"));
+
+        assertEquals(List.of(0), llm.historySizes);
+        assertEquals(2, conversationRepo.stored.get("c").size());
+        assertEquals("c", presenter.success.nodeId());
+    }
+
+    /** Spaces around the question are removed. */
+    @Test
+    void stripsTheQuestion() {
+        interactor.execute(new AskQuestionInputData("n", "  Why?\n"));
+
+        assertEquals(List.of("Why?"), llm.questions);
+        assertEquals("Why?", presenter.success.question().content());
+    }
+
+    /** Clock that starts at a given instant and moves one second forward each time it is read. */
+    private static final class TickingClock extends Clock {
+        private Instant next;
+
+        TickingClock(Instant start) {
+            this.next = start;
+        }
+
+        @Override
+        public Instant instant() {
+            Instant now = next;
+            next = next.plusSeconds(1);
+            return now;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+    }
+
+    /** {@link FakeLLMGateway} that also records how many earlier messages each question came with. */
+    private static final class RecordingLlm extends FakeLLMGateway {
+        private final List<Integer> historySizes = new ArrayList<>();
+
+        @Override
+        public String askQuestion(ConceptContext context, Conversation conversation, String question) {
+            historySizes.add(conversation.getMessages().size());
+            return super.askQuestion(context, conversation, question);
+        }
+    }
+
+    /** Topic repository holding one current topic, or none. */
+    private static final class FakeTopicRepo implements TopicRepository {
+        private Topic topic;
+
+        FakeTopicRepo(Topic topic) {
+            this.topic = topic;
+        }
+
+        @Override
+        public Topic getCurrentTopic() {
+            if (topic == null) {
+                throw new IllegalStateException("no topic is open");
+            }
+            return topic;
+        }
+
+        @Override
+        public void save(Topic t) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<TopicSummary> listTopics() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Topic loadTopic(String topicId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void deleteNodes(Set<String> nodeIds) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    /** Conversation repository that stores the messages and can be made to fail. */
+    private static final class FakeConversationRepo implements ConversationRepository {
+        private final Map<String, List<Message>> stored = new HashMap<>();
+        private int appends;
+        private RepositoryException loadFailure;
+        /** Which append (1 for the first) throws; 0 means none does. */
+        private int failAtAppend;
+
+        @Override
+        public Conversation loadConversation(String nodeId) {
+            if (loadFailure != null) {
+                throw loadFailure;
+            }
+            List<Message> messages = stored.getOrDefault(nodeId, List.of());
+            return new Conversation(nodeId, messages);
+        }
+
+        @Override
+        public void appendMessage(String nodeId, Message message) {
+            if (appends + 1 == failAtAppend) {
+                throw new RepositoryException("disk full");
+            }
+            appends++;
+            List<Message> saved = stored.getOrDefault(nodeId, List.of());
+            List<Message> messages = new ArrayList<>(saved);
+            messages.add(message);
+            stored.put(nodeId, messages);
+        }
+    }
+
+    /** Presenter that records which views were prepared and with what. */
+    private static final class FakePresenter implements AskQuestionOutputBoundary {
+        private final List<String> calls = new ArrayList<>();
+        private AskQuestionOutputData success;
+        private String failMessage;
+
+        @Override
+        public void prepareSuccessView(AskQuestionOutputData outputData) {
+            calls.add("success");
+            success = outputData;
+        }
+
+        @Override
+        public void prepareFailView(String message) {
+            calls.add("fail");
+            failMessage = message;
+        }
+
+        @Override
+        public void prepareMissingSettingsView() {
+            calls.add("missingSettings");
+        }
+    }
+}
