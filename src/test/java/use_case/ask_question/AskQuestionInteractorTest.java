@@ -192,6 +192,43 @@ class AskQuestionInteractorTest {
         assertEquals(0, conversationRepo.appends);
     }
 
+    /** If the question can't be saved, an error is shown, the turn is not presented and nothing is added. */
+    @Test
+    void showsErrorWhenSaveFails() {
+        conversationRepo.failAtAppend = 1;
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Couldn't save the conversation", presenter.failMessage);
+        assertEquals(2, conversationRepo.stored.get("n").size());
+    }
+
+    /** If only the answer can't be saved, an error is shown; the question stays saved on its own. */
+    @Test
+    void showsErrorWhenAnswerCannotBeSaved() {
+        conversationRepo.failAtAppend = 2;
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals(List.of("fail"), presenter.calls);
+        assertEquals("Couldn't save the conversation", presenter.failMessage);
+        List<Message> messages = conversationRepo.stored.get("n");
+        assertEquals(3, messages.size());
+        assertEquals(Message.Role.USER, messages.get(2).role());
+    }
+
+    /** If the conversation can't be read, an error is shown before the LLM is called. */
+    @Test
+    void showsErrorWhenConversationCannotBeLoaded() {
+        conversationRepo.loadFailure = new RepositoryException("locked");
+
+        interactor.execute(new AskQuestionInputData("n", "Why?"));
+
+        assertEquals("Couldn't load the conversation", presenter.failMessage);
+        assertTrue(llm.calls.isEmpty());
+    }
+
     /** Clock that starts at a given instant and moves one second forward each time it is read. */
     private static final class TickingClock extends Clock {
         private Instant next;
