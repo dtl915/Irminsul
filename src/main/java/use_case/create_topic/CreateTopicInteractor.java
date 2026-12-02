@@ -1,7 +1,5 @@
 package use_case.create_topic;
 
-import java.util.List;
-
 import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.LLMException;
@@ -12,6 +10,7 @@ import use_case.gateway.ExpansionResult;
 import use_case.gateway.LLMGateway;
 import use_case.gateway.TopicRepository;
 import use_case.share.ContextBuilder;
+import use_case.share.ExpansionHelper;
 import use_case.share.TopicDto;
 
 /**
@@ -29,8 +28,6 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
     static final String SERVICE_FAILED = "Couldn't reach the AI service";
     /** Shown when the topic can't be saved (UC-12 sequence diagram). */
     static final String SAVE_FAILED = "Couldn't save your changes";
-    /** The most prerequisites or children the LLM should return (C10). */
-    static final int MAX_NEIGHBOURS = 5;
 
     private final TopicRepository topicRepo;
     private final LLMGateway llm;
@@ -82,7 +79,7 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
             return;
         }
 
-        addExpansion(topic, root, expansion);
+        ExpansionHelper.addExpansion(topic, root, expansion);
         root.markVisited();
         root.markExpanded();
         boolean saved = save(topic);
@@ -96,8 +93,8 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
 
     /**
      * Asks the LLM to expand the root. If the result has more than
-     * {@value #MAX_NEIGHBOURS} prerequisites or children, asks once more for
-     * a shorter one (UC-1 4a). On failure the matching view is presented
+     * {@value ExpansionHelper#MAX_NEIGHBOURS} prerequisites or children, asks
+     * once more for a shorter one (UC-1 4a). On failure the matching view is presented
      * here: the settings screen if no provider is set, or an error if the
      * service fails or returns no overview.
      *
@@ -118,109 +115,14 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
             return null;
         }
 
-        if (!hasOverview(expansion)) {
+        if (!ExpansionHelper.hasOverview(expansion)) {
             presenter.prepareFailView(SERVICE_FAILED);
             return null;
         }
-        if (isTooLong(expansion)) {
-            return requestShorterExpansion(context, expansion);
+        if (ExpansionHelper.isTooLong(expansion)) {
+            return ExpansionHelper.requestShorter(llm, context, expansion);
         }
         return expansion;
-    }
-
-    /**
-     * Asks the LLM once for an expansion with at most {@value #MAX_NEIGHBOURS}
-     * prerequisites and children (UC-1 4a). The revised result is accepted
-     * as is, even if it is still too long. If the second request fails or
-     * returns no overview, the first expansion is used instead.
-     *
-     * @param context   what the LLM was told about the root
-     * @param tooLong   the first expansion, which had too many nodes
-     * @return the expansion to use
-     */
-    private ExpansionResult requestShorterExpansion(ConceptContext context, ExpansionResult tooLong) {
-        ExpansionResult revised;
-        try {
-            revised = llm.reExpand(context, tooLong);
-        } catch (LLMException | MissingSettingsException e) {
-            return tooLong;
-        }
-
-        if (!hasOverview(revised)) {
-            return tooLong;
-        }
-        return revised;
-    }
-
-    /**
-     * Tells whether the LLM returned an expansion with an overview.
-     *
-     * @param expansion the LLM's result, possibly null
-     * @return true if it has a non-blank overview
-     */
-    private static boolean hasOverview(ExpansionResult expansion) {
-        if (expansion == null) {
-            return false;
-        }
-        String overview = expansion.overview();
-        return overview != null && !overview.isBlank();
-    }
-
-    /**
-     * Tells whether an expansion has more prerequisites or children than
-     * allowed (C10).
-     *
-     * @param expansion the LLM's result
-     * @return true if either list is longer than {@value #MAX_NEIGHBOURS}
-     */
-    private static boolean isTooLong(ExpansionResult expansion) {
-        int prereqCount = titlesOf(expansion.prereqs()).size();
-        int childCount = titlesOf(expansion.children()).size();
-        return prereqCount > MAX_NEIGHBOURS || childCount > MAX_NEIGHBOURS;
-    }
-
-    /**
-     * Stores the overview on the root and adds one new unvisited node per
-     * prerequisite title (as a parent of the root) and per child title (as a
-     * child of the root). Blank titles are skipped. With no prerequisites and
-     * no children, only the overview is stored (UC-1 4b).
-     *
-     * @param topic     the new topic
-     * @param root      its root node
-     * @param expansion the LLM's result
-     */
-    private static void addExpansion(Topic topic, ConceptNode root, ExpansionResult expansion) {
-        root.setOverview(expansion.overview());
-        String rootId = root.getId();
-
-        List<String> prereqTitles = titlesOf(expansion.prereqs());
-        List<String> childTitles = titlesOf(expansion.children());
-
-        for (String prereqTitle : prereqTitles) {
-            ConceptNode prereq = new ConceptNode(prereqTitle);
-            topic.addPrereq(rootId, prereq);
-        }
-        for (String childTitle : childTitles) {
-            ConceptNode child = new ConceptNode(childTitle);
-            topic.addChild(rootId, child);
-        }
-    }
-
-    /**
-     * Cleans up a list of titles from the LLM: drops null and blank titles
-     * and strips the rest.
-     *
-     * @param titles the titles, possibly null
-     * @return the usable titles, in the same order
-     */
-    private static List<String> titlesOf(List<String> titles) {
-        if (titles == null) {
-            return List.of();
-        }
-        return titles.stream()
-                .filter(title -> title != null && !title.isBlank())
-                .map(String::strip)
-                .toList();
     }
 
     /**
