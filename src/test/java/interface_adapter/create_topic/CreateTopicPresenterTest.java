@@ -13,6 +13,7 @@ import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
 import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.create_topic.CreateTopicOutputData;
 import use_case.share.ConversationDto;
@@ -59,26 +60,15 @@ class CreateTopicPresenterTest {
         assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
     }
 
-    /** On success the root opens in the node panel with its prerequisites and children. */
+    /** On success a node left open from an earlier topic is closed; the root is not opened. */
     @Test
-    void successOpensRootWithItsNeighbours() {
+    void successClosesNodeOfEarlierTopic() {
+        NodeDto oldNode = new NodeDto("old", "Old", "", "VISITED", true);
+        detailVm.setState(new NodeDetailViewState(oldNode, List.of(), List.of(), null));
+
         presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
 
-        assertEquals(ROOT, detailVm.getState().openedNode());
-        assertEquals(List.of(PREREQ), detailVm.getState().openedPrereqs());
-        assertEquals(List.of(CHILD1, CHILD2), detailVm.getState().openedChildren());
-    }
-
-    /** A root with no neighbours (4b) opens with empty lists. */
-    @Test
-    void successWithOnlyARootOpensItAlone() {
-        TopicDto onlyRoot = new TopicDto("r", List.of(ROOT), List.of());
-
-        presenter.prepareSuccessView(new CreateTopicOutputData(onlyRoot));
-
-        assertEquals(ROOT, detailVm.getState().openedNode());
-        assertEquals(List.of(), detailVm.getState().openedPrereqs());
-        assertEquals(List.of(), detailVm.getState().openedChildren());
+        assertEquals(NodeDetailViewState.empty(), detailVm.getState());
     }
 
     /** On success a conversation left from an earlier topic is cleared. */
