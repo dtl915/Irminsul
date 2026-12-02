@@ -1,6 +1,7 @@
 package use_case.gateway;
 
 import entity.Conversation;
+import entity.Topic;
 import use_case.exceptions.LLMException;
 import use_case.exceptions.MissingSettingsException;
 
@@ -12,29 +13,24 @@ import use_case.exceptions.MissingSettingsException;
 public interface LLMGateway {
 
     /**
-     * Expands a concept: generating an overview, up to 5 prerequisite nodes and up
-     * to 5 child nodes.
+     * Expands a node: an overview, up to 5 prerequisite titles and up to 5
+     * child titles. The gateway builds what the model is told about the node,
+     * and if the model returns more than 5 prerequisites or children it asks
+     * once more for a shorter expansion (UC-1 4a); the second answer is used
+     * as is, even if it is still too long.
      *
-     * @param context what the model needs to know about the concept
-     * @return the overview, the titles of the prerequisite nodes and the titles of
-     *         the child nodes
+     * <p>The returned titles are cleaned up: no null or blank titles, and no
+     * spaces around them. The lists may be empty but are never null.
+     *
+     * @param topic  the topic containing the node
+     * @param nodeId the id of the node to expand
+     * @return the overview, which is never blank, and the titles of the
+     *         prerequisite and child nodes
      * @throws LLMException             if the service still fails after retries
+     *                                  or returns no overview
      * @throws MissingSettingsException if no provider is configured
      */
-    ExpansionResult expand(ConceptContext context);
-
-    /**
-     * Asks again after an expansion returned more than 5 prerequisite nodes or
-     * more than 5 child nodes, requesting at most 5 of each. The caller accepts
-     * the returned result as is, even if it still exceeds the limit.
-     *
-     * @param context        what the model needs to know about the concept
-     * @param previousResult the expansion that exceeded the limit
-     * @return the revised expansion result
-     * @throws LLMException             if the service still fails after retries
-     * @throws MissingSettingsException if no provider is configured
-     */
-    ExpansionResult reExpand(ConceptContext context, ExpansionResult previousResult);
+    ExpansionResult expand(Topic topic, String nodeId);
 
     /**
      * A new overview for the concept, consistent with its current child nodes.
