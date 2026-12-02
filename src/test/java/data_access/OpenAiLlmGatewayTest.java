@@ -1,0 +1,240 @@
+package data_access;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import entity.ConceptNode;
+import entity.Topic;
+import use_case.exceptions.LLMException;
+import use_case.exceptions.MissingSettingsException;
+import use_case.gateway.ConceptContext;
+import use_case.gateway.ExpansionResult;
+
+/**
+ * Tests for the expansion steps of {@link OpenAiLlmGateway}: the context it
+ * builds, asking again when an expansion is too long (UC-1 4a), and cleaning
+ * up titles. The requests to the model are replaced by canned answers.
+ */
+class OpenAiLlmGatewayTest {
+
+    private static final String OVERVIEW = "A group is a set with an associative operation.";
+
+    private CannedGateway gateway;
+    private Topic topic;
+    private String rootId;
+
+    /** Creates a topic with a single root, "Groups", and a gateway with no canned answers yet. */
+    @BeforeEach
+    void setUp() {
+        gateway = new CannedGateway();
+        ConceptNode root = new ConceptNode("Groups");
+        topic = new Topic("Groups", root);
+        rootId = root.getId();
+    }
+
+    /**
+     * Queues the model's next answer, with {@link #OVERVIEW} as its overview.
+     *
+     * @param prereqs  titles of the prerequisites
+     * @param children titles of the children
+     */
+    private void answerWith(List<String> prereqs, List<String> children) {
+        ExpansionResult result = new ExpansionResult(OVERVIEW, prereqs, children);
+        gateway.answers.add(result);
+    }
+
+    /**
+     * Makes a list of numbered titles.
+     *
+     * @param prefix the start of each title
+     * @param count  how many titles
+     * @return the titles prefix 1, prefix 2, ...
+     */
+    private static List<String> titles(String prefix, int count) {
+        List<String> result = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            result.add(prefix + " " + i);
+        }
+        return result;
+    }
+
+    /** The model is told the node's title, overview and child titles. */
+    @Test
+    void buildsTheContextFromTheNode() {
+        answerWith(List.of(), List.of());
+
+        gateway.expand(topic, rootId);
+
+        ConceptContext expected = new ConceptContext("Groups", "", List.of());
+        assertEquals(List.of(expected), gateway.contexts);
+    }
+
+    /** Exactly 5 of each is within the limit, so the model isn't asked again. */
+    @Test
+    void doesNotAskAgainForExactlyFive() {
+        answerWith(titles("Prereq", 5), titles("Child", 5));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand"), gateway.calls);
+        assertEquals(titles("Child", 5), result.children());
+    }
+
+    /** More than 5 children makes the gateway ask once more, and the revised result is used (4a). */
+    @Test
+    void asksOnceMoreWhenTooManyChildren() {
+        answerWith(List.of("Sets"), titles("Child", 7));
+        answerWith(List.of("Sets"), titles("Child", 4));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand", "reExpand"), gateway.calls);
+        assertEquals(titles("Child", 4), result.children());
+    }
+
+    /** More than 5 prerequisites also makes the gateway ask once more (4a). */
+    @Test
+    void asksOnceMoreWhenTooManyPrereqs() {
+        answerWith(titles("Prereq", 6), List.of());
+        answerWith(titles("Prereq", 3), List.of());
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand", "reExpand"), gateway.calls);
+        assertEquals(titles("Prereq", 3), result.prereqs());
+    }
+
+    /** If the revised result is still too long, it is accepted as is and the model isn't asked a third time (4a). */
+    @Test
+    void acceptsRevisedResultEvenIfStillTooLong() {
+        answerWith(List.of(), titles("Child", 8));
+        answerWith(List.of(), titles("Child", 6));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand", "reExpand"), gateway.calls);
+        assertEquals(titles("Child", 6), result.children());
+    }
+
+    /** If the revised result has no overview, the first result is used. */
+    @Test
+    void usesFirstResultWhenRevisedHasNoOverview() {
+        answerWith(List.of(), titles("Child", 6));
+        gateway.answers.add(new ExpansionResult("  ", List.of(), List.of()));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(titles("Child", 6), result.children());
+    }
+
+    /** If asking again fails, the first result is used. */
+    @Test
+    void usesFirstResultWhenAskingAgainFails() {
+        answerWith(List.of(), titles("Child", 6));
+        gateway.reExpandFailure = new LLMException("timeout", null);
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand", "reExpand"), gateway.calls);
+        assertEquals(titles("Child", 6), result.children());
+    }
+
+    /** Missing prerequisite or child lists become empty lists. */
+    @Test
+    void treatsMissingListsAsEmpty() {
+        answerWith(null, null);
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of(), result.prereqs());
+        assertEquals(List.of(), result.children());
+    }
+
+    /** Blank titles from the model are dropped, and the others are stripped. */
+    @Test
+    void dropsBlankTitlesAndStripsTheRest() {
+        List<String> children = new ArrayList<>(List.of(" Subgroups ", "", "  "));
+        children.add(null);
+        answerWith(List.of(), children);
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("Subgroups"), result.children());
+    }
+
+    /** Blank titles don't count toward the limit, so the model isn't asked again for them. */
+    @Test
+    void blankTitlesDoNotCountTowardTheLimit() {
+        List<String> children = new ArrayList<>(titles("Child", 5));
+        children.add("  ");
+        answerWith(List.of(), children);
+
+        gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand"), gateway.calls);
+    }
+
+    /** An expansion without an overview counts as a failed request (UC-1 4c: empty content). */
+    @Test
+    void failsWhenOverviewIsBlank() {
+        gateway.answers.add(new ExpansionResult("", List.of("Sets"), List.of()));
+
+        assertThrows(LLMException.class, () -> gateway.expand(topic, rootId));
+    }
+
+    /** No answer at all also counts as a failed request. */
+    @Test
+    void failsWhenResultIsNull() {
+        gateway.answerNull = true;
+
+        assertThrows(LLMException.class, () -> gateway.expand(topic, rootId));
+    }
+
+    /** A missing provider is reported to the caller. */
+    @Test
+    void passesOnMissingSettings() {
+        gateway.expandFailure = new MissingSettingsException("no provider configured");
+
+        assertThrows(MissingSettingsException.class, () -> gateway.expand(topic, rootId));
+    }
+
+    /** Gateway whose requests to the model return canned answers instead of calling the service. */
+    private static final class CannedGateway extends OpenAiLlmGateway {
+        private final Deque<ExpansionResult> answers = new ArrayDeque<>();
+        private final List<String> calls = new ArrayList<>();
+        private final List<ConceptContext> contexts = new ArrayList<>();
+        private RuntimeException expandFailure;
+        private RuntimeException reExpandFailure;
+        private boolean answerNull;
+
+        @Override
+        protected ExpansionResult requestExpansion(ConceptContext context) {
+            calls.add("expand");
+            contexts.add(context);
+            if (expandFailure != null) {
+                throw expandFailure;
+            }
+            if (answerNull) {
+                return null;
+            }
+            return answers.poll();
+        }
+
+        @Override
+        protected ExpansionResult requestReExpansion(ConceptContext context, ExpansionResult previousResult) {
+            calls.add("reExpand");
+            if (reExpandFailure != null) {
+                throw reExpandFailure;
+            }
+            return answers.poll();
+        }
+    }
+}

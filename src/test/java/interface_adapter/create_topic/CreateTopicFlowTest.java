@@ -19,7 +19,6 @@ import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.create_topic.CreateTopicInteractor;
 import use_case.gateway.ExpansionResult;
 import use_case.gateway.FakeLLMGateway;
-import use_case.share.ChildTitlesContextBuilder;
 import use_case.share.NodeDto;
 
 /** Controller -> interactor -> presenter -> view models for UC-1, with an in-memory repository. */
@@ -45,8 +44,7 @@ class CreateTopicFlowTest {
 
         CreateTopicPresenter presenter = new CreateTopicPresenter(topicVm, detailVm,
                 new ConversationViewModel(), startupVm, viewManager);
-        CreateTopicInteractor interactor = new CreateTopicInteractor(topics, llm,
-                new ChildTitlesContextBuilder(), presenter);
+        CreateTopicInteractor interactor = new CreateTopicInteractor(topics, llm, presenter);
         controller = new CreateTopicController(interactor);
     }
 

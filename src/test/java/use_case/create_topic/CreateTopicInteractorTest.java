@@ -14,12 +14,10 @@ import org.junit.jupiter.api.Test;
 import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.RepositoryException;
-import use_case.gateway.ConceptContext;
 import use_case.gateway.ExpansionResult;
 import use_case.gateway.FakeLLMGateway;
 import use_case.gateway.TopicRepository;
 import use_case.gateway.TopicSummary;
-import use_case.share.ChildTitlesContextBuilder;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
 import use_case.share.TopicDto;
@@ -40,7 +38,7 @@ class CreateTopicInteractorTest {
         repo = new FakeRepo();
         llm = new FakeLLMGateway();
         presenter = new FakePresenter();
-        interactor = new CreateTopicInteractor(repo, llm, new ChildTitlesContextBuilder(), presenter);
+        interactor = new CreateTopicInteractor(repo, llm, presenter);
     }
 
     /**
@@ -63,41 +61,6 @@ class CreateTopicInteractorTest {
     private void answerWith(String overview, List<String> prereqs, List<String> children) {
         ExpansionResult result = new ExpansionResult(overview, prereqs, children);
         llm.expansions.add(result);
-    }
-
-    /**
-     * Collects the titles of the presented root's children.
-     *
-     * @return the titles, in edge order
-     */
-    private List<String> presentedChildTitles() {
-        TopicDto topic = presenter.success.topic();
-        return neighbourTitles(topic, true);
-    }
-
-    /**
-     * Collects the titles of the presented root's prerequisites.
-     *
-     * @return the titles, in edge order
-     */
-    private List<String> presentedPrereqTitles() {
-        TopicDto topic = presenter.success.topic();
-        return neighbourTitles(topic, false);
-    }
-
-    /**
-     * Makes a list of numbered titles.
-     *
-     * @param prefix the start of each title
-     * @param count  how many titles
-     * @return the titles prefix 1, prefix 2, ...
-     */
-    private static List<String> titles(String prefix, int count) {
-        List<String> result = new ArrayList<>();
-        for (int i = 1; i <= count; i++) {
-            result.add(prefix + " " + i);
-        }
-        return result;
     }
 
     /**
@@ -149,16 +112,16 @@ class CreateTopicInteractorTest {
         return result;
     }
 
-    /** The topic and its root are named after the title, which is the only context sent to the LLM. */
+    /** The topic and its root are named after the title, and the LLM is asked once to expand the root. */
     @Test
-    void sendsOnlyTheTitleAsContext() {
+    void asksTheLlmOnceToExpandTheRoot() {
         answerWith(List.of(), List.of());
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
         assertEquals(List.of("expand"), llm.calls);
-        ConceptContext expected = new ConceptContext("Groups", "", List.of());
-        assertEquals(List.of(expected), llm.contexts);
+        String rootId = repo.saved.getRootNodeId();
+        assertEquals(List.of(rootId), llm.expandedNodeIds);
         assertEquals("Groups", repo.saved.getName());
         assertEquals("Groups", presentedRoot().title());
     }
@@ -239,65 +202,6 @@ class CreateTopicInteractorTest {
         assertTrue(llm.calls.isEmpty());
     }
 
-    /** More than 5 children makes the interactor ask once more, and the revised result is used (4a). */
-    @Test
-    void asksOnceMoreWhenTooManyChildren() {
-        answerWith(List.of("Sets"), titles("Child", 7));
-        answerWith(List.of("Sets"), titles("Child", 4));
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(List.of("expand", "reExpand"), llm.calls);
-        assertEquals(titles("Child", 4), presentedChildTitles());
-    }
-
-    /** More than 5 prerequisites also makes the interactor ask once more (4a). */
-    @Test
-    void asksOnceMoreWhenTooManyPrereqs() {
-        answerWith(titles("Prereq", 6), List.of());
-        answerWith(titles("Prereq", 3), List.of());
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(List.of("expand", "reExpand"), llm.calls);
-        assertEquals(titles("Prereq", 3), presentedPrereqTitles());
-    }
-
-    /** If the revised result is still too long, it is accepted as is and the LLM isn't asked a third time (4a). */
-    @Test
-    void acceptsRevisedResultEvenIfStillTooLong() {
-        answerWith(List.of(), titles("Child", 8));
-        answerWith(List.of(), titles("Child", 6));
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(List.of("expand", "reExpand"), llm.calls);
-        assertEquals(titles("Child", 6), presentedChildTitles());
-    }
-
-    /** Exactly 5 of each is within the limit, so the LLM isn't asked again. */
-    @Test
-    void doesNotAskAgainForExactlyFive() {
-        answerWith(titles("Prereq", 5), titles("Child", 5));
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(List.of("expand"), llm.calls);
-        assertEquals(11, presenter.success.topic().nodes().size());
-    }
-
-    /** If asking again fails, the first result is used rather than creating nothing. */
-    @Test
-    void usesFirstResultWhenAskingAgainFails() {
-        answerWith(List.of(), titles("Child", 6));
-        answerWith("  ", List.of(), List.of());
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(titles("Child", 6), presentedChildTitles());
-        assertEquals(1, repo.saves);
-    }
-
     /** With no prerequisites and no children, the root is still expanded and has its overview (4b). */
     @Test
     void zeroNeighboursGivesAnExpandedRootWithOnlyAnOverview() {
@@ -313,28 +217,6 @@ class CreateTopicInteractorTest {
         assertEquals(1, repo.saves);
     }
 
-    /** Missing prerequisite or child lists are treated as empty. */
-    @Test
-    void treatsMissingListsAsEmpty() {
-        answerWith(OVERVIEW, null, null);
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(1, presenter.success.topic().nodes().size());
-    }
-
-    /** Blank titles from the LLM are skipped, and the others are stripped. */
-    @Test
-    void skipsBlankTitlesFromTheLlm() {
-        List<String> children = new ArrayList<>(List.of(" Subgroups ", "", "  "));
-        children.add(null);
-        answerWith(List.of(), children);
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals(List.of("Subgroups"), presentedChildTitles());
-    }
-
     /** If the LLM fails, an error is shown and nothing is created or saved (4c). */
     @Test
     void createsNothingWhenServiceFails() {
@@ -346,29 +228,6 @@ class CreateTopicInteractorTest {
         assertEquals("Couldn't reach the AI service", presenter.failMessage);
         assertEquals(0, repo.saves);
         assertNull(presenter.success);
-    }
-
-    /** An expansion without an overview counts as a failed request (4c: empty content). */
-    @Test
-    void createsNothingWhenOverviewIsBlank() {
-        answerWith("", List.of("Sets"), List.of("Subgroups"));
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals("Couldn't reach the AI service", presenter.failMessage);
-        assertEquals(0, repo.saves);
-        assertNull(presenter.success);
-    }
-
-    /** No result at all also counts as a failed request. */
-    @Test
-    void createsNothingWhenResultIsNull() {
-        answerWith(null, null, null);
-
-        interactor.execute(new CreateTopicInputData("Groups"));
-
-        assertEquals("Couldn't reach the AI service", presenter.failMessage);
-        assertEquals(0, repo.saves);
     }
 
     /** Without an LLM provider the settings screen is requested, and nothing is created. */
