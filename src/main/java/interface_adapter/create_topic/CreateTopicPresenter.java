@@ -1,8 +1,5 @@
 package interface_adapter.create_topic;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
@@ -14,13 +11,11 @@ import interface_adapter.view_model.startup.StartupViewModel;
 import interface_adapter.view_model.startup.StartupViewState;
 import use_case.create_topic.CreateTopicOutputBoundary;
 import use_case.create_topic.CreateTopicOutputData;
-import use_case.share.EdgeDto;
-import use_case.share.NodeDto;
 import use_case.share.TopicDto;
 
 /**
  * Presenter of use case UC-1: shows the new topic on the graph screen with
- * its root selected and opened, or shows an error on the screen the user is
+ * its root selected, or shows an error on the screen the user is
  * on; opens the settings screen if no provider is set.
  */
 public class CreateTopicPresenter implements CreateTopicOutputBoundary {
@@ -35,7 +30,7 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
      * Creates the presenter.
      *
      * @param topicVm        the view model of the graph, which shows the new topic
-     * @param nodeDetailVm   the view model of the node panel, which opens the root
+     * @param nodeDetailVm   the view model of the node panel, reset on success
      * @param conversationVm the view model of the conversation panel, reset on success
      * @param startupVm      the view model of the launcher, which shows errors
      *                       while the launcher is on screen
@@ -51,9 +46,9 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
     }
 
     /**
-     * Shows the new topic: the graph with the root selected, the root with its
-     * prerequisites and children in the node panel, and an empty conversation
-     * panel. Clears the launcher's error and switches to the graph screen.
+     * Shows the new topic: the graph with the root selected, and empty node
+     * and conversation panels (a node opens there only through UC-3). Clears
+     * the launcher's error and switches to the graph screen.
      *
      * @param outputData the new topic
      */
@@ -61,7 +56,7 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
     public void prepareSuccessView(CreateTopicOutputData outputData) {
         TopicDto topic = outputData.topic();
         showGraph(topic);
-        openRoot(topic);
+        nodeDetailVm.setState(NodeDetailViewState.empty());
         conversationVm.setState(ConversationViewState.empty());
 
         StartupViewState launcher = startupVm.getState();
@@ -103,50 +98,5 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
         TopicViewState withTopic = topicVm.getState().withTopic(topic);
         TopicViewState rootSelected = withTopic.withSelection(topic.rootNodeId());
         topicVm.setState(rootSelected);
-    }
-
-    /**
-     * Opens the root in the node panel with its prerequisites and children.
-     *
-     * @param topic the new topic
-     */
-    private void openRoot(TopicDto topic) {
-        String rootId = topic.rootNodeId();
-        NodeDto root = findNode(topic, rootId);
-        List<NodeDto> prereqs = new ArrayList<>();
-        List<NodeDto> children = new ArrayList<>();
-
-        for (EdgeDto edge : topic.edges()) {
-            String parentId = edge.fromNodeId();
-            String childId = edge.toNodeId();
-            if (childId.equals(rootId)) {
-                NodeDto prereq = findNode(topic, parentId);
-                prereqs.add(prereq);
-            }
-            if (parentId.equals(rootId)) {
-                NodeDto child = findNode(topic, childId);
-                children.add(child);
-            }
-        }
-
-        NodeDetailViewState detail = nodeDetailVm.getState();
-        nodeDetailVm.setState(detail.withNewOpenedNode(root, prereqs, children));
-    }
-
-    /**
-     * Finds a node of the topic by id.
-     *
-     * @param topic  the topic
-     * @param nodeId the id to look for
-     * @return the node
-     * @throws IllegalArgumentException if the topic has no such node
-     */
-    private static NodeDto findNode(TopicDto topic, String nodeId) {
-        for (NodeDto node : topic.nodes()) {
-            if (node.nodeId().equals(nodeId)) {
-                return node;
-            }
-        }
-        throw new IllegalArgumentException("node id does not exist: " + nodeId);
     }
 }

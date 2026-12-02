@@ -19,7 +19,6 @@ import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.create_topic.CreateTopicInteractor;
 import use_case.gateway.ExpansionResult;
 import use_case.gateway.FakeLLMGateway;
-import use_case.share.NodeDto;
 
 /** Controller -> interactor -> presenter -> view models for UC-1, with an in-memory repository. */
 class CreateTopicFlowTest {
@@ -48,7 +47,7 @@ class CreateTopicFlowTest {
         controller = new CreateTopicController(interactor);
     }
 
-    /** The new topic is saved and opened, and the graph screen shows it with the root open. */
+    /** The new topic is saved and shown on the graph screen with its root selected and no node open. */
     @Test
     void newTopicIsSavedAndShown() {
         List<String> prereqs = List.of("Functions");
@@ -64,10 +63,8 @@ class CreateTopicFlowTest {
 
         assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
         assertEquals(saved.getRootNodeId(), topicVm.getState().selectedNodeId());
-        NodeDto openedRoot = detailVm.getState().openedNode();
-        assertEquals("Recursion", openedRoot.title());
-        assertEquals("Calls itself.", openedRoot.overview());
-        assertEquals(2, detailVm.getState().openedChildren().size());
+        assertEquals(saved.getRootNodeId(), topicVm.getState().topic().rootNodeId());
+        assertNull(detailVm.getState().openedNode());
     }
 
     /** When the LLM fails, the launcher shows the error and nothing is saved. */
