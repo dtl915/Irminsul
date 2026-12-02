@@ -99,16 +99,20 @@ public class AskQuestionInteractor implements AskQuestionInputBoundary {
 
         ConceptContext context = buildContext(inputData.nodeId());
         if (context == null) {
+            // buildContext has already shown the error.
             return;
         }
         Conversation conversation = loadConversation(inputData.nodeId());
         if (conversation == null) {
+            // loadConversation has already shown the error.
             return;
         }
 
         Message questionMessage = new Message(Message.Role.USER, question, clock.instant());
         String answer = requestAnswer(context, conversation, question);
         if (answer == null) {
+            // requestAnswer has already shown the error (or the settings
+            // screen), including when the LLM returned an empty answer.
             return;
         }
         Message answerMessage = new Message(Message.Role.ASSISTANT, answer, clock.instant());
