@@ -185,7 +185,7 @@ public class Topic {
             throw new IllegalArgumentException("node id does not exist");
         }
         if (nodes.containsKey(child.getId())) {
-            throw new IllegalArgumentException("prereq is exist");
+            throw new IllegalArgumentException("child already exists");
         }
         addNode(child);
         addEdge(parentId, child.getId());
