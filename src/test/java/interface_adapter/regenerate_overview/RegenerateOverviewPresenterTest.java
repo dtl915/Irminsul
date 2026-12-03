@@ -2,22 +2,25 @@ package interface_adapter.regenerate_overview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.regenerate_overview.RegenerateOverviewOutputData;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
 import use_case.share.TopicDto;
 
-/** Tests that UC-4's presenter updates the detail panel, the graph and the current screen. */
+/** Tests that UC-4's presenter updates the detail panel, the graph and the notice. */
 class RegenerateOverviewPresenterTest {
 
     private static final NodeDto NODE = new NodeDto("n", "Groups", "old", "VISITED", true);
@@ -26,7 +29,7 @@ class RegenerateOverviewPresenterTest {
 
     private NodeDetailViewModel detailVm;
     private TopicViewModel topicVm;
-    private ViewManagerModel viewManager;
+    private NoticeViewModel noticeVm;
     private RegenerateOverviewPresenter presenter;
 
     @BeforeEach
@@ -36,9 +39,8 @@ class RegenerateOverviewPresenterTest {
         topicVm = new TopicViewModel();
         topicVm.setState(topicVm.getState().withTopic(
                 new TopicDto("n", List.of(NODE, CHILD), List.of(new EdgeDto("n", "c")))));
-        viewManager = new ViewManagerModel();
-        viewManager.setState(ViewManagerModel.GRAPH);
-        presenter = new RegenerateOverviewPresenter(detailVm, topicVm, viewManager);
+        noticeVm = new NoticeViewModel();
+        presenter = new RegenerateOverviewPresenter(detailVm, topicVm, noticeVm);
     }
 
     @Test
@@ -89,9 +91,15 @@ class RegenerateOverviewPresenterTest {
     }
 
     @Test
-    void missingSettingsOpensSettingsScreen() {
+    void missingSettingsShowsNoticeAndLeavesViewsAlone() {
+        NodeDetailViewState detailBefore = detailVm.getState();
+        TopicViewState graphBefore = topicVm.getState();
+
         presenter.prepareMissingSettingsView();
 
-        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+        assertTrue(noticeVm.getState().offerSettings());
+        assertEquals(NoticeViewState.empty().withMissingSettings(), noticeVm.getState());
+        assertEquals(detailBefore, detailVm.getState());
+        assertEquals(graphBefore, topicVm.getState());
     }
 }

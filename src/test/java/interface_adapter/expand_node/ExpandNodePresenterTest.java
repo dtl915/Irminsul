@@ -2,16 +2,19 @@ package interface_adapter.expand_node;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.expand_node.ExpandNodeOutputData;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
@@ -31,21 +34,20 @@ class ExpandNodePresenterTest {
 
     private TopicViewModel topicVm;
     private NodeDetailViewModel detailVm;
-    private ViewManagerModel viewManager;
+    private NoticeViewModel noticeVm;
     private ExpandNodePresenter presenter;
 
-    /** Shows a graph of the root and its unexpanded child "Subgroups" on the graph screen. */
+    /** Shows a graph of the root and its unexpanded child "Subgroups". */
     @BeforeEach
     void setUp() {
         topicVm = new TopicViewModel();
         detailVm = new NodeDetailViewModel();
-        viewManager = new ViewManagerModel();
-        presenter = new ExpandNodePresenter(topicVm, detailVm, viewManager);
+        noticeVm = new NoticeViewModel();
+        presenter = new ExpandNodePresenter(topicVm, detailVm, noticeVm);
 
         TopicDto topic = new TopicDto("r", List.of(ROOT, NODE), List.of(ROOT_TO_NODE));
         TopicViewState shown = TopicViewState.empty().withTopic(topic);
         topicVm.setState(shown);
-        viewManager.setState(ViewManagerModel.GRAPH);
     }
 
     /**
@@ -69,9 +71,9 @@ class ExpandNodePresenterTest {
         assertEquals(List.of(ROOT_TO_NODE, PREREQ_TO_NODE, NODE_TO_CHILD), topic.edges());
     }
 
-    /** The expanded node is selected, any old error is cleared, and the screen stays on the graph. */
+    /** The expanded node is selected and any old error is cleared. */
     @Test
-    void successSelectsTheNodeAndStaysOnTheGraph() {
+    void successSelectsTheNodeAndClearsTheError() {
         TopicViewState withError = topicVm.getState().withError("old error");
         topicVm.setState(withError);
 
@@ -79,7 +81,6 @@ class ExpandNodePresenterTest {
 
         assertEquals("n", topicVm.getState().selectedNodeId());
         assertNull(topicVm.getState().errorMessage());
-        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
     }
 
     /** The detail panel holds the node with all its prerequisites, including its existing parent. */
@@ -125,11 +126,17 @@ class ExpandNodePresenterTest {
         assertEquals(4, topicVm.getState().topic().nodes().size());
     }
 
-    /** Without an LLM provider the settings screen opens. */
+    /** Without an LLM provider the notice offers the settings screen; the graph and panel are left alone. */
     @Test
-    void missingSettingsOpensSettings() {
+    void missingSettingsShowsNoticeAndLeavesViewsAlone() {
+        TopicViewState graphBefore = topicVm.getState();
+        NodeDetailViewState detailBefore = detailVm.getState();
+
         presenter.prepareMissingSettingsView();
 
-        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+        assertTrue(noticeVm.getState().offerSettings());
+        assertEquals(NoticeViewState.empty().withMissingSettings(), noticeVm.getState());
+        assertEquals(graphBefore, topicVm.getState());
+        assertEquals(detailBefore, detailVm.getState());
     }
 }

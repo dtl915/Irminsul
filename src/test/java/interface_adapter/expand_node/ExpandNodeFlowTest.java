@@ -13,10 +13,10 @@ import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
 import entity.ConceptNode;
 import entity.Topic;
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.notice.NoticeViewModel;
 import use_case.expand_node.ExpandNodeInteractor;
 import use_case.gateway.ExpansionResult;
 import use_case.gateway.FakeLLMGateway;
@@ -30,14 +30,13 @@ class ExpandNodeFlowTest {
     private FakeLLMGateway llm;
     private TopicViewModel topicVm;
     private NodeDetailViewModel detailVm;
-    private ViewManagerModel viewManager;
     private ExpandNodeController controller;
     private String topicId;
     private String subgroupsId;
 
     /**
      * Saves and opens a topic whose root "Groups" is expanded and has one
-     * unexpanded child, "Subgroups", and shows it on the graph screen.
+     * unexpanded child, "Subgroups", and shows it on the graph.
      */
     @BeforeEach
     void setUp() {
@@ -45,16 +44,14 @@ class ExpandNodeFlowTest {
         llm = new FakeLLMGateway();
         topicVm = new TopicViewModel();
         detailVm = new NodeDetailViewModel();
-        viewManager = new ViewManagerModel();
 
         Topic topic = groupsWithSubgroups();
         topics.save(topic);
         topicId = topic.getId();
         TopicDto shown = TopicDto.from(topic);
         topicVm.setState(TopicViewState.empty().withTopic(shown));
-        viewManager.setState(ViewManagerModel.GRAPH);
 
-        ExpandNodePresenter presenter = new ExpandNodePresenter(topicVm, detailVm, viewManager);
+        ExpandNodePresenter presenter = new ExpandNodePresenter(topicVm, detailVm, new NoticeViewModel());
         ExpandNodeInteractor interactor = new ExpandNodeInteractor(topics, llm, presenter);
         controller = new ExpandNodeController(interactor);
     }
