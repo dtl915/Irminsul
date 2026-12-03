@@ -29,4 +29,20 @@ public record TopicDto(String rootNodeId, List<NodeDto> nodes, List<EdgeDto> edg
         List<EdgeDto> edges = topic.getEdges().stream().map(edge -> EdgeDto.from(edge)).toList();
         return new TopicDto(topic.getRootNodeId(), nodes, edges);
     }
+
+    /**
+     * Finds a node of this topic by id.
+     *
+     * @param nodeId the id to look for
+     * @return the node
+     * @throws IllegalArgumentException if this topic has no such node
+     */
+    public NodeDto findNode(String nodeId) {
+        for (NodeDto node : nodes) {
+            if (node.nodeId().equals(nodeId)) {
+                return node;
+            }
+        }
+        throw new IllegalArgumentException("node id does not exist: " + nodeId);
+    }
 }
