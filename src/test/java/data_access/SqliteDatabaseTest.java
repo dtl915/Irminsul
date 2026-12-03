@@ -118,5 +118,30 @@ class SqliteDatabaseTest {
         }
     }
 
+    
+        // ---------- reopening ----------
+
+    @Test
+    void reopeningAnExistingFileKeepsItsData() throws SQLException {
+        try (Connection c = new SqliteDatabase(dbFile()).openConnection()) {
+            insertSampleTopic(c);
+        }
+
+        SqliteDatabase reopened = new SqliteDatabase(dbFile());   // must not re-run the schema
+
+        try (Connection c = reopened.openConnection()) {
+            assertEquals(2, queryInt(c, "SELECT COUNT(*) FROM nodes"));
+            assertEquals(1, queryInt(c, "PRAGMA user_version"));
+        }
+    }
+
+    @Test
+    void rejectsAFileWithAnUnknownVersion() throws SQLException {
+        try (Connection c = new SqliteDatabase(dbFile()).openConnection()) {
+            execute(c, "PRAGMA user_version = 2");
+        }
+
+        assertThrows(RepositoryException.class, () -> new SqliteDatabase(dbFile()));
+    }
 
 }
