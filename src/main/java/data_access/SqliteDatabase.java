@@ -49,7 +49,8 @@ public class SqliteDatabase {
             statement.execute("PRAGMA busy_timeout = 5000");
         } catch (SQLException e) {
             c.close();
-            throw e;}
+            throw e;
+        }
         return c;
     }
 
