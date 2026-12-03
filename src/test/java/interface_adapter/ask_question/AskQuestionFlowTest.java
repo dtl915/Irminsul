@@ -13,9 +13,10 @@ import data_access.InMemoryTopicRepository;
 import entity.ConceptNode;
 import entity.Message;
 import entity.Topic;
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.ask_question.AskQuestionInteractor;
 import use_case.gateway.FakeLLMGateway;
 import use_case.share.ConversationDto;
@@ -28,7 +29,7 @@ class AskQuestionFlowTest {
     private InMemoryConversationRepository conversations;
     private FakeLLMGateway llm;
     private ConversationViewModel conversationVm;
-    private ViewManagerModel viewManager;
+    private NoticeViewModel noticeVm;
     private AskQuestionController controller;
     private String nodeId;
 
@@ -45,11 +46,10 @@ class AskQuestionFlowTest {
         conversationVm = new ConversationViewModel();
         ConversationDto empty = new ConversationDto(nodeId, List.of());
         conversationVm.setState(ConversationViewState.empty().withConversation(empty));
-        viewManager = new ViewManagerModel();
-        viewManager.setState(ViewManagerModel.GRAPH);
+        noticeVm = new NoticeViewModel();
 
         llm = new FakeLLMGateway();
-        AskQuestionPresenter presenter = new AskQuestionPresenter(conversationVm, viewManager);
+        AskQuestionPresenter presenter = new AskQuestionPresenter(conversationVm, noticeVm);
         AskQuestionInteractor interactor = new AskQuestionInteractor(topics, conversations, llm,
                 new TitleOverviewContextBuilder(), presenter);
         controller = new AskQuestionController(interactor);
@@ -94,13 +94,13 @@ class AskQuestionFlowTest {
         assertEquals(List.of(), llm.calls);
     }
 
-    /** Without an LLM provider the settings screen opens. */
+    /** Without an LLM provider the notice offers the settings screen. */
     @Test
-    void missingSettingsOpensSettings() {
+    void missingSettingsShowsNotice() {
         llm.failWithMissingSettings();
 
         controller.execute(nodeId, "When does it stop?");
 
-        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+        assertEquals(NoticeViewState.empty().withMissingSettings(), noticeVm.getState());
     }
 }
