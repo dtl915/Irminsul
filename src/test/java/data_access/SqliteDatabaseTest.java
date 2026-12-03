@@ -45,6 +45,52 @@ class SqliteDatabaseTest {
         c.commit();
         c.setAutoCommit(true);
     }
+    
+
+    // ---------- first start ----------
+
+    @Test
+    void createsAllFourTables() throws SQLException {
+        SqliteDatabase db = new SqliteDatabase(dbFile());
+
+        Set<String> tables = new HashSet<>();
+        try (Connection c = db.openConnection();
+             Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery("SELECT name FROM sqlite_master WHERE type = 'table'")) {
+            while (rs.next()) {
+                tables.add(rs.getString(1));
+            }
+        }
+        assertTrue(tables.containsAll(Set.of("topics", "nodes", "edges", "messages")));
+    }
+
+    @Test
+    void createsTheIndexes() throws SQLException {
+        SqliteDatabase db = new SqliteDatabase(dbFile());
+
+        try (Connection c = db.openConnection()) {
+            assertEquals(3, queryInt(c,
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'"));
+        }
+    }
+
+    @Test
+    void setsSchemaVersionToOne() throws SQLException {
+        SqliteDatabase db = new SqliteDatabase(dbFile());
+
+        try (Connection c = db.openConnection()) {
+            assertEquals(1, queryInt(c, "PRAGMA user_version"));
+        }
+    }
+
+    @Test
+    void createsMissingParentFolders() {
+        Path nested = tempDir.resolve("a/b/c/test.db");
+
+        new SqliteDatabase(nested);
+
+        assertTrue(Files.exists(nested));
+    }
 
 
 }
