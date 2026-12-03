@@ -34,6 +34,9 @@ CREATE TABLE edges (
     FOREIGN KEY (topic_id, to_node_id) REFERENCES nodes (topic_id, id) ON DELETE CASCADE
 );
 
+CREATE INDEX idx_edges_to     ON edges (to_node_id);
+CREATE INDEX idx_edges_topic  ON edges (topic_id);
+
 
 CREATE TABLE messages(
     id            INTEGER   NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -44,3 +47,8 @@ CREATE TABLE messages(
 
     FOREIGN KEY (node_id) REFERENCES nodes (id) ON DELETE CASCADE
 );
+
+CREATE INDEX idx_messages_node ON messages (node_id);
+
+
+PRAGMA user_version = 1;
