@@ -45,7 +45,7 @@ class SqliteDatabaseTest {
         c.commit();
         c.setAutoCommit(true);
     }
-    
+
 
     // ---------- first start ----------
 
@@ -90,6 +90,32 @@ class SqliteDatabaseTest {
         new SqliteDatabase(nested);
 
         assertTrue(Files.exists(nested));
+    }
+
+
+    // ---------- connections ----------
+
+    @Test
+    void foreignKeysAreOnForEveryConnection() throws SQLException {
+        SqliteDatabase db = new SqliteDatabase(dbFile());
+
+        try (Connection first = db.openConnection(); Connection second = db.openConnection()) {
+            assertEquals(1, queryInt(first, "PRAGMA foreign_keys"));
+            assertEquals(1, queryInt(second, "PRAGMA foreign_keys"));
+        }
+    }
+
+    @Test
+    void deletingANodeCascadesToItsEdgesAndMessages() throws SQLException {
+        SqliteDatabase db = new SqliteDatabase(dbFile());
+
+        try (Connection c = db.openConnection()) {
+            insertSampleTopic(c);
+            execute(c, "DELETE FROM nodes WHERE id = 'c'");
+
+            assertEquals(0, queryInt(c, "SELECT COUNT(*) FROM edges"));
+            assertEquals(0, queryInt(c, "SELECT COUNT(*) FROM messages"));
+        }
     }
 
 
