@@ -3,11 +3,12 @@ package interface_adapter.expand_node;
 import java.util.ArrayList;
 import java.util.List;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.expand_node.ExpandNodeOutputBoundary;
 import use_case.expand_node.ExpandNodeOutputData;
 import use_case.share.EdgeDto;
@@ -17,29 +18,30 @@ import use_case.share.TopicDto;
 /**
  * Presenter of use case UC-2: adds the new nodes and edges to the graph,
  * replaces the expanded node and selects it, and loads the node with all its
- * prerequisites and children into the node detail panel. The screen stays
- * on the graph: the node expands in place (GUI decision E15), and the detail
- * page opens on the next click (UC-3). Errors are shown on the graph; the
- * settings screen opens if no provider is set.
+ * prerequisites and children into the node detail panel. The node expands
+ * in place (GUI decision E15), and the detail page opens on the next click
+ * (UC-3). Errors are shown on the graph; a missing LLM provider is reported
+ * through the notice.
  */
 public class ExpandNodePresenter implements ExpandNodeOutputBoundary {
 
     private final TopicViewModel topicVm;
     private final NodeDetailViewModel nodeDetailVm;
-    private final ViewManagerModel viewManager;
+    private final NoticeViewModel noticeVm;
 
     /**
      * Creates the presenter.
      *
      * @param topicVm      the view model of the graph
      * @param nodeDetailVm the view model of the node detail panel
-     * @param viewManager  switches between screens
+     * @param noticeVm     the shared view model of the notice, which reports a
+     *                     missing LLM provider
      */
     public ExpandNodePresenter(TopicViewModel topicVm, NodeDetailViewModel nodeDetailVm,
-            ViewManagerModel viewManager) {
+            NoticeViewModel noticeVm) {
         this.topicVm = topicVm;
         this.nodeDetailVm = nodeDetailVm;
-        this.viewManager = viewManager;
+        this.noticeVm = noticeVm;
     }
 
     /**
@@ -74,10 +76,11 @@ public class ExpandNodePresenter implements ExpandNodeOutputBoundary {
         topicVm.setState(graph.withError(message));
     }
 
-    /** Opens the settings screen so the user can set up an LLM provider. */
+    /** Tells the user through the notice that no LLM provider is set, offering the settings screen. */
     @Override
     public void prepareMissingSettingsView() {
-        viewManager.setState(ViewManagerModel.SETTINGS);
+        NoticeViewState notice = noticeVm.getState();
+        noticeVm.setState(notice.withMissingSettings());
     }
 
     /**

@@ -4,38 +4,40 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.regenerate_overview.RegenerateOverviewOutputBoundary;
 import use_case.regenerate_overview.RegenerateOverviewOutputData;
 import use_case.share.NodeDto;
 
 /**
  * Presenter of use case UC-4: shows the new overview in the node detail panel
- * and in the graph's copy of the node; opens the settings screen if no
- * provider is configured.
+ * and in the graph's copy of the node; reports a missing LLM provider through
+ * the notice.
  */
 public class RegenerateOverviewPresenter implements RegenerateOverviewOutputBoundary {
 
     private final NodeDetailViewModel nodeDetailVm;
     private final TopicViewModel topicVm;
-    private final ViewManagerModel viewManager;
+    private final NoticeViewModel noticeVm;
 
     /**
      * Creates the presenter.
      *
      * @param nodeDetailVm the view model of the node detail panel
      * @param topicVm      the view model of the graph
-     * @param viewManager  the model of which screen is shown
+     * @param noticeVm     the shared view model of the notice, which reports a
+     *                     missing LLM provider
      */
     public RegenerateOverviewPresenter(NodeDetailViewModel nodeDetailVm, TopicViewModel topicVm,
-            ViewManagerModel viewManager) {
+            NoticeViewModel noticeVm) {
         this.nodeDetailVm = nodeDetailVm;
         this.topicVm = topicVm;
-        this.viewManager = viewManager;
+        this.noticeVm = noticeVm;
     }
 
     /**
@@ -62,10 +64,11 @@ public class RegenerateOverviewPresenter implements RegenerateOverviewOutputBoun
         nodeDetailVm.setState(detailState.withError(message));
     }
 
-    /** Opens the settings screen, since no provider is configured. */
+    /** Tells the user through the notice that no LLM provider is set, offering the settings screen. */
     @Override
     public void prepareMissingSettingsView() {
-        viewManager.setState(ViewManagerModel.SETTINGS);
+        NoticeViewState notice = noticeVm.getState();
+        noticeVm.setState(notice.withMissingSettings());
     }
 
     /**
