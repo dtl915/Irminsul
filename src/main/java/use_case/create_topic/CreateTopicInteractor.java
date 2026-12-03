@@ -50,9 +50,8 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
      * requested; if the LLM fails or returns no overview, an error is shown
      * and nothing is saved.
      *
-     * <p>If only the save fails, the new topic is still shown and then a save
-     * error is shown on top (UC-12 3a: alert the user and keep the in-memory
-     * graph intact).
+     * <p>The topic is saved before it is shown (UC-12). If the save fails,
+     * only the save error is shown and the topic is not shown.
      *
      * @param inputData the title of the root concept
      */
@@ -76,13 +75,13 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
         addExpansion(topic, root, expansion);
         root.markVisited();
         root.markExpanded();
-        boolean saved = save(topic);
+        if (!save(topic)) {
+            presenter.prepareFailView(SAVE_FAILED);
+            return;
+        }
 
         TopicDto topicDto = TopicDto.from(topic);
         presenter.prepareSuccessView(new CreateTopicOutputData(topicDto));
-        if (!saved) {
-            presenter.prepareFailView(SAVE_FAILED);
-        }
     }
 
     /**
@@ -131,7 +130,7 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
     }
 
     /**
-     * Saves the topic. A failed save leaves the in-memory topic as it is.
+     * Saves the topic.
      *
      * @param topic the topic to save
      * @return false if the save failed, true otherwise

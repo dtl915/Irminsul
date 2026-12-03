@@ -240,17 +240,16 @@ class CreateTopicInteractorTest {
         assertEquals(0, repo.saves);
     }
 
-    /** If the save fails, the topic is still shown, then the save error (UC-12 3a). */
+    /** If the save fails, only the save error is shown; the topic is never shown (UC-12). */
     @Test
-    void showsTopicThenSaveErrorWhenSaveFails() {
+    void showsOnlySaveErrorWhenSaveFails() {
         answerWith(List.of("Sets"), List.of("Subgroups"));
         repo.saveFailure = new RepositoryException("disk full");
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
-        assertEquals(List.of("success", "fail"), presenter.calls);
+        assertEquals(List.of("fail"), presenter.calls);
         assertEquals("Couldn't save your changes", presenter.failMessage);
-        assertEquals(3, presenter.success.topic().nodes().size());
     }
 
     /** Repository that records saves and can be made to fail. */

@@ -2,18 +2,22 @@ package interface_adapter.create_topic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.create_topic.CreateTopicOutputData;
 import use_case.share.ConversationDto;
@@ -35,29 +39,28 @@ class CreateTopicPresenterTest {
     private NodeDetailViewModel detailVm;
     private ConversationViewModel conversationVm;
     private StartupViewModel startupVm;
-    private ViewManagerModel viewManager;
+    private NoticeViewModel noticeVm;
     private CreateTopicPresenter presenter;
 
-    /** Starts on the launcher, with every panel empty. */
+    /** Starts with every view model empty. */
     @BeforeEach
     void setUp() {
         topicVm = new TopicViewModel();
         detailVm = new NodeDetailViewModel();
         conversationVm = new ConversationViewModel();
         startupVm = new StartupViewModel();
-        viewManager = new ViewManagerModel();
-        presenter = new CreateTopicPresenter(topicVm, detailVm, conversationVm, startupVm, viewManager);
+        noticeVm = new NoticeViewModel();
+        presenter = new CreateTopicPresenter(topicVm, detailVm, conversationVm, startupVm, noticeVm);
     }
 
-    /** On success the graph shows the new topic with the root selected, and the graph screen is shown. */
+    /** On success the graph shows the new topic with the root selected. */
     @Test
-    void successShowsTopicWithRootSelectedOnGraphScreen() {
+    void successShowsTopicWithRootSelected() {
         presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
 
         assertEquals(TOPIC, topicVm.getState().topic());
         assertEquals("r", topicVm.getState().selectedNodeId());
         assertNull(topicVm.getState().errorMessage());
-        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
     }
 
     /** On success a node left open from an earlier topic is closed; the root is not opened. */
@@ -82,6 +85,25 @@ class CreateTopicPresenterTest {
         assertEquals(ConversationViewState.empty(), conversationVm.getState());
     }
 
+    /** On success the panels and the launcher error are reset before the graph hears of the new topic. */
+    @Test
+    void successResetsPanelsBeforeShowingTopic() {
+        detailVm.setState(new NodeDetailViewState(ROOT, List.of(), List.of(), null));
+        conversationVm.setState(ConversationViewState.empty().withConversation(new ConversationDto("r", List.of())));
+        presenter.prepareFailView("Title cannot be empty");
+        List<Object> seenWhenTopicSet = new ArrayList<>();
+        topicVm.addPropertyChangeListener(e -> {
+            seenWhenTopicSet.add(detailVm.getState());
+            seenWhenTopicSet.add(conversationVm.getState());
+            seenWhenTopicSet.add(startupVm.getState().nonFatalErrorMessage());
+        });
+
+        presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
+
+        assertEquals(Arrays.asList(NodeDetailViewState.empty(), ConversationViewState.empty(), null),
+                seenWhenTopicSet);
+    }
+
     /** On success an earlier launcher error is cleared. */
     @Test
     void successClearsLauncherError() {
@@ -92,34 +114,32 @@ class CreateTopicPresenterTest {
         assertNull(startupVm.getState().nonFatalErrorMessage());
     }
 
-    /** A failure while on the launcher shows the error there and stays on the launcher. */
+    /** A failure shows the error on the launcher and leaves the graph alone. */
     @Test
-    void failOnLauncherShowsErrorOnLauncher() {
+    void failShowsErrorOnLauncher() {
         presenter.prepareFailView("Couldn't reach the AI service");
 
         assertEquals("Couldn't reach the AI service", startupVm.getState().nonFatalErrorMessage());
+        assertNull(topicVm.getState().topic());
         assertNull(topicVm.getState().errorMessage());
-        assertEquals(ViewManagerModel.LAUNCHER, viewManager.getState());
     }
 
-    /** A save failure after the topic was shown appears on the graph screen, which keeps the topic. */
+    /** A failed save shows its error on the launcher; no topic reaches the graph (UC-12). */
     @Test
-    void failAfterSuccessShowsErrorOnGraph() {
-        presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
-
+    void saveFailureShowsErrorOnLauncher() {
         presenter.prepareFailView("Couldn't save your changes");
 
-        assertEquals("Couldn't save your changes", topicVm.getState().errorMessage());
-        assertEquals(TOPIC, topicVm.getState().topic());
-        assertNull(startupVm.getState().nonFatalErrorMessage());
-        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
+        assertEquals("Couldn't save your changes", startupVm.getState().nonFatalErrorMessage());
+        assertNull(topicVm.getState().topic());
+        assertNull(topicVm.getState().errorMessage());
     }
 
-    /** Without an LLM provider the settings screen is opened. */
+    /** Without an LLM provider the notice says so and offers the settings screen. */
     @Test
-    void missingSettingsOpensSettingsScreen() {
+    void missingSettingsShowsNoticeOfferingSettings() {
         presenter.prepareMissingSettingsView();
 
-        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+        assertEquals(NoticeViewState.empty().withMissingSettings(), noticeVm.getState());
+        assertTrue(noticeVm.getState().offerSettings());
     }
 }

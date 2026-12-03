@@ -1,12 +1,13 @@
 package interface_adapter.create_topic;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import interface_adapter.view_model.startup.StartupViewModel;
 import interface_adapter.view_model.startup.StartupViewState;
 import use_case.create_topic.CreateTopicOutputBoundary;
@@ -14,9 +15,10 @@ import use_case.create_topic.CreateTopicOutputData;
 import use_case.share.TopicDto;
 
 /**
- * Presenter of use case UC-1: shows the new topic on the graph screen with
- * its root selected, or shows an error on the screen the user is
- * on; opens the settings screen if no provider is set.
+ * Presenter of use case UC-1: puts the new topic in the graph's view model
+ * with its root selected, or the error in the launcher's view model; reports
+ * a missing LLM provider through the notice. It never switches screens: the
+ * view decides which screen to show.
  */
 public class CreateTopicPresenter implements CreateTopicOutputBoundary {
 
@@ -24,7 +26,7 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
     private final NodeDetailViewModel nodeDetailVm;
     private final ConversationViewModel conversationVm;
     private final StartupViewModel startupVm;
-    private final ViewManagerModel viewManager;
+    private final NoticeViewModel noticeVm;
 
     /**
      * Creates the presenter.
@@ -33,60 +35,55 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
      * @param nodeDetailVm   the view model of the node panel, reset on success
      * @param conversationVm the view model of the conversation panel, reset on success
      * @param startupVm      the view model of the launcher, which shows errors
-     *                       while the launcher is on screen
-     * @param viewManager    switches between screens
+     * @param noticeVm       the shared view model of the notice, which reports a
+     *                       missing LLM provider
      */
     public CreateTopicPresenter(TopicViewModel topicVm, NodeDetailViewModel nodeDetailVm,
-            ConversationViewModel conversationVm, StartupViewModel startupVm, ViewManagerModel viewManager) {
+            ConversationViewModel conversationVm, StartupViewModel startupVm, NoticeViewModel noticeVm) {
         this.topicVm = topicVm;
         this.nodeDetailVm = nodeDetailVm;
         this.conversationVm = conversationVm;
         this.startupVm = startupVm;
-        this.viewManager = viewManager;
+        this.noticeVm = noticeVm;
     }
 
     /**
-     * Shows the new topic: the graph with the root selected, and empty node
-     * and conversation panels (a node opens there only through UC-3). Clears
-     * the launcher's error and switches to the graph screen.
+     * Shows the new topic. First empties the node and conversation panels (a
+     * node opens there only through UC-3) and clears the launcher's error,
+     * then sets the graph to the new topic with the root selected. The graph
+     * is set last because listeners are told at once, and the panels must
+     * already be reset when they hear of the new topic.
      *
      * @param outputData the new topic
      */
     @Override
     public void prepareSuccessView(CreateTopicOutputData outputData) {
-        TopicDto topic = outputData.topic();
-        showGraph(topic);
         nodeDetailVm.setState(NodeDetailViewState.empty());
         conversationVm.setState(ConversationViewState.empty());
-
         StartupViewState launcher = startupVm.getState();
         startupVm.setState(launcher.withLoadError(null));
-        viewManager.setState(ViewManagerModel.GRAPH);
+
+        TopicDto topic = outputData.topic();
+        showGraph(topic);
     }
 
     /**
-     * Shows the error on the screen the user is on: the graph screen (a save
-     * error after the topic was shown) or the launcher (a blank title or a
-     * failed request, where nothing was created).
+     * Shows the error on the launcher. Every UC-1 failure happens before the
+     * topic is shown, so the graph is left alone.
      *
      * @param message a user-readable description of what went wrong
      */
     @Override
     public void prepareFailView(String message) {
-        boolean onGraph = ViewManagerModel.GRAPH.equals(viewManager.getState());
-        if (onGraph) {
-            TopicViewState graph = topicVm.getState();
-            topicVm.setState(graph.withError(message));
-            return;
-        }
         StartupViewState launcher = startupVm.getState();
         startupVm.setState(launcher.withLoadError(message));
     }
 
-    /** Opens the settings screen so the user can set up an LLM provider. */
+    /** Tells the user through the notice that no LLM provider is set, offering the settings screen. */
     @Override
     public void prepareMissingSettingsView() {
-        viewManager.setState(ViewManagerModel.SETTINGS);
+        NoticeViewState notice = noticeVm.getState();
+        noticeVm.setState(notice.withMissingSettings());
     }
 
     /**

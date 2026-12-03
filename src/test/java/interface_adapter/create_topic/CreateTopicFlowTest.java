@@ -11,10 +11,11 @@ import org.junit.jupiter.api.Test;
 import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
 import entity.Topic;
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.create_topic.CreateTopicInteractor;
 import use_case.gateway.ExpansionResult;
@@ -28,10 +29,10 @@ class CreateTopicFlowTest {
     private TopicViewModel topicVm;
     private NodeDetailViewModel detailVm;
     private StartupViewModel startupVm;
-    private ViewManagerModel viewManager;
+    private NoticeViewModel noticeVm;
     private CreateTopicController controller;
 
-    /** Starts on the launcher with an empty repository. */
+    /** Starts with empty view models and an empty repository. */
     @BeforeEach
     void setUp() {
         topics = new InMemoryTopicRepository(new InMemoryConversationRepository());
@@ -39,15 +40,15 @@ class CreateTopicFlowTest {
         topicVm = new TopicViewModel();
         detailVm = new NodeDetailViewModel();
         startupVm = new StartupViewModel();
-        viewManager = new ViewManagerModel();
+        noticeVm = new NoticeViewModel();
 
         CreateTopicPresenter presenter = new CreateTopicPresenter(topicVm, detailVm,
-                new ConversationViewModel(), startupVm, viewManager);
+                new ConversationViewModel(), startupVm, noticeVm);
         CreateTopicInteractor interactor = new CreateTopicInteractor(topics, llm, presenter);
         controller = new CreateTopicController(interactor);
     }
 
-    /** The new topic is saved and shown on the graph screen with its root selected and no node open. */
+    /** The new topic is saved and shown on the graph with its root selected and no node open. */
     @Test
     void newTopicIsSavedAndShown() {
         List<String> prereqs = List.of("Functions");
@@ -61,7 +62,6 @@ class CreateTopicFlowTest {
         assertEquals(4, saved.getNodes().size());
         assertEquals(1, topics.listTopics().size());
 
-        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
         assertEquals(saved.getRootNodeId(), topicVm.getState().selectedNodeId());
         assertEquals(saved.getRootNodeId(), topicVm.getState().topic().rootNodeId());
         assertNull(detailVm.getState().openedNode());
@@ -69,35 +69,33 @@ class CreateTopicFlowTest {
 
     /** When the LLM fails, the launcher shows the error and nothing is saved. */
     @Test
-    void serviceFailureStaysOnLauncherAndSavesNothing() {
+    void serviceFailureShowsErrorOnLauncherAndSavesNothing() {
         llm.failWithLlmError();
 
         controller.execute("Recursion");
 
-        assertEquals(ViewManagerModel.LAUNCHER, viewManager.getState());
         assertEquals("Couldn't reach the AI service", startupVm.getState().nonFatalErrorMessage());
         assertEquals(List.of(), topics.listTopics());
         assertNull(topicVm.getState().topic());
     }
 
-    /** A blank title stays on the launcher with an error, without calling the LLM. */
+    /** A blank title shows an error on the launcher, without calling the LLM. */
     @Test
-    void blankTitleStaysOnLauncher() {
+    void blankTitleShowsErrorOnLauncher() {
         controller.execute("  ");
 
-        assertEquals(ViewManagerModel.LAUNCHER, viewManager.getState());
         assertEquals("Title cannot be empty", startupVm.getState().nonFatalErrorMessage());
         assertEquals(List.of(), llm.calls);
     }
 
-    /** Without an LLM provider the settings screen opens and nothing is saved. */
+    /** Without an LLM provider the notice offers the settings screen and nothing is saved. */
     @Test
-    void missingSettingsOpensSettings() {
+    void missingSettingsShowsNotice() {
         llm.failWithMissingSettings();
 
         controller.execute("Recursion");
 
-        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+        assertEquals(NoticeViewState.empty().withMissingSettings(), noticeVm.getState());
         assertEquals(List.of(), topics.listTopics());
     }
 }
