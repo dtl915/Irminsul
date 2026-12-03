@@ -2,6 +2,7 @@ package interface_adapter.ask_question;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.util.List;
@@ -9,9 +10,10 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.ask_question.AskQuestionOutputData;
 import use_case.share.ConversationDto;
 import use_case.share.MessageDto;
@@ -25,18 +27,17 @@ class AskQuestionPresenterTest {
     private static final MessageDto ANSWER = new MessageDto("ASSISTANT", "Because.", T.plusSeconds(2));
 
     private ConversationViewModel conversationVm;
-    private ViewManagerModel viewManager;
+    private NoticeViewModel noticeVm;
     private AskQuestionPresenter presenter;
 
-    /** Opens the conversation of node n, which has one earlier message, on the graph screen. */
+    /** Opens the conversation of node n, which has one earlier message. */
     @BeforeEach
     void setUp() {
         conversationVm = new ConversationViewModel();
         ConversationDto open = new ConversationDto("n", List.of(EARLIER));
         conversationVm.setState(ConversationViewState.empty().withConversation(open));
-        viewManager = new ViewManagerModel();
-        viewManager.setState(ViewManagerModel.GRAPH);
-        presenter = new AskQuestionPresenter(conversationVm, viewManager);
+        noticeVm = new NoticeViewModel();
+        presenter = new AskQuestionPresenter(conversationVm, noticeVm);
     }
 
     /** On success the question and then the answer appear after the earlier messages. */
@@ -86,14 +87,17 @@ class AskQuestionPresenterTest {
 
         assertEquals("Couldn't get an answer", conversationVm.getState().errorMessage());
         assertEquals(List.of(EARLIER), conversationVm.getState().conversation().messages());
-        assertEquals(ViewManagerModel.GRAPH, viewManager.getState());
     }
 
-    /** Without an LLM provider the settings screen is opened. */
+    /** Without an LLM provider the notice offers the settings screen; the conversation is left alone. */
     @Test
-    void missingSettingsOpensSettingsScreen() {
+    void missingSettingsShowsNoticeAndLeavesConversationAlone() {
+        ConversationViewState before = conversationVm.getState();
+
         presenter.prepareMissingSettingsView();
 
-        assertEquals(ViewManagerModel.SETTINGS, viewManager.getState());
+        assertTrue(noticeVm.getState().offerSettings());
+        assertEquals(NoticeViewState.empty().withMissingSettings(), noticeVm.getState());
+        assertEquals(before, conversationVm.getState());
     }
 }

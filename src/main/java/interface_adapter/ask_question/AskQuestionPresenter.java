@@ -1,32 +1,34 @@
 package interface_adapter.ask_question;
 
-import interface_adapter.view_model.ViewManagerModel;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
 import use_case.ask_question.AskQuestionOutputBoundary;
 import use_case.ask_question.AskQuestionOutputData;
 import use_case.share.ConversationDto;
 
 /**
  * Presenter of use case UC-10: adds the new question and answer to the open
- * conversation, or shows the error; opens the settings screen if no provider
- * is set. Keeping or clearing the text the user typed is up to the view: it
+ * conversation, or shows the error; reports a missing LLM provider through
+ * the notice. Keeping or clearing the text the user typed is up to the view: it
  * should clear it when the turn appears and keep it when an error appears.
  */
 public class AskQuestionPresenter implements AskQuestionOutputBoundary {
 
     private final ConversationViewModel conversationVm;
-    private final ViewManagerModel viewManager;
+    private final NoticeViewModel noticeVm;
 
     /**
      * Creates the presenter.
      *
      * @param conversationVm the view model of the conversation panel
-     * @param viewManager    switches between screens, used to open the settings screen
+     * @param noticeVm       the shared view model of the notice, which reports a
+     *                       missing LLM provider
      */
-    public AskQuestionPresenter(ConversationViewModel conversationVm, ViewManagerModel viewManager) {
+    public AskQuestionPresenter(ConversationViewModel conversationVm, NoticeViewModel noticeVm) {
         this.conversationVm = conversationVm;
-        this.viewManager = viewManager;
+        this.noticeVm = noticeVm;
     }
 
     /**
@@ -58,10 +60,11 @@ public class AskQuestionPresenter implements AskQuestionOutputBoundary {
         conversationVm.setState(state.withError(message));
     }
 
-    /** Opens the settings screen so the user can set up an LLM provider. */
+    /** Tells the user through the notice that no LLM provider is set, offering the settings screen. */
     @Override
     public void prepareMissingSettingsView() {
-        viewManager.setState(ViewManagerModel.SETTINGS);
+        NoticeViewState notice = noticeVm.getState();
+        noticeVm.setState(notice.withMissingSettings());
     }
 
     /**
