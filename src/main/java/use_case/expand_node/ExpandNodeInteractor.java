@@ -37,15 +37,6 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
     private final ExpandNodeOutputBoundary presenter;
 
     /**
-     * The nodes an expansion added to the topic.
-     *
-     * @param prereqs  the new prerequisite nodes, now parents of the expanded node
-     * @param children the new child nodes of the expanded node
-     */
-    private record AddedNodes(List<ConceptNode> prereqs, List<ConceptNode> children) {
-    }
-
-    /**
      * Creates the interactor.
      *
      * @param topicRepo the repository holding the current topic
@@ -66,10 +57,6 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
      * error is shown and the graph is left unchanged.
      * With zero sub-concepts the node simply becomes a leaf (UC-2 3b).
      *
-     * <p>If only the save fails, the expansion is still shown and then a save
-     * error is shown on top (UC-12 3a: alert the user and keep the in-memory
-     * graph intact).
-     *
      * @param inputData the id of the node to expand
      */
     @Override
@@ -78,25 +65,19 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
         if (topic == null) {
             return;
         }
-        ConceptNode node = expandableNode(topic, inputData.nodeId());
-        if (node == null) {
+        String nodeId = inputData.nodeId();
+        if (!isExpandable(topic, nodeId)) {
+            presenter.prepareFailView(CANNOT_EXPAND);
             return;
         }
+        ConceptNode node = topic.getNode(nodeId);
 
         ExpansionResult expansion = requestExpansion(topic, node);
         if (expansion == null) {
             return;
         }
 
-        AddedNodes added = addExpansion(topic, node, expansion);
-        markVisitedIfUnvisited(node);
-        node.markExpanded();
-        boolean saved = save(topic);
-
-        presenter.prepareSuccessView(outputOf(node, added));
-        if (!saved) {
-            presenter.prepareFailView(SAVE_FAILED);
-        }
+        addExpansion(node, expansion);
     }
 
     /**
@@ -114,27 +95,20 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
     }
 
     /**
-     * Returns the node to expand, or presents an error if it doesn't exist
-     * or is already expanded (the precondition of UC-2).
+     * Checks the precondition of UC-2: the node exists and is not yet expanded.
      *
      * @param topic  the current topic
      * @param nodeId the id of the node to expand
-     * @return the node, or null if it can't be expanded (already presented)
+     * @return true if the node can be expanded
      */
-    private ConceptNode expandableNode(Topic topic, String nodeId) {
+    private boolean isExpandable(Topic topic, String nodeId) {
         ConceptNode node;
         try {
             node = topic.getNode(nodeId);
         } catch (IllegalArgumentException e) {
-            presenter.prepareFailView(CANNOT_EXPAND);
-            return null;
+            return false;
         }
-
-        if (node.isExpanded()) {
-            presenter.prepareFailView(CANNOT_EXPAND);
-            return null;
-        }
-        return node;
+        return !node.isExpanded();
     }
 
     /**
@@ -159,34 +133,45 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
     }
 
     /**
-     * Stores the overview on the node and adds one new unvisited node per
-     * prerequisite title (as a parent of the node) and per child title (as a
-     * child of the node). With no prerequisites and no children, only the
-     * overview is stored (UC-2 3b). The node's progress state and expanded
-     * flag are left to the caller.
+     * Adds the expansion to the current topic and presents it. Stores the
+     * overview on the node and adds one new unvisited node per prerequisite
+     * title (as a parent of the node) and per child title (as a child of the
+     * node); with neither, only the overview is stored (UC-2 3b). Then marks
+     * the node visited and expanded, saves the topic and presents the result.
      *
-     * @param topic     the current topic
+     * <p>If only the save fails, the expansion is still shown and then a save
+     * error is shown on top (UC-12 3a).
+     *
      * @param node      the node being expanded
      * @param expansion the LLM's result
-     * @return the nodes that were added
      */
-    private static AddedNodes addExpansion(Topic topic, ConceptNode node, ExpansionResult expansion) {
-        node.setOverview(expansion.overview());
+    private void addExpansion(ConceptNode node, ExpansionResult expansion) {
+        Topic topic = topicRepo.getCurrentTopic();
         String nodeId = node.getId();
-        List<ConceptNode> prereqs = new ArrayList<>();
-        List<ConceptNode> children = new ArrayList<>();
+        node.setOverview(expansion.overview());
 
+        List<ConceptNode> prereqs = new ArrayList<>();
         for (String prereqTitle : expansion.prereqs()) {
             ConceptNode prereq = new ConceptNode(prereqTitle);
             topic.addPrereq(nodeId, prereq);
             prereqs.add(prereq);
         }
+
+        List<ConceptNode> children = new ArrayList<>();
         for (String childTitle : expansion.children()) {
             ConceptNode child = new ConceptNode(childTitle);
             topic.addChild(nodeId, child);
             children.add(child);
         }
-        return new AddedNodes(List.copyOf(prereqs), List.copyOf(children));
+
+        markVisitedIfUnvisited(node);
+        node.markExpanded();
+        boolean saved = save(topic);
+
+        presenter.prepareSuccessView(outputOf(node, prereqs, children));
+        if (!saved) {
+            presenter.prepareFailView(SAVE_FAILED);
+        }
     }
 
     /**
@@ -195,7 +180,7 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
      *
      * @param node the node being expanded
      */
-    private static void markVisitedIfUnvisited(ConceptNode node) {
+    private void markVisitedIfUnvisited(ConceptNode node) {
         if (node.getState() == ConceptNode.States.UNVISITED) {
             node.markVisited();
         }
@@ -221,20 +206,22 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
      * first, then children) and the new edges (each prerequisite to the
      * node, then the node to each child).
      *
-     * @param node  the expanded node
-     * @param added the nodes the expansion added
+     * @param node     the expanded node
+     * @param prereqs  the new prerequisite nodes
+     * @param children the new child nodes
      * @return the output data
      */
-    private static ExpandNodeOutputData outputOf(ConceptNode node, AddedNodes added) {
+    private ExpandNodeOutputData outputOf(ConceptNode node, List<ConceptNode> prereqs,
+            List<ConceptNode> children) {
         String nodeId = node.getId();
         List<NodeDto> newNodes = new ArrayList<>();
         List<EdgeDto> newEdges = new ArrayList<>();
 
-        for (ConceptNode prereq : added.prereqs()) {
+        for (ConceptNode prereq : prereqs) {
             newNodes.add(NodeDto.from(prereq));
             newEdges.add(new EdgeDto(prereq.getId(), nodeId));
         }
-        for (ConceptNode child : added.children()) {
+        for (ConceptNode child : children) {
             newNodes.add(NodeDto.from(child));
             newEdges.add(new EdgeDto(nodeId, child.getId()));
         }

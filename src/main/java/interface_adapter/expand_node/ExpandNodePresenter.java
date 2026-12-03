@@ -98,33 +98,16 @@ public class ExpandNodePresenter implements ExpandNodeOutputBoundary {
             String parentId = edge.fromNodeId();
             String childId = edge.toNodeId();
             if (childId.equals(nodeId)) {
-                NodeDto prereq = findNode(topic, parentId);
+                NodeDto prereq = topic.findNode(parentId);
                 prereqs.add(prereq);
             }
             if (parentId.equals(nodeId)) {
-                NodeDto child = findNode(topic, childId);
+                NodeDto child = topic.findNode(childId);
                 children.add(child);
             }
         }
 
         NodeDetailViewState detail = nodeDetailVm.getState();
         nodeDetailVm.setState(detail.withNewOpenedNode(node, prereqs, children));
-    }
-
-    /**
-     * Finds a node of the topic by id.
-     *
-     * @param topic  the topic
-     * @param nodeId the id to look for
-     * @return the node
-     * @throws IllegalArgumentException if the topic has no such node
-     */
-    private static NodeDto findNode(TopicDto topic, String nodeId) {
-        for (NodeDto node : topic.nodes()) {
-            if (node.nodeId().equals(nodeId)) {
-                return node;
-            }
-        }
-        throw new IllegalArgumentException("node id does not exist: " + nodeId);
     }
 }
