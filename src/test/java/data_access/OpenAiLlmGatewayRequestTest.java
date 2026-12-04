@@ -188,6 +188,16 @@ class OpenAiLlmGatewayRequestTest {
         assertTrue(lastMessage.contains("Cosets"));
     }
 
+    /** The new overview's math is rewritten with the delimiters the view reads. */
+    @Test
+    void regenerateCleansUpTheMath() {
+        chat.answers.add("An array of \\(m\\) slots.");
+
+        String overview = gateway.regenerate(CONTEXT);
+
+        assertEquals("An array of $m$ slots.", overview);
+    }
+
     /** A blank answer makes the gateway ask again. */
     @Test
     void regenerateAsksAgainAfterBlankAnswer() {
@@ -222,6 +232,17 @@ class OpenAiLlmGatewayRequestTest {
         assertEquals("Because it is closed.", answer);
         assertEquals("Why?", lastMessageOf(chat.requests.get(0)));
         assertEquals(List.of(false), chat.jsonFlags);
+    }
+
+    /** A heading in the answer becomes a bold line. */
+    @Test
+    void askQuestionTurnsHeadingsIntoBold() {
+        chat.answers.add("## A single concrete case\n\nThe singlet.");
+        Conversation conversation = new Conversation(rootId);
+
+        String answer = gateway.askQuestion(CONTEXT, conversation, "Example?");
+
+        assertEquals("**A single concrete case**\n\nThe singlet.", answer);
     }
 
     /** The earlier conversation is sent in order, with the right roles, before the question. */
