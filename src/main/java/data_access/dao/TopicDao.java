@@ -30,6 +30,12 @@ public class TopicDao {
             UPDATE topics SET updated_at = ? WHERE id = ?
             """;
 
+    public static final String getTopics = """
+            SELECT id, topic_name, root_node_id, updated_at
+            FROM topics
+            ORDER BY updated_at DESC
+            """;
+
     public void upsertTopic(Connection conn, Topic topic, Instant updatedAt) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(UPSERT_TOPIC)) {
             s.setString(1, topic.getId());
@@ -56,8 +62,20 @@ public class TopicDao {
     }
 
     /** most recent topics first */
-    public List<TopicRow> getTopics() {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public List<TopicRow> getTopics(Connection conn) throws SQLException {
+        List<TopicRow> topics = new ArrayList<>();
+        try (PreparedStatement s = conn.prepareStatement(getTopics)) {
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    String topicId = rs.getString("id");
+                    String topicName = rs.getString("topic_name");
+                    String rootNodeId = rs.getString("root_node_id");
+                    Instant updatedAt = Instant.ofEpochMilli(rs.getLong("updated_at"));
+                    topics.add(new TopicRow(topicId, topicName, rootNodeId, updatedAt));
+                }
+            }
+        }
+        return topics;
     }
 
     public void deleteTopic(Connection conn, String topicId) throws SQLException {
@@ -75,5 +93,4 @@ public class TopicDao {
             s.executeUpdate();
         }
     }
-
 }
