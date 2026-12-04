@@ -40,7 +40,7 @@ final class LlmPrompts {
 
     /** Rules shared by every overview, whether from an expansion or a regeneration (C5, C12). */
     private static final String OVERVIEW_RULES = """
-            a few paragraphs, at most about 400 words. Explain what the concept is, \
+            a few paragraphs, at most about 200 words. Explain what the concept is, \
             why it matters and how it builds on what comes before it. Introduce the more specific \
             topics it leads to only briefly, since they are covered separately. Write about the \
             subject itself: don't mention the app, the graph, other overviews, or the words \
