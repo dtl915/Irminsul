@@ -36,9 +36,10 @@ public class OpenAiLlmGateway implements LLMGateway {
     /** How many times to ask when the model's answer is empty or malformed. */
     static final int MAX_ATTEMPTS = 2;
     /**
-     * How many characters of earlier conversation are sent with a question,
-     * roughly 6,000 tokens. This leaves room in the context window of any
-     * model the team expects to use.
+     * How many characters of earlier conversation are sent with a question:
+     * about 6,000 tokens of English, or up to about 24,000 of Chinese. This is
+     * the last several questions and answers, and leaves room in the context
+     * window of any model the team expects to use.
      */
     static final int HISTORY_CHARACTER_LIMIT = 24_000;
 
