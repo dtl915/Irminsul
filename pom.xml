@@ -57,13 +57,6 @@
             <artifactId>commonmark-ext-gfm-tables</artifactId>
             <version>0.33.0</version>
         </dependency>
-        <!-- KaTeX (JS, CSS, fonts) for rendering LaTeX in WebViews, bundled so the app works offline.
-             Served from the classpath at META-INF/resources/webjars/katex/<version>/dist/ -->
-        <dependency>
-            <groupId>org.webjars.npm</groupId>
-            <artifactId>katex</artifactId>
-            <version>0.18.11</version>
-        </dependency>
     </dependencies>
     <build>
         <plugins>
