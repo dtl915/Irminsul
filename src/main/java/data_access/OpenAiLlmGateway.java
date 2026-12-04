@@ -2,7 +2,10 @@ package data_access;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import entity.Conversation;
 import entity.Message;
@@ -82,7 +85,7 @@ public class OpenAiLlmGateway implements LLMGateway {
             throw new LLMException("The model returned no overview", null);
         }
 
-        ExpansionResult first = cleaned(raw);
+        ExpansionResult first = cleaned(raw, context);
         if (!isTooLong(first)) {
             return first;
         }
@@ -111,7 +114,7 @@ public class OpenAiLlmGateway implements LLMGateway {
         if (!hasOverview(revised)) {
             return tooLong;
         }
-        return cleaned(revised);
+        return cleaned(revised, context);
     }
 
     /**
@@ -293,15 +296,70 @@ public class OpenAiLlmGateway implements LLMGateway {
     }
 
     /**
-     * Cleans up the titles of an expansion.
+     * Cleans up the titles of an expansion. Besides dropping blank titles, it
+     * drops every title that is already taken, ignoring case: the node's own
+     * title, the titles of its existing prerequisites and children, and titles
+     * that came earlier in the expansion. Each returned title becomes a new
+     * node (R2), so a repeated title would show up as a duplicate node, such
+     * as a second copy of the node's parent.
      *
      * @param expansion the model's result, with an overview
-     * @return the same overview with only the usable titles
+     * @param context   the node that was expanded, with its neighbours
+     * @return the same overview with only the usable, new titles
      */
-    private static ExpansionResult cleaned(ExpansionResult expansion) {
-        List<String> prereqs = titlesOf(expansion.prereqs());
-        List<String> children = titlesOf(expansion.children());
+    private static ExpansionResult cleaned(ExpansionResult expansion, ExpansionContext context) {
+        Set<String> taken = takenTitles(context);
+        List<String> prereqs = newTitles(expansion.prereqs(), taken);
+        List<String> children = newTitles(expansion.children(), taken);
         return new ExpansionResult(expansion.overview(), prereqs, children);
+    }
+
+    /**
+     * Collects the titles an expansion must not repeat: the node's own title
+     * and the titles of its existing prerequisites and children.
+     *
+     * @param context the node that was expanded, with its neighbours
+     * @return the titles, as {@link #keyOf} keys
+     */
+    private static Set<String> takenTitles(ExpansionContext context) {
+        Set<String> taken = new HashSet<>();
+        taken.add(keyOf(context.title()));
+        for (String title : context.prereqTitles()) {
+            taken.add(keyOf(title));
+        }
+        for (String title : context.childTitles()) {
+            taken.add(keyOf(title));
+        }
+        return taken;
+    }
+
+    /**
+     * Keeps the usable titles that aren't taken yet, and marks them as taken.
+     *
+     * @param titles the titles from the model, possibly null
+     * @param taken  the keys of the titles already used; the kept titles are added to it
+     * @return the kept titles, stripped, in the same order
+     */
+    private static List<String> newTitles(List<String> titles, Set<String> taken) {
+        List<String> kept = new ArrayList<>();
+        for (String title : titlesOf(titles)) {
+            boolean isNew = taken.add(keyOf(title));
+            if (isNew) {
+                kept.add(title);
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * Makes the key that two titles share when they name the same concept:
+     * the title, stripped and in lower case.
+     *
+     * @param title a title
+     * @return its key
+     */
+    private static String keyOf(String title) {
+        return title.strip().toLowerCase(Locale.ROOT);
     }
 
     /**
