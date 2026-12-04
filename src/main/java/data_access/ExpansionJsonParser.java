@@ -34,6 +34,14 @@ final class ExpansionJsonParser {
     static final String PREREQUISITES = "prerequisites";
     /** Key of the list of child titles. */
     static final String CHILDREN = "children";
+    /**
+     * A paragraph break written with one escape too many: the characters
+     * backslash, n, backslash, n, which a model sometimes puts in a JSON
+     * string instead of two newlines. A single backslash-n is left alone,
+     * since it may begin a LaTeX command such as {@code \neq}.
+     */
+    private static final String ESCAPED_PARAGRAPH_BREAK = "\\n\\n";
+
     /** Keys under which an entry written as an object may hold its title. */
     private static final List<String> TITLE_KEYS = List.of("title", "name");
 
@@ -65,7 +73,7 @@ final class ExpansionJsonParser {
                     + "\" nor \"" + CHILDREN + "\"");
         }
 
-        String overview = overviewNode.asText().strip();
+        String overview = withParagraphBreaks(overviewNode.asText()).strip();
         List<String> prereqs = titlesAt(root, PREREQUISITES);
         List<String> children = titlesAt(root, CHILDREN);
         return new ExpansionResult(overview, prereqs, children);
@@ -116,6 +124,17 @@ final class ExpansionJsonParser {
             throw new InvalidAnswerException("The answer is not a JSON object");
         }
         return root;
+    }
+
+    /**
+     * Turns paragraph breaks written as {@link #ESCAPED_PARAGRAPH_BREAK} into
+     * real ones.
+     *
+     * @param text the overview as the model wrote it
+     * @return the overview with real paragraph breaks
+     */
+    private static String withParagraphBreaks(String text) {
+        return text.replace(ESCAPED_PARAGRAPH_BREAK, "\n\n");
     }
 
     /**

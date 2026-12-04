@@ -25,6 +25,16 @@ class ExpansionJsonParserTest {
         assertEquals(List.of("A", "B"), result.children());
     }
 
+    /** Paragraph breaks escaped once too often are turned back into real ones; a LaTeX \\neq is kept. */
+    @Test
+    void fixesParagraphBreaksEscapedTwice() throws InvalidAnswerException {
+        String json = "{\"overview\": \"First.\\\\n\\\\nSecond, $a \\\\neq b$.\", \"children\": []}";
+
+        ExpansionResult result = ExpansionJsonParser.parse(json);
+
+        assertEquals("First.\n\nSecond, $a \\neq b$.", result.overview());
+    }
+
     /** Missing or null lists are empty: the node is a leaf (UC-2 3b). */
     @Test
     void treatsMissingAndNullListsAsEmpty() throws InvalidAnswerException {
