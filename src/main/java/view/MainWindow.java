@@ -1,0 +1,427 @@
+package view;
+
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.List;
+import java.util.Map;
+
+import interface_adapter.load_topic.LoadTopicController;
+import interface_adapter.notice.NoticeController;
+import interface_adapter.open_conversation.OpenConversationController;
+import interface_adapter.open_node.OpenNodeController;
+import interface_adapter.view_model.conversation.ConversationViewModel;
+import interface_adapter.view_model.conversation.ConversationViewState;
+import interface_adapter.view_model.graph.TopicViewModel;
+import interface_adapter.view_model.graph.TopicViewState;
+import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.notice.NoticeViewState;
+import interface_adapter.view_model.startup.StartupViewModel;
+import interface_adapter.view_model.startup.StartupViewState;
+import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import use_case.gateway.TopicSummary;
+import use_case.share.TopicDto;
+import view.components.ConfirmDialog;
+import view.components.Icons;
+import view.components.MessageBanner;
+
+/**
+ * The main window: a sidebar ("New Topic", the saved topics, Settings) and a
+ * content area showing one screen at a time, with banners above it and a
+ * layer for dialogs over everything.
+ *
+ * <p>The main window alone decides which screen is shown. It keeps the
+ * current screen itself and changes it on these events; views and presenters
+ * never switch screens:
+ * <table>
+ * <caption>Navigation</caption>
+ * <tr><th>Event</th><th>Screen</th></tr>
+ * <tr><td>App start</td><td>Launcher</td></tr>
+ * <tr><td>{@code TopicViewModel} receives a topic after a create or load request
+ * (a topic with a new root, or one asked for from the sidebar)</td><td>Graph</td></tr>
+ * <tr><td>{@link #openNode(String)}: the graph opens an expanded concept (UI-only;
+ * then UC-3 runs)</td><td>Node detail</td></tr>
+ * <tr><td>{@link #openConversation(String)}: "Ask a Question" on a concept (UI-only;
+ * then UC-9 runs)</td><td>Conversation</td></tr>
+ * <tr><td>← back on node detail or on the conversation ({@link #showGraph()},
+ * UI-only)</td><td>Graph</td></tr>
+ * <tr><td>Node-detail state reset to empty while on node detail (e.g. the open
+ * node was deleted)</td><td>Graph</td></tr>
+ * <tr><td>Conversation state reset to empty while on the conversation (e.g. its
+ * node was deleted)</td><td>Graph</td></tr>
+ * <tr><td>"New Topic" in the sidebar (UI-only)</td><td>Launcher</td></tr>
+ * <tr><td>Settings button, or "Open Settings" on a notice</td><td>Settings dialog over
+ * the current screen</td></tr>
+ * <tr><td>Fatal {@code StartupViewState.errorMessage}</td><td>Dialog with OK only,
+ * then exit</td></tr>
+ * </table>
+ * A state reset that carries an error (a failed open) keeps the screen, so the
+ * error stays visible. Expanding a concept fills the node-detail state too, but
+ * the screen stays on the graph (GUI decision E15).
+ *
+ * <p>Banners: the shared notice (with "Open Settings" when it offers it), any
+ * non-fatal launcher error (a topic that couldn't be created or opened), and
+ * "Settings saved." are shown above whichever screen is visible.
+ */
+public class MainWindow extends StackPane {
+
+    /** The screens of the content area. */
+    enum Screen {
+        /** The launcher, for a new topic. */
+        LAUNCHER,
+        /** The concept graph. */
+        GRAPH,
+        /** One concept's detail page. */
+        NODE_DETAIL,
+        /** One concept's conversation. */
+        CONVERSATION
+    }
+
+    static final String NO_TOPICS = "No topics yet.\nType a concept on the right to create your first one.";
+    static final String SETTINGS_SAVED = "Settings saved.";
+    private static final DateTimeFormatter UPDATED_AT = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+            .withZone(ZoneId.systemDefault());
+
+    private final LoadTopicController loadTopicController;
+    private final OpenNodeController openNodeController;
+    private final OpenConversationController openConversationController;
+    private final StartupView startupView;
+    private final ConversationView conversationView;
+    private final SettingsDialog settingsDialog;
+    private final Runnable onExit;
+    private final Map<Screen, Node> screens;
+
+    private final VBox topicList = new VBox(4);
+    private final MessageBanner noticeBanner = new MessageBanner();
+    private final MessageBanner errorBanner = new MessageBanner();
+    private final MessageBanner successBanner = new MessageBanner();
+    private final VBox bannerArea = new VBox(10, noticeBanner, errorBanner, successBanner);
+    private final StackPane dialogLayer = new StackPane();
+
+    private Screen current;
+    private List<TopicSummary> topics = List.of();
+    /** The id of the topic shown, if it came from the sidebar; null for a new one. */
+    private String openTopicId;
+    /** The id of the topic asked for from the sidebar, until its result arrives. */
+    private String requestedTopicId;
+    private String shownRootNodeId;
+    private boolean fatalShown;
+
+    /**
+     * Creates the main window and starts listening to the view models.
+     *
+     * @param startupVm                  the launcher's view model (topics, errors)
+     * @param topicVm                    the graph's view model
+     * @param nodeDetailVm               the node detail view model
+     * @param conversationVm             the conversation's view model
+     * @param noticeVm                   the shared notice
+     * @param loadTopicController        starts UC-13 when a saved topic is clicked
+     * @param openNodeController         starts UC-3 when the graph opens a concept
+     * @param openConversationController starts UC-9 when a conversation is opened
+     * @param noticeController           clears the notice
+     * @param startupView                the launcher screen
+     * @param graphScreen                the graph screen (a teammate's)
+     * @param nodeDetailScreen           the node detail screen (a teammate's)
+     * @param conversationView           the conversation screen
+     * @param settingsDialog             the settings dialog
+     * @param onExit                     shuts the app down, after a fatal error
+     */
+    public MainWindow(StartupViewModel startupVm, TopicViewModel topicVm, NodeDetailViewModel nodeDetailVm,
+            ConversationViewModel conversationVm, NoticeViewModel noticeVm,
+            LoadTopicController loadTopicController, OpenNodeController openNodeController,
+            OpenConversationController openConversationController, NoticeController noticeController,
+            StartupView startupView, Node graphScreen, Node nodeDetailScreen, ConversationView conversationView,
+            SettingsDialog settingsDialog, Runnable onExit) {
+        this.loadTopicController = loadTopicController;
+        this.openNodeController = openNodeController;
+        this.openConversationController = openConversationController;
+        this.startupView = startupView;
+        this.conversationView = conversationView;
+        this.settingsDialog = settingsDialog;
+        this.onExit = onExit;
+        this.screens = Map.of(Screen.LAUNCHER, startupView, Screen.GRAPH, graphScreen,
+                Screen.NODE_DETAIL, nodeDetailScreen, Screen.CONVERSATION, conversationView);
+        getStyleClass().add("main-window");
+
+        StackPane content = new StackPane(startupView, graphScreen, nodeDetailScreen, conversationView);
+        content.getStyleClass().add("content");
+        VBox.setVgrow(content, Priority.ALWAYS);
+        bannerArea.getStyleClass().add("banner-area");
+        VBox center = new VBox(bannerArea, content);
+
+        BorderPane layout = new BorderPane();
+        layout.setLeft(sidebar());
+        layout.setCenter(center);
+
+        Region backdrop = new Region();
+        backdrop.getStyleClass().add("dialog-backdrop");
+        dialogLayer.getChildren().add(backdrop);
+        dialogLayer.setVisible(false);
+        getChildren().addAll(layout, dialogLayer);
+
+        noticeBanner.setOnClose(noticeController::dismiss);
+        errorBanner.setOnClose(() -> hideBanner(errorBanner));
+        successBanner.setOnClose(() -> hideBanner(successBanner));
+        settingsDialog.setOnClose(this::closeDialog);
+        settingsDialog.setOnSaved(() -> {
+            showBanner(successBanner, MessageBanner.Kind.SUCCESS, SETTINGS_SAVED, null, null);
+            noticeController.dismiss();
+        });
+        showTopics();
+        showBanners();
+        show(Screen.LAUNCHER);
+
+        startupVm.addPropertyChangeListener(event -> Platform.runLater(
+                () -> onStartupChanged((StartupViewState) event.getNewValue())));
+        topicVm.addPropertyChangeListener(event -> Platform.runLater(
+                () -> onTopicChanged((TopicViewState) event.getNewValue())));
+        nodeDetailVm.addPropertyChangeListener(event -> Platform.runLater(
+                () -> onNodeDetailChanged((NodeDetailViewState) event.getNewValue())));
+        conversationVm.addPropertyChangeListener(event -> Platform.runLater(
+                () -> onConversationChanged((ConversationViewState) event.getNewValue())));
+        noticeVm.addPropertyChangeListener(event -> Platform.runLater(
+                () -> onNoticeChanged((NoticeViewState) event.getNewValue())));
+    }
+
+    /**
+     * Opens a concept's detail page; the graph calls this when an expanded
+     * concept is clicked.
+     *
+     * @param nodeId the concept's id
+     */
+    public void openNode(String nodeId) {
+        show(Screen.NODE_DETAIL);
+        openNodeController.execute(nodeId);
+    }
+
+    /**
+     * Opens a concept's conversation; the graph calls this for "Ask a Question".
+     *
+     * @param nodeId the concept's id
+     */
+    public void openConversation(String nodeId) {
+        conversationView.setNode(nodeId);
+        show(Screen.CONVERSATION);
+        openConversationController.execute(nodeId);
+        conversationView.focusInput();
+    }
+
+    /** Shows the graph; the back buttons of node detail and the conversation call this. */
+    public void showGraph() {
+        show(Screen.GRAPH);
+    }
+
+    /**
+     * Shows a dialog over everything, on a dimmed backdrop. Only one dialog is
+     * shown at a time: a new one replaces the old.
+     *
+     * @param dialog the dialog, such as a {@code ConfirmDialog}
+     */
+    public void showDialog(Region dialog) {
+        Node backdrop = dialogLayer.getChildren().get(0);
+        dialogLayer.getChildren().setAll(backdrop, dialog);
+        StackPane.setAlignment(dialog, Pos.CENTER);
+        dialogLayer.setVisible(true);
+    }
+
+    /** Removes the dialog shown, if any. */
+    public void closeDialog() {
+        Node backdrop = dialogLayer.getChildren().get(0);
+        dialogLayer.getChildren().setAll(backdrop);
+        dialogLayer.setVisible(false);
+    }
+
+    /** Opens the settings dialog over the current screen. */
+    public void openSettings() {
+        showDialog(settingsDialog);
+        settingsDialog.open();
+        settingsDialog.focusInput();
+    }
+
+    private VBox sidebar() {
+        Button newTopic = new Button("New Topic");
+        newTopic.getStyleClass().addAll("button-primary", "button-new-topic");
+        newTopic.setGraphic(Icons.icon(Icons.Shape.PLUS, 20));
+        newTopic.setMaxWidth(Double.MAX_VALUE);
+        newTopic.setOnAction(event -> newTopic());
+
+        Label heading = new Label("TOPICS");
+        heading.getStyleClass().add("sidebar-heading");
+        ScrollPane topicScroll = new ScrollPane(topicList);
+        topicScroll.getStyleClass().add("topic-list-scroll");
+        topicScroll.setFitToWidth(true);
+        topicScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        VBox.setVgrow(topicScroll, Priority.ALWAYS);
+
+        Button settings = new Button("Settings");
+        settings.getStyleClass().add("sidebar-settings");
+        settings.setGraphic(Icons.icon(Icons.Shape.GEAR, 22));
+        settings.setMaxWidth(Double.MAX_VALUE);
+        settings.setOnAction(event -> openSettings());
+        VBox footer = new VBox(settings);
+        footer.getStyleClass().add("sidebar-footer");
+
+        VBox sidebar = new VBox(newTopic, heading, topicScroll, footer);
+        sidebar.getStyleClass().add("sidebar");
+        sidebar.setPrefWidth(280);
+        sidebar.setMinWidth(220);
+        return sidebar;
+    }
+
+    /** "New Topic": back to the launcher; no topic is highlighted any more. */
+    private void newTopic() {
+        openTopicId = null;
+        showTopics();
+        show(Screen.LAUNCHER);
+        startupView.focusInput();
+    }
+
+    /**
+     * Asks for a saved topic; its result switches to the graph or shows an error.
+     *
+     * @param topicId the topic's id
+     */
+    private void loadTopic(String topicId) {
+        requestedTopicId = topicId;
+        loadTopicController.execute(topicId);
+    }
+
+    private void onStartupChanged(StartupViewState state) {
+        topics = state.topics();
+        showTopics();
+        if (state.nonFatalErrorMessage() != null) {
+            requestedTopicId = null;
+            showBanner(errorBanner, MessageBanner.Kind.ERROR, state.nonFatalErrorMessage(), null, null);
+        } else {
+            hideBanner(errorBanner);
+        }
+        if (state.errorMessage() != null && !fatalShown) {
+            fatalShown = true;
+            showFatal(state.errorMessage());
+        }
+    }
+
+    /**
+     * Switches to the graph when a created or loaded topic arrives. A created
+     * topic has a new root; a loaded one was asked for from the sidebar (it
+     * may be the topic already shown).
+     *
+     * @param state the graph's new state
+     */
+    private void onTopicChanged(TopicViewState state) {
+        TopicDto topic = state.topic();
+        if (topic == null) {
+            shownRootNodeId = null;
+            return;
+        }
+        boolean newRoot = !topic.rootNodeId().equals(shownRootNodeId);
+        shownRootNodeId = topic.rootNodeId();
+        if (requestedTopicId != null) {
+            openTopicId = requestedTopicId;
+            requestedTopicId = null;
+        } else if (newRoot) {
+            openTopicId = null;
+        } else {
+            return;
+        }
+        showTopics();
+        show(Screen.GRAPH);
+    }
+
+    private void onNodeDetailChanged(NodeDetailViewState state) {
+        if (current == Screen.NODE_DETAIL && state.openedNode() == null && state.errorMessage() == null) {
+            show(Screen.GRAPH);
+        }
+    }
+
+    private void onConversationChanged(ConversationViewState state) {
+        if (current == Screen.CONVERSATION && state.conversation() == null && state.errorMessage() == null) {
+            show(Screen.GRAPH);
+        }
+    }
+
+    private void onNoticeChanged(NoticeViewState notice) {
+        if (notice.message() == null) {
+            hideBanner(noticeBanner);
+            return;
+        }
+        String action = notice.offerSettings() ? "Open Settings" : null;
+        Runnable onAction = notice.offerSettings() ? this::openSettings : null;
+        showBanner(noticeBanner, MessageBanner.Kind.ERROR, notice.message(), action, onAction);
+    }
+
+    /**
+     * Shows the fatal error with OK only; OK shuts the app down.
+     *
+     * @param message the error
+     */
+    private void showFatal(String message) {
+        ConfirmDialog dialog = new ConfirmDialog(message, "Irminsul can't continue, so this window will close.",
+                List.of(), "OK", null, false);
+        dialog.setOnConfirm(onExit);
+        showDialog(dialog);
+    }
+
+    /** Rebuilds the sidebar's topic list, highlighting the topic shown. */
+    private void showTopics() {
+        topicList.getChildren().clear();
+        if (topics.isEmpty()) {
+            Label empty = new Label(NO_TOPICS);
+            empty.getStyleClass().add("sidebar-empty");
+            empty.setWrapText(true);
+            topicList.getChildren().add(empty);
+            return;
+        }
+        for (TopicSummary topic : topics) {
+            Button item = new Button(topic.name());
+            item.getStyleClass().add("topic-item");
+            if (topic.id().equals(openTopicId) && current != Screen.LAUNCHER) {
+                item.getStyleClass().add("selected");
+            }
+            item.setGraphic(Icons.icon(Icons.Shape.FILE, 20));
+            item.setMaxWidth(Double.MAX_VALUE);
+            if (topic.updatedAt() != null) {
+                item.setTooltip(new Tooltip("Updated " + UPDATED_AT.format(topic.updatedAt())));
+            }
+            item.setOnAction(event -> loadTopic(topic.id()));
+            topicList.getChildren().add(item);
+        }
+    }
+
+    private void show(Screen screen) {
+        current = screen;
+        screens.forEach((name, node) -> node.setVisible(name == screen));
+        showTopics();
+    }
+
+    private void showBanner(MessageBanner banner, MessageBanner.Kind kind, String text, String actionLabel,
+            Runnable onAction) {
+        banner.show(kind, text, actionLabel, onAction);
+        showBanners();
+    }
+
+    private void hideBanner(MessageBanner banner) {
+        banner.hide();
+        showBanners();
+    }
+
+    /** Gives the banner area space only while a banner is shown. */
+    private void showBanners() {
+        boolean any = noticeBanner.isShowing() || errorBanner.isShowing() || successBanner.isShowing();
+        bannerArea.setVisible(any);
+        bannerArea.setManaged(any);
+    }
+}
