@@ -19,7 +19,7 @@ public class NodeDao {
             """;
 
     private static final String FIND_BY_NODE_ID = """
-            SELECT topic_id, title, overview, state, expanded
+            SELECT title, overview, state, expanded
             FROM nodes
             WHERE id = ?
             """;
@@ -67,7 +67,6 @@ public class NodeDao {
                     return Optional.of(node);
                 }
                 return Optional.empty();
-    
             }
         }
     }
