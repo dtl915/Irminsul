@@ -184,6 +184,54 @@ class OpenAiLlmGatewayTest {
         assertEquals(List.of("Subgroups"), result.children());
     }
 
+    /** The node's own title and its parent are dropped, ignoring case, so no duplicate node is made. */
+    @Test
+    void dropsTheNodeAndItsParent() {
+        ConceptNode subgroups = new ConceptNode("Subgroups");
+        topic.addChild(rootId, subgroups);
+        answerWith(List.of("groups", "Sets"), List.of("SUBGROUPS", "Cosets"));
+
+        ExpansionResult result = gateway.expand(topic, subgroups.getId());
+
+        assertEquals(List.of("Sets"), result.prereqs());
+        assertEquals(List.of("Cosets"), result.children());
+    }
+
+    /** A child the node already has isn't added again. */
+    @Test
+    void dropsExistingChildren() {
+        topic.addChild(rootId, new ConceptNode("Subgroups"));
+        answerWith(List.of(), List.of("Subgroups", "Cosets"));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("Cosets"), result.children());
+    }
+
+    /** A title repeated in the same list, or in both lists, is kept once, as a prerequisite. */
+    @Test
+    void keepsEachNewTitleOnce() {
+        answerWith(List.of("Sets", " sets "), List.of("Sets", "Cosets", "Cosets"));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("Sets"), result.prereqs());
+        assertEquals(List.of("Cosets"), result.children());
+    }
+
+    /** Dropped titles don't count toward the limit, so the model isn't asked again for them. */
+    @Test
+    void droppedTitlesDoNotCountTowardTheLimit() {
+        List<String> children = new ArrayList<>(titles("Child", 5));
+        children.add("Groups");
+        answerWith(List.of(), children);
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals(List.of("expand"), gateway.calls);
+        assertEquals(titles("Child", 5), result.children());
+    }
+
     /** Blank titles don't count toward the limit, so the model isn't asked again for them. */
     @Test
     void blankTitlesDoNotCountTowardTheLimit() {
