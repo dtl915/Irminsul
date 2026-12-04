@@ -83,5 +83,32 @@ abstract class TopicRepositoryContractTest extends RepositoryContract {
         assertSame(loaded, topics.getCurrentTopic());
     }
 
+    // ---------- several topics ----------
+
+    @Test
+    void savingOneTopicLeavesAnotherUnchanged() {
+        Topic a = sampleTopic("A");
+        Topic b = sampleTopic("B");
+        topics.save(a);
+        topics.save(b);
+
+        a.getNode(a.getRootNodeId()).setTitle("A changed");
+        topics.save(a);
+
+        assertSameGraph(b, topics.loadTopic(b.getId()));
+    }
+
+    @Test
+    void listTopicsShowsTheMostRecentlySavedFirst() throws InterruptedException {
+        Topic older = sampleTopic("Older");
+        topics.save(older);
+        Thread.sleep(5);                     // so the two saves get different timestamps
+        Topic newer = sampleTopic("Newer");
+        topics.save(newer);
+
+        List<String> ids = topics.listTopics().stream().map(TopicSummary::id).toList();   // CHECK accessor
+        assertEquals(List.of(newer.getId(), older.getId()), ids);
+    }
+
 
 }
