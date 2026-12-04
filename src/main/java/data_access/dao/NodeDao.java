@@ -4,6 +4,7 @@ import java.sql.*;
 import java.util.*;
 
 import entity.ConceptNode;
+import entity.ConceptNode.States;
 
 public class NodeDao {
 
@@ -39,24 +40,27 @@ public class NodeDao {
             """;
 
 
-    public void upsertNode(String topicId, ConceptNode node) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    // Inserts the node, or updates it if a node with the same ID already exists.
+    // The update keeps the row so its edges and messages are preserved.
+    public void upsertNode(Connection conn, String topicId, ConceptNode node) throws SQLException {
+        try (PreparedStatement s = conn.prepareStatement(UPSERT_NODE)) {
+            s.setString(1, node.getId());
+            s.setString(2, topicId);
+            s.setString(3, node.getTitle());
+            s.setString(4, node.getOverview());
+            s.setString(5, node.getState().name());
+            s.setBoolean(6, node.isExpanded());
+            s.executeUpdate();
+        }
     }
 
-    public Optional<ConceptNode> getNode(String nodeId) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
 
-    public Optional<String> getTopicIdByNode(String nodeId) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
 
-    public List<ConceptNode> getNodesByTopic(String topicId) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    public void deleteNode(String nodeId) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public void deleteNode(Connection conn, String nodeId) throws SQLException {
+        try (PreparedStatement s = conn.prepareStatement(DELETE_NODE)) {
+            s.setString(1, nodeId);
+            s.executeUpdate();
+        }
     }
 
 }
