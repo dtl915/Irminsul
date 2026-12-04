@@ -55,6 +55,7 @@ class LlmPromptsTest {
     @Test
     void questionsCheckExamplesFirst() {
         assertTrue(LlmPrompts.QUESTION_SYSTEM.contains("Never correct yourself in the middle of an answer"));
+        assertTrue(LlmPrompts.QUESTION_SYSTEM.contains("Don't use headings"));
     }
 
     /** The expansion request names the topic, the concept, its prerequisites and its existing children (C3). */
