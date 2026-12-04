@@ -42,7 +42,7 @@ public final class DeepSeekSmokeRun {
     private static final String DEFAULT_MODEL = "deepseek-flash";
     /** Topics of different kinds, tried when no topic is given as an argument. */
     private static final List<String> DEFAULT_ROOTS = List.of(
-            "Calculus", "Quantum entanglement", "Cognitive dissonance", "Impressionism", "Hash tables");
+            "Hash tables", "Quantum entanglement", "Game theory", "Plate tectonics", "Bayesian inference");
     /** Words an overview shouldn't use, since it should talk about the subject only. */
     private static final List<String> META_WORDS = List.of(
             "graph", "overview", "sub-concept", "subconcept", "prerequisite");
