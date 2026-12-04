@@ -79,5 +79,28 @@ class NodeDaoTest extends DaoTestBase {
         assertTrue(nodeDao.getNode(conn, "no-such-node").isEmpty());
     }
 
+    @Test
+    void deleteNodeCascadesToItsEdgesAndMessages() throws SQLException {
+        ConceptNode root = new ConceptNode("Recursion");
+        ConceptNode child = new ConceptNode("Base case");
+        Topic topic = new Topic("Recursion", root);
+        topic.addChild(root.getId(), child);
+        insertTopic(topic, 1);
+        messageDao.appendMessage(conn, child.getId(),
+                new Message(Message.Role.USER, "bye", Instant.ofEpochMilli(1)));
 
+        nodeDao.deleteNode(conn, child.getId());
+
+        assertTrue(nodeDao.getNode(conn, child.getId()).isEmpty());
+        assertEquals(0, count("SELECT COUNT(*) FROM edges"));
+        assertEquals(0, count("SELECT COUNT(*) FROM messages"));
+    }
+
+    @Test
+    void rootCannotBeDeletedWhileItsTopicExists() throws SQLException {
+        ConceptNode root = new ConceptNode("Recursion");
+        insertTopic(new Topic("Recursion", root), 1);
+
+        assertThrows(SQLException.class, () -> nodeDao.deleteNode(conn, root.getId()));
+    }
 }
