@@ -7,14 +7,16 @@ import entity.Edge;
 public class EdgeDao {
 
     private static final String ADD_EDGE = """
-            INSERT OR IGNORE INTO edges (topic_id, from_node_id, to_node_id)
+            INSERT INTO edges (topic_id, from_node_id, to_node_id)
             VALUES (?, ?, ?)
+            ON CONFLICT (from_node_id, to_node_id) DO NOTHING
             """;
     
     private static final String GET_EDGES_BY_TOPIC = """
             SELECT from_node_id, to_node_id
             FROM edges
             WHERE topic_id = ?
+            ORDER BY rowid
             """;
 
     /** add edge if absent in database */
