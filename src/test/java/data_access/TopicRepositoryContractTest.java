@@ -41,5 +41,47 @@ abstract class TopicRepositoryContractTest extends RepositoryContract {
         assertThrows(RepositoryException.class, () -> topics.save(null));
     }
 
+    // ---------- save and load ----------
+
+    @Test
+    void saveThenLoadReturnsTheSameGraph() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+
+        assertSameGraph(topic, topics.loadTopic(topic.getId()));
+    }
+
+    @Test
+    void changesAreNotStoredUntilSaved() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+
+        Topic loaded = topics.loadTopic(topic.getId());
+        loaded.getNode(root.getId()).setTitle("Changed");              // not saved
+
+        assertEquals("Recursion", topics.loadTopic(topic.getId()).getNode(root.getId()).getTitle());
+    }
+
+    @Test
+    void savingAgainUpdatesWithoutDuplicating() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+        topic.getNode(root.getId()).setTitle("Recursion basics");
+        topics.save(topic);
+
+        assertEquals("Recursion basics", topics.loadTopic(topic.getId()).getNode(root.getId()).getTitle());
+        assertEquals(1, topics.listTopics().size());
+    }
+
+    @Test
+    void saveAndLoadBothSetTheCurrentTopic() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+        assertEquals(topic.getId(), topics.getCurrentTopic().getId());
+
+        Topic loaded = topics.loadTopic(topic.getId());
+        assertSame(loaded, topics.getCurrentTopic());
+    }
+
 
 }
