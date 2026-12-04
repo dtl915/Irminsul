@@ -23,7 +23,6 @@ import use_case.exceptions.LLMException;
 import use_case.exceptions.MissingSettingsException;
 import use_case.gateway.ConceptContext;
 import use_case.gateway.ExpansionResult;
-import use_case.share.ChildTitlesContextBuilder;
 
 /**
  * Tests for the requests {@link OpenAiLlmGateway} sends: reading the model's
@@ -48,7 +47,7 @@ class OpenAiLlmGatewayRequestTest {
     @BeforeEach
     void setUp() {
         chat = new FakeChatClient();
-        gateway = new OpenAiLlmGateway(chat, new ChildTitlesContextBuilder());
+        gateway = new OpenAiLlmGateway(chat);
         ConceptNode root = new ConceptNode("Groups");
         topic = new Topic("Groups", root);
         rootId = root.getId();
@@ -157,7 +156,10 @@ class OpenAiLlmGatewayRequestTest {
         List<ChatMessage> first = chat.requests.get(0);
         List<ChatMessage> second = chat.requests.get(1);
         assertEquals(first, second.subList(0, first.size()));
-        assertTrue(second.size() > first.size());
+        ChatMessage previousAnswer = second.get(first.size());
+        assertEquals(ChatMessage.Role.ASSISTANT, previousAnswer.role());
+        assertTrue(previousAnswer.content().contains("Child 7"));
+        assertTrue(lastMessageOf(second).contains("7 sub-concepts"));
     }
 
     // ----- regenerate -----
