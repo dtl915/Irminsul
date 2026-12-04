@@ -1,6 +1,7 @@
 package data_access;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,13 +30,19 @@ import use_case.share.TitleOverviewContextBuilder;
  *
  * <p>Set the environment variable {@code DEEPSEEK_API_KEY} before running it.
  * {@code DEEPSEEK_MODEL} is optional and defaults to {@value #DEFAULT_MODEL}.
- * The first program argument, if any, is the root concept to try.
+ * The program arguments, if any, are the root concepts to try; otherwise a
+ * few topics of different kinds are tried.
  */
 public final class DeepSeekSmokeRun {
 
     private static final String BASE_URL = "https://api.deepseek.com";
     private static final String DEFAULT_MODEL = "deepseek-flash";
-    private static final String DEFAULT_ROOT = "Linear algebra";
+    /** Topics of different kinds, tried when no topic is given as an argument. */
+    private static final List<String> DEFAULT_ROOTS = List.of(
+            "Neural networks", "French Revolution", "Photosynthesis", "Pythagorean theorem");
+    /** Words an overview shouldn't use, since it should talk about the subject only. */
+    private static final List<String> META_WORDS = List.of(
+            "graph", "overview", "sub-concept", "subconcept", "prerequisite");
 
     private DeepSeekSmokeRun() {
     }
@@ -53,9 +60,9 @@ public final class DeepSeekSmokeRun {
             return;
         }
         String model = System.getenv().getOrDefault("DEEPSEEK_MODEL", DEFAULT_MODEL);
-        String rootTitle = DEFAULT_ROOT;
+        List<String> roots = DEFAULT_ROOTS;
         if (args.length > 0) {
-            rootTitle = args[0];
+            roots = List.of(args);
         }
 
         ProviderSettings settings = new ProviderSettings(BASE_URL, model, apiKey);
@@ -63,6 +70,25 @@ public final class DeepSeekSmokeRun {
         System.out.println("Model: " + model);
         checkThinking(apiKey, model);
 
+        for (String rootTitle : roots) {
+            System.out.println();
+            System.out.println("######################################## TOPIC: " + rootTitle);
+            try {
+                tryTopic(gateway, rootTitle);
+            } catch (RuntimeException e) {
+                System.out.println("!!! FAILED: " + e);
+            }
+        }
+    }
+
+    /**
+     * Expands a root and its first child, regenerates the root's overview,
+     * and asks two questions about the root, printing each answer.
+     *
+     * @param gateway   the gateway
+     * @param rootTitle the root concept of the topic
+     */
+    private static void tryTopic(OpenAiLlmGateway gateway, String rootTitle) {
         ConceptNode root = new ConceptNode(rootTitle);
         Topic topic = new Topic(rootTitle, root);
 
@@ -83,12 +109,35 @@ public final class DeepSeekSmokeRun {
         long start = System.currentTimeMillis();
         String newOverview = gateway.regenerate(regenerateContext);
         printTime(start);
+        printChecks(newOverview);
         System.out.println(newOverview);
 
         Conversation conversation = new Conversation(root.getId());
         ConceptContext questionContext = new TitleOverviewContextBuilder().build(topic, root.getId());
-        ask(gateway, questionContext, conversation, "Can you give me a simple example with numbers?");
+        ask(gateway, questionContext, conversation, "Can you give me a concrete example?");
         ask(gateway, questionContext, conversation, "What's a good recipe for banana bread?");
+    }
+
+    /**
+     * Prints the automatic checks on an overview: its length in words, and
+     * the rules from the prompt that are easy to check by program.
+     *
+     * @param overview the overview
+     */
+    private static void printChecks(String overview) {
+        int words = overview.split("\\s+").length;
+        String lower = overview.toLowerCase();
+        List<String> found = new ArrayList<>();
+        for (String word : META_WORDS) {
+            if (lower.contains(word)) {
+                found.add(word);
+            }
+        }
+        boolean startsWithHeading = overview.startsWith("#");
+
+        System.out.println("[check] words: " + words + (words > 850 ? "  <-- over the limit" : ""));
+        System.out.println("[check] may mention the app: " + (found.isEmpty() ? "no" : "YES " + found));
+        System.out.println("[check] starts with a heading: " + (startsWithHeading ? "YES" : "no"));
     }
 
     /**
@@ -156,6 +205,7 @@ public final class DeepSeekSmokeRun {
         printTime(start);
         System.out.println("Prerequisites: " + result.prereqs());
         System.out.println("Children:      " + result.children());
+        printChecks(result.overview());
         System.out.println("Overview:\n" + result.overview());
         return result;
     }
