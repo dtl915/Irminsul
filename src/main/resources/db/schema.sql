@@ -43,7 +43,7 @@ CREATE TABLE messages(
     node_id       TEXT      NOT NULL,
     sender_role   TEXT      NOT NULL CHECK (sender_role IN ('USER', 'ASSISTANT')),
     content       TEXT      NOT NULL CHECK (length(trim(content)) > 0),
-    send_at       INTEGER   NOT NULL,
+    sent_at       INTEGER   NOT NULL,
 
     FOREIGN KEY (node_id) REFERENCES nodes (id) ON DELETE CASCADE
 );
