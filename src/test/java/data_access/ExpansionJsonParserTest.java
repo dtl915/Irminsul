@@ -34,12 +34,41 @@ class ExpansionJsonParserTest {
         assertEquals(List.of(), result.children());
     }
 
-    /** Entries that aren't strings are skipped. */
+    /** Entries that aren't titles are skipped. */
     @Test
-    void skipsEntriesThatAreNotStrings() throws InvalidAnswerException {
+    void skipsEntriesThatAreNotTitles() throws InvalidAnswerException {
         ExpansionResult result = ExpansionJsonParser.parse("{\"overview\": \"O\", \"children\": [\"A\", 3, {}, \"B\"]}");
 
         assertEquals(List.of("A", "B"), result.children());
+    }
+
+    /** Entries written as objects give their title or name. */
+    @Test
+    void readsTitlesFromObjects() throws InvalidAnswerException {
+        String json = """
+                {"overview": "O", "prerequisites": [{"title": "Sets"}],
+                 "children": [{"name": "Priors", "why": "..."}, "Posteriors"]}""";
+
+        ExpansionResult result = ExpansionJsonParser.parse(json);
+
+        assertEquals(List.of("Sets"), result.prereqs());
+        assertEquals(List.of("Priors", "Posteriors"), result.children());
+    }
+
+    /** An answer with neither list, likely using other key names, is rejected. */
+    @Test
+    void rejectsAnAnswerWithNeitherList() {
+        String json = "{\"overview\": \"O\", \"prereqs\": [\"A\"], \"subconcepts\": [\"B\"]}";
+
+        assertThrows(InvalidAnswerException.class, () -> ExpansionJsonParser.parse(json));
+    }
+
+    /** A list whose entries are all unusable is rejected rather than read as empty. */
+    @Test
+    void rejectsAListWithNoUsableTitles() {
+        String json = "{\"overview\": \"O\", \"children\": [3, {\"id\": 1}]}";
+
+        assertThrows(InvalidAnswerException.class, () -> ExpansionJsonParser.parse(json));
     }
 
     /** JSON wrapped in a markdown code block is still read. */
@@ -77,6 +106,14 @@ class ExpansionJsonParserTest {
         assertThrows(InvalidAnswerException.class, () -> ExpansionJsonParser.parse("{\"overview\": \" \"}"));
         assertThrows(InvalidAnswerException.class, () -> ExpansionJsonParser.parse("{\"overview\": 5}"));
         assertThrows(InvalidAnswerException.class, () -> ExpansionJsonParser.parse("{\"children\": []}"));
+    }
+
+    /** An explicit empty list is fine: a leaf has no children. */
+    @Test
+    void acceptsExplicitEmptyLists() throws InvalidAnswerException {
+        ExpansionResult result = ExpansionJsonParser.parse("{\"overview\": \"O\", \"prerequisites\": [], \"children\": []}");
+
+        assertEquals(List.of(), result.children());
     }
 
     /** A list given as something else, such as a string, is rejected. */
