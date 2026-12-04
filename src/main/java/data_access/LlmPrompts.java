@@ -10,75 +10,145 @@ import use_case.gateway.ExpansionResult;
 /**
  * The messages sent to the model for each kind of request.
  *
- * <p>TODO(prompts): the wording here is a placeholder so that the gateway
- * works end to end. The real prompts are still to be decided together (C3).
- * Whatever they say, the expansion prompts must mention JSON (OpenAI's JSON
- * mode requires it) and ask for the keys in {@link ExpansionJsonParser}.
+ * <p>Every system prompt starts with {@link #BASE}: who the student is, the
+ * language (N9), and how to write markdown and math. Math uses {@code $...$}
+ * and {@code $$...$$}, which commonmark leaves untouched; the view's KaTeX
+ * auto-render must be set up for the same delimiters (Q16).
  */
 final class LlmPrompts {
+
+    /** The most prerequisites or children an expansion may have (C10). */
+    private static final int MAX = OpenAiLlmGateway.MAX_NEIGHBOURS;
+
+    /** The start of every system prompt. */
+    static final String BASE = """
+            You are the tutor in Irminsul, a study app where a student learns a topic \
+            as a graph of concepts. The student is a university student who is new to the topic. \
+            Write in English.
+
+            Formatting:
+            - Use Markdown.
+            - Write math in LaTeX: inline math between single dollar signs, like $x^2$, \
+            and display math between double dollar signs, like $$\\sum_{i=1}^{n} i$$.
+            - Don't use \\( \\), \\[ \\] or HTML.
+            """;
+
+    /** Rules shared by every overview, whether from an expansion or a regeneration (C5, C12). */
+    private static final String OVERVIEW_RULES = """
+            a few paragraphs, at most about 800 words. Explain what the concept is, \
+            why it matters and how it builds on what comes before it. Mention its sub-concepts only \
+            briefly, since each of them has its own overview. Don't start with a heading: the title \
+            is already shown above the overview.""";
+
+    /** System prompt for an expansion (UC-1, UC-2). */
+    static final String EXPANSION_SYSTEM = BASE + """
+
+            Your task is to expand one concept of the graph. In the graph, a concept builds on its \
+            prerequisites, and its sub-concepts build on it.
+
+            Answer with one JSON object with exactly these keys:
+            - "%s": a Markdown overview of the concept: %s
+            - "%s": the titles of the concepts the student should understand first, that is, \
+            more basic concepts this one builds on. At most %d, the most important first.
+            - "%s": the titles of the concept's sub-concepts, that is, more specific concepts, \
+            parts or applications that build on it. At most %d, the most important first. \
+            Use an empty list if the concept can't usefully be broken down further.
+
+            Rules for titles:
+            - Each title is a short noun phrase that makes sense on its own, such as "Group homomorphism".
+            - No numbering, explanations or Markdown in titles.
+            - Don't repeat the concept itself, or anything already listed as its prerequisites \
+            or sub-concepts.
+            - A concept is never both a prerequisite and a sub-concept.
+
+            Example of the format:
+            {"%s": "...", "%s": ["Sets", "Binary operations"], "%s": ["Subgroups", "Group homomorphisms"]}
+            """.formatted(
+                    ExpansionJsonParser.OVERVIEW, OVERVIEW_RULES,
+                    ExpansionJsonParser.PREREQUISITES, MAX,
+                    ExpansionJsonParser.CHILDREN, MAX,
+                    ExpansionJsonParser.OVERVIEW, ExpansionJsonParser.PREREQUISITES,
+                    ExpansionJsonParser.CHILDREN);
+
+    /** System prompt for a regeneration (UC-4, C14 to C17). */
+    static final String REGENERATION_SYSTEM = BASE + """
+
+            Your task is to rewrite the overview of one concept of the graph so that it fits the \
+            concept's current sub-concepts. Write %s
+
+            Answer with the overview only, with no introduction such as "Here is the overview".
+            """.formatted(OVERVIEW_RULES);
+
+    /** System prompt for a follow-up question (UC-10); the concept is added after it. */
+    static final String QUESTION_SYSTEM = BASE + """
+
+            The student is studying the concept below and asks follow-up questions about it.
+
+            How to answer:
+            - Answer clearly and concisely. Go into more detail only when the student asks for it.
+            - Relate the answer to this concept where it helps.
+            - If the question is about another concept of the topic that would fit better elsewhere \
+            in the graph, answer it briefly, then suggest adding it as a sub-concept or asking \
+            about it on that concept's page.
+            - If the question has nothing to do with the topic, reply in one or two sentences \
+            and steer the student back to this concept.
+            - Don't start with a heading.
+            """;
 
     private LlmPrompts() {
     }
 
     /**
-     * Messages asking for an expansion of a concept: an overview, up to
-     * {@value OpenAiLlmGateway#MAX_NEIGHBOURS} prerequisites and up to
-     * {@value OpenAiLlmGateway#MAX_NEIGHBOURS} children (C10).
+     * Messages asking for an expansion of a concept.
      *
-     * @param context what the model is told about the concept
+     * @param context the topic, the concept, and its prerequisites and existing children
      * @return the messages, oldest first
      */
-    static List<ChatMessage> expansion(ConceptContext context) {
-        String system = "You help a student learn a topic as a graph of concepts. "
-                + "Answer with a JSON object with the keys \"" + ExpansionJsonParser.OVERVIEW + "\" "
-                + "(a short markdown overview of the concept), \"" + ExpansionJsonParser.PREREQUISITES + "\" "
-                + "(titles of at most " + OpenAiLlmGateway.MAX_NEIGHBOURS + " concepts to know first) and \""
-                + ExpansionJsonParser.CHILDREN + "\" (titles of at most " + OpenAiLlmGateway.MAX_NEIGHBOURS
-                + " sub-concepts, or an empty list if there are none).";
+    static List<ChatMessage> expansion(ExpansionContext context) {
         String user = "Expand this concept.\n" + describe(context);
-        return List.of(ChatMessage.system(system), ChatMessage.user(user));
+        return List.of(ChatMessage.system(EXPANSION_SYSTEM), ChatMessage.user(user));
     }
 
     /**
      * Messages asking again for an expansion that had too many prerequisites
      * or children (UC-1 4a). They repeat the first request, then the model's
-     * answer, then ask for a shorter one.
+     * answer, then ask for a shorter one. The overview may be rewritten too.
      *
-     * @param context        what the model is told about the concept
+     * @param context        the topic, the concept, and its prerequisites and existing children
      * @param previousResult the expansion that was too long
      * @return the messages, oldest first
      */
-    static List<ChatMessage> reExpansion(ConceptContext context, ExpansionResult previousResult) {
+    static List<ChatMessage> reExpansion(ExpansionContext context, ExpansionResult previousResult) {
         List<ChatMessage> messages = new ArrayList<>(expansion(context));
-
-        String previousAnswer = "Prerequisites: " + previousResult.prereqs()
-                + "\nChildren: " + previousResult.children();
+        String previousAnswer = ExpansionJsonParser.toJson(previousResult);
         messages.add(ChatMessage.assistant(previousAnswer));
 
-        String request = "That is too many. Give the same JSON object again with at most "
-                + OpenAiLlmGateway.MAX_NEIGHBOURS + " prerequisites and at most "
-                + OpenAiLlmGateway.MAX_NEIGHBOURS + " children, keeping the most important ones.";
+        int prereqCount = previousResult.prereqs().size();
+        int childCount = previousResult.children().size();
+        String request = "Your answer has " + prereqCount + " prerequisites and " + childCount
+                + " sub-concepts, but at most " + MAX + " of each are allowed. "
+                + "Answer again with the same JSON object, keeping only the most important ones. "
+                + "You may revise the overview to match.";
         messages.add(ChatMessage.user(request));
         return messages;
     }
 
     /**
-     * Messages asking for a new overview that matches the concept's current
-     * children (C14 to C17).
+     * Messages asking for a new overview that fits the concept's current children.
      *
-     * @param context the concept's title and its children's titles
+     * @param context the concept's title and its children's titles (C16)
      * @return the messages, oldest first
      */
     static List<ChatMessage> regeneration(ConceptContext context) {
-        String system = "You help a student learn a topic as a graph of concepts. "
-                + "Write a short markdown overview of the concept that fits its sub-concepts. "
-                + "Answer with the overview only.";
-        String user = "Write a new overview for this concept.\n" + describe(context);
-        return List.of(ChatMessage.system(system), ChatMessage.user(user));
+        StringBuilder user = new StringBuilder();
+        user.append("Write a new overview for this concept.\n");
+        user.append("Concept: ").append(context.title()).append('\n');
+        user.append(listLine("Its sub-concepts", context.relatedTitles()));
+        return List.of(ChatMessage.system(REGENERATION_SYSTEM), ChatMessage.user(user.toString()));
     }
 
     /**
-     * Messages asking a follow-up question about a concept (UC-10).
+     * Messages asking a follow-up question about a concept.
      *
      * @param context  the concept's title and overview
      * @param history  the earlier messages of the conversation to send, oldest first
@@ -86,16 +156,50 @@ final class LlmPrompts {
      * @return the messages, oldest first
      */
     static List<ChatMessage> question(ConceptContext context, List<Message> history, String question) {
-        String system = "You help a student learn a topic as a graph of concepts. "
-                + "Answer the student's questions about this concept in markdown.\n" + describe(context);
+        StringBuilder system = new StringBuilder(QUESTION_SYSTEM);
+        system.append("\nConcept: ").append(context.title());
+        String overview = context.overview();
+        if (overview != null && !overview.isBlank()) {
+            system.append("\nOverview of the concept:\n").append(overview);
+        }
 
         List<ChatMessage> messages = new ArrayList<>();
-        messages.add(ChatMessage.system(system));
+        messages.add(ChatMessage.system(system.toString()));
         for (Message message : history) {
             messages.add(toChatMessage(message));
         }
         messages.add(ChatMessage.user(question));
         return messages;
+    }
+
+    /**
+     * Writes out what the model is told about a concept to expand.
+     *
+     * @param context the concept's context
+     * @return the description, one part per line
+     */
+    private static String describe(ExpansionContext context) {
+        StringBuilder text = new StringBuilder();
+        text.append("Topic: ").append(context.topicName()).append('\n');
+        text.append("Concept to expand: ").append(context.title()).append('\n');
+        text.append(listLine("Already listed as its prerequisites", context.prereqTitles()));
+        text.append(listLine("Already listed as its sub-concepts", context.childTitles()));
+        return text.toString();
+    }
+
+    /**
+     * Writes one labelled line listing some titles.
+     *
+     * @param label  what the titles are
+     * @param titles the titles, possibly empty
+     * @return the line, ending with a newline; "(none)" if there are no titles
+     */
+    private static String listLine(String label, List<String> titles) {
+        String list = "(none)";
+        if (titles != null && !titles.isEmpty()) {
+            list = String.join(", ", titles);
+        }
+        return label + ": " + list + "\n";
     }
 
     /**
@@ -109,27 +213,5 @@ final class LlmPrompts {
             return ChatMessage.user(message.content());
         }
         return ChatMessage.assistant(message.content());
-    }
-
-    /**
-     * Writes out what the model is told about a concept. Empty parts are left out.
-     *
-     * @param context the concept's context
-     * @return the description, one part per line
-     */
-    private static String describe(ConceptContext context) {
-        StringBuilder text = new StringBuilder();
-        text.append("Concept: ").append(context.title());
-
-        String overview = context.overview();
-        if (overview != null && !overview.isBlank()) {
-            text.append("\nOverview: ").append(overview);
-        }
-
-        List<String> related = context.relatedTitles();
-        if (related != null && !related.isEmpty()) {
-            text.append("\nSub-concepts: ").append(String.join(", ", related));
-        }
-        return text.toString();
     }
 }

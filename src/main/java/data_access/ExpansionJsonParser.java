@@ -6,6 +6,8 @@ import java.util.List;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import use_case.gateway.ExpansionResult;
 
@@ -54,6 +56,27 @@ final class ExpansionJsonParser {
         List<String> prereqs = titlesAt(root, PREREQUISITES);
         List<String> children = titlesAt(root, CHILDREN);
         return new ExpansionResult(overview, prereqs, children);
+    }
+
+    /**
+     * Writes an expansion as the JSON object the model is asked for, so that
+     * the model can be shown its own earlier answer.
+     *
+     * @param expansion the expansion
+     * @return the JSON text
+     */
+    static String toJson(ExpansionResult expansion) {
+        ObjectNode root = MAPPER.createObjectNode();
+        root.put(OVERVIEW, expansion.overview());
+        ArrayNode prereqs = root.putArray(PREREQUISITES);
+        for (String title : expansion.prereqs()) {
+            prereqs.add(title);
+        }
+        ArrayNode children = root.putArray(CHILDREN);
+        for (String title : expansion.children()) {
+            children.add(title);
+        }
+        return root.toString();
     }
 
     /**
