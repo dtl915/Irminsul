@@ -18,7 +18,6 @@ import use_case.exceptions.RepositoryException;
 public class JdbcTopicRepository implements TopicRepository {
 
     private final SqliteDatabase database;
-    private final Connection connection;
     private final TopicDao topicDao = new TopicDao();
     private final NodeDao nodeDao = new NodeDao();
     private final EdgeDao edgeDao = new EdgeDao();
