@@ -2,6 +2,7 @@ package interface_adapter.delete_node;
 
 import java.util.*;
 
+import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import use_case.delete_node.DeleteConfirmationData;
@@ -12,10 +13,21 @@ public class DeleteNodePresenter implements DeleteNodeOutputBoundary {
 
     private final TopicViewModel topicViewModel;
     private final NodeDetailViewModel nodeDetailViewModel;
+    private final ConversationViewModel conversationViewModel;
 
-    public DeleteNodePresenter (TopicViewModel topicViewModel, NodeDetailViewModel nodeDetailViewModel) {
+    /**
+     * Creates the presenter.
+     *
+     * @param topicViewModel        the view model of the graph
+     * @param nodeDetailViewModel   the view model of the node detail panel
+     * @param conversationViewModel the view model of the conversation, reset if
+     *                              its node is deleted
+     */
+    public DeleteNodePresenter (TopicViewModel topicViewModel, NodeDetailViewModel nodeDetailViewModel,
+            ConversationViewModel conversationViewModel) {
         this.topicViewModel = topicViewModel;
         this.nodeDetailViewModel = nodeDetailViewModel;
+        this.conversationViewModel = conversationViewModel;
     }
 
     @Override
@@ -27,6 +39,7 @@ public class DeleteNodePresenter implements DeleteNodeOutputBoundary {
             topicViewModel.setState(topicViewModel.getState().withoutPendingDelete());
         }
         nodeDetailViewModel.setState(nodeDetailViewModel.getState().withoutNodes(removedIds));
+        conversationViewModel.setState(conversationViewModel.getState().withoutNodes(removedIds));
     }
 
     @Override
