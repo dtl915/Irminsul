@@ -42,12 +42,12 @@ public class LoadTopicPresenter implements LoadTopicOutputBoundary {
     public void prepareSuccessView(LoadTopicOutputData outputData) {
         nodeVm.setState(NodeDetailViewState.empty());
         conversationVm.setState(ConversationViewState.empty());
-        startupVm.setState(startupVm.getState().withLoadError(null));
+        startupVm.setState(startupVm.getState().withNonFatalErrorMessage(null));
         topicVm.setState(topicVm.getState().withTopic(outputData.topic()));
     }
 
     @Override
     public void prepareFailView(String message) {
-        startupVm.setState(startupVm.getState().withLoadError(message));
+        startupVm.setState(startupVm.getState().withNonFatalErrorMessage(message));
     }
 }

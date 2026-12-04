@@ -61,7 +61,7 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
         nodeDetailVm.setState(NodeDetailViewState.empty());
         conversationVm.setState(ConversationViewState.empty());
         StartupViewState launcher = startupVm.getState();
-        startupVm.setState(launcher.withLoadError(null));
+        startupVm.setState(launcher.withNonFatalErrorMessage(null));
 
         TopicDto topic = outputData.topic();
         showGraph(topic);
@@ -76,7 +76,7 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
     @Override
     public void prepareFailView(String message) {
         StartupViewState launcher = startupVm.getState();
-        startupVm.setState(launcher.withLoadError(message));
+        startupVm.setState(launcher.withNonFatalErrorMessage(message));
     }
 
     /** Tells the user through the notice that no LLM provider is set, offering the settings screen. */
