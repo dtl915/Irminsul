@@ -42,10 +42,27 @@ public final class DeepSeekSmokeRun {
     private static final String DEFAULT_MODEL = "deepseek-flash";
     /** Topics of different kinds, tried when no topic is given as an argument. */
     private static final List<String> DEFAULT_ROOTS = List.of(
-            "Bayesian inference", "Organic chemistry", "Roman Empire", "Operating systems", "Music theory");
+            "Linear algebra", "French Revolution", "Photosynthesis",
+            "Calculus", "Quantum entanglement", "Cognitive dissonance", "Impressionism", "Hash tables",
+            "Game theory", "Plate tectonics", "Bayesian inference",
+            "Organic chemistry", "Roman Empire", "Operating systems", "Music theory");
     /** Words an overview shouldn't use, since it should talk about the subject only. */
     private static final List<String> META_WORDS = List.of(
             "graph", "overview", "sub-concept", "subconcept", "prerequisite");
+
+    /** The problems the checks found, one line each, for the summary at the end. */
+    private static final List<String> PROBLEMS = new ArrayList<>();
+    /** The topic being tried, for the summary. */
+    private static String currentTopic = "";
+    /** The step being run, for the summary. */
+    private static String currentStep = "";
+    /** How many requests were timed. */
+    private static int requestCount;
+    /** The total time of the timed requests, in seconds. */
+    private static double totalSeconds;
+    /** The longest request, in seconds, and where it happened. */
+    private static double slowestSeconds;
+    private static String slowestWhere = "";
 
     private DeepSeekSmokeRun() {
     }
@@ -78,11 +95,72 @@ public final class DeepSeekSmokeRun {
         for (String rootTitle : roots) {
             System.out.println();
             System.out.println("######################################## TOPIC: " + rootTitle);
+            currentTopic = rootTitle;
             try {
                 tryTopic(gateway, rootTitle);
             } catch (RuntimeException e) {
                 System.out.println("!!! FAILED: " + e);
+                note("FAILED: " + e);
             }
+        }
+        printSummary(roots.size());
+    }
+
+    /**
+     * Prints what the checks found across all topics, and how long the
+     * requests took.
+     *
+     * @param topicCount how many topics were tried
+     */
+    private static void printSummary(int topicCount) {
+        System.out.println();
+        System.out.println("######################################## SUMMARY");
+        System.out.println("Topics: " + topicCount + ", timed requests: " + requestCount);
+        if (requestCount > 0) {
+            double average = totalSeconds / requestCount;
+            System.out.printf("Average request: %.1f s, slowest: %.1f s (%s)%n",
+                    average, slowestSeconds, slowestWhere);
+        }
+        if (PROBLEMS.isEmpty()) {
+            System.out.println("Problems found by the checks: none");
+            return;
+        }
+        System.out.println("Problems found by the checks: " + PROBLEMS.size());
+        for (String problem : PROBLEMS) {
+            System.out.println("- " + problem);
+        }
+    }
+
+    /**
+     * Records a problem for the summary, with the topic and step it was found in.
+     *
+     * @param problem what is wrong
+     */
+    private static void note(String problem) {
+        PROBLEMS.add(currentTopic + " / " + currentStep + ": " + problem);
+    }
+
+    /**
+     * Checks a text for formatting the view can't show: math between
+     * {@code \\(} or {@code \\[}, heading lines, and paragraph breaks written
+     * as the characters backslash-n.
+     *
+     * @param text an overview or an answer
+     */
+    private static void checkFormat(String text) {
+        if (text.contains("\\(") || text.contains("\\[")) {
+            note("math between \\( or \\[");
+        }
+        boolean insideCode = false;
+        for (String line : text.split("\n")) {
+            if (line.strip().startsWith("```")) {
+                insideCode = !insideCode;
+            } else if (!insideCode && line.matches("\\s{0,3}#{1,6}\\s.*")) {
+                note("heading line: " + line.strip());
+            }
+        }
+        if (text.contains("\\n\\n")) {
+            note("paragraph break written as backslash-n");
         }
     }
 
@@ -141,6 +219,13 @@ public final class DeepSeekSmokeRun {
         }
         boolean startsWithHeading = overview.startsWith("#");
 
+        if (words > 850) {
+            note("overview has " + words + " words");
+        }
+        if (!found.isEmpty()) {
+            note("overview may mention the app " + found);
+        }
+        checkFormat(overview);
         System.out.println("[check] words: " + words + (words > 850 ? "  <-- over the limit" : ""));
         System.out.println("[check] may mention the app: " + (found.isEmpty() ? "no" : "YES " + found));
         System.out.println("[check] starts with a heading: " + (startsWithHeading ? "YES" : "no"));
@@ -211,6 +296,9 @@ public final class DeepSeekSmokeRun {
         printTime(start);
         printRepeats(result, otherTitles);
         boolean empty = result.prereqs().isEmpty() && result.children().isEmpty();
+        if (empty) {
+            note("no prerequisites and no children");
+        }
         System.out.println("[check] no prerequisites and no children: " + (empty ? "YES" : "no"));
         System.out.println("Prerequisites: " + result.prereqs());
         System.out.println("Children:      " + result.children());
@@ -251,6 +339,7 @@ public final class DeepSeekSmokeRun {
         long start = System.currentTimeMillis();
         String answer = gateway.askQuestion(context, conversation, question);
         printTime(start);
+        checkFormat(answer);
         System.out.println(answer);
         conversation.addMessage(Message.Role.USER, question, Instant.now());
         conversation.addMessage(Message.Role.ASSISTANT, answer, Instant.now());
@@ -273,6 +362,9 @@ public final class DeepSeekSmokeRun {
                     repeats.add(title);
                 }
             }
+        }
+        if (!repeats.isEmpty()) {
+            note("repeats titles from elsewhere in the topic " + repeats);
         }
         System.out.println("[check] repeats a title from elsewhere in the topic: "
                 + (repeats.isEmpty() ? "no" : "YES " + repeats));
@@ -303,6 +395,7 @@ public final class DeepSeekSmokeRun {
      * @param title the heading
      */
     private static void heading(String title) {
+        currentStep = title;
         System.out.println();
         System.out.println("==================== " + title);
     }
@@ -315,6 +408,12 @@ public final class DeepSeekSmokeRun {
     private static void printTime(long start) {
         double seconds = (System.currentTimeMillis() - start) / 1000.0;
         System.out.println("(" + seconds + " s)");
+        requestCount++;
+        totalSeconds += seconds;
+        if (seconds > slowestSeconds) {
+            slowestSeconds = seconds;
+            slowestWhere = currentTopic + " / " + currentStep;
+        }
     }
 
     /** Settings that always return the same provider, instead of the keyring. */
