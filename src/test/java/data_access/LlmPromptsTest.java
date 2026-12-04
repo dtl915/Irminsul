@@ -27,6 +27,7 @@ class LlmPromptsTest {
             assertTrue(system.contains("Write in English"));
             assertTrue(system.contains("single dollar signs"));
             assertTrue(system.contains("double dollar signs"));
+            assertTrue(system.contains("write amounts of money with the word"));
         }
     }
 
