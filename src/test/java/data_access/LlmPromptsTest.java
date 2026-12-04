@@ -17,7 +17,7 @@ import use_case.gateway.ExpansionResult;
 class LlmPromptsTest {
 
     private static final ExpansionContext NODE = new ExpansionContext(
-            "Abstract algebra", "Subgroups", List.of("Groups"), List.of("Cosets"));
+            "Abstract algebra", "Subgroups", List.of("Groups"), List.of("Cosets"), List.of("Rings"));
 
     /** Every system prompt sets the language and the math delimiters the view renders (N9, Q16). */
     @Test
@@ -51,6 +51,12 @@ class LlmPromptsTest {
         }
     }
 
+    /** Every prompt asks the model not to guess figures, dates or names. */
+    @Test
+    void everyPromptAsksForAccuracy() {
+        assertTrue(LlmPrompts.BASE.contains("never guess one"));
+    }
+
     /** Answers to questions check worked examples before writing them. */
     @Test
     void questionsCheckExamplesFirst() {
@@ -68,12 +74,13 @@ class LlmPromptsTest {
         assertTrue(user.contains("Concept to expand: Subgroups"));
         assertTrue(user.contains("prerequisites: Groups"));
         assertTrue(user.contains("sub-concepts: Cosets"));
+        assertTrue(user.contains("Elsewhere in the topic: Rings"));
     }
 
     /** A root with no neighbours says so instead of leaving the lines empty. */
     @Test
     void expansionOfARootSaysNone() {
-        ExpansionContext root = new ExpansionContext("Groups", "Groups", List.of(), List.of());
+        ExpansionContext root = new ExpansionContext("Groups", "Groups", List.of(), List.of(), List.of());
 
         String user = LlmPrompts.expansion(root).get(1).content();
 

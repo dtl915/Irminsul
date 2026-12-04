@@ -26,6 +26,9 @@ final class LlmPrompts {
             as a graph of concepts. The student is a university student who is new to the topic. \
             Write in English.
 
+            Be accurate. If you aren't sure of a specific number, date or name, leave it out or \
+            give it as an approximation; never guess one.
+
             Formatting:
             - Use Markdown.
             - Write math in LaTeX: inline math between single dollar signs, like $x^2$, \
@@ -39,8 +42,9 @@ final class LlmPrompts {
             why it matters and how it builds on what comes before it. Introduce the more specific \
             topics it leads to only briefly, since they are covered separately. Write about the \
             subject itself: don't mention the app, the graph, other overviews, or the words \
-            "prerequisite" and "sub-concept". Don't start with a heading: the title is already \
-            shown above the overview.""";
+            "prerequisite" and "sub-concept", and don't announce what comes later, as in \
+            "the topics that follow". Don't start with a heading: the title is already shown \
+            above the overview.""";
 
     /** System prompt for an expansion (UC-1, UC-2). */
     static final String EXPANSION_SYSTEM = BASE + """
@@ -65,6 +69,8 @@ final class LlmPrompts {
             - No numbering, explanations or Markdown in titles.
             - Never list the concept itself, or any concept already listed as its prerequisites \
             or sub-concepts, under any name: they are already in the graph.
+            - Avoid concepts listed as elsewhere in the topic too, unless leaving one out would \
+            leave a real gap.
             - A concept is never both a prerequisite and a sub-concept.
 
             Example of the format:
@@ -99,8 +105,9 @@ final class LlmPrompts {
             - If the question is about another concept of the topic that would fit better elsewhere \
             in the graph, answer it briefly, then suggest adding it as a sub-concept or asking \
             about it on that concept's page.
-            - If the question has nothing to do with the topic, reply in one or two sentences \
-            and steer the student back to this concept.
+            - If the question has nothing to do with the topic, say so in one sentence, without \
+            answering it or linking it to the topic, then suggest one way to continue with this \
+            concept.
             - Don't use headings. If the answer needs labels, use bold text.
             """;
 
@@ -193,6 +200,7 @@ final class LlmPrompts {
         text.append("Concept to expand: ").append(context.title()).append('\n');
         text.append(listLine("Already listed as its prerequisites", context.prereqTitles()));
         text.append(listLine("Already listed as its sub-concepts", context.childTitles()));
+        text.append(listLine("Elsewhere in the topic", context.otherTitles()));
         return text.toString();
     }
 
