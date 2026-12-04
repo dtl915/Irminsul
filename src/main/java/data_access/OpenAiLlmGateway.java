@@ -211,7 +211,7 @@ public class OpenAiLlmGateway implements LLMGateway {
      * to {@value #MAX_ATTEMPTS} times in all.
      *
      * @param messages the request
-     * @return the answer, stripped, never blank
+     * @return the answer, stripped and cleaned up by {@link MarkdownCleaner}, never blank
      * @throws LLMException             if the service fails, or every answer was empty
      * @throws MissingSettingsException if no provider is configured
      */
@@ -219,7 +219,8 @@ public class OpenAiLlmGateway implements LLMGateway {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             String content = chat.complete(messages, false);
             if (content != null && !content.isBlank()) {
-                return content.strip();
+                String stripped = content.strip();
+                return MarkdownCleaner.clean(stripped);
             }
         }
         InvalidAnswerException problem = new InvalidAnswerException("The answer is empty");
@@ -296,38 +297,44 @@ public class OpenAiLlmGateway implements LLMGateway {
     }
 
     /**
-     * Cleans up the titles of an expansion. Besides dropping blank titles, it
-     * drops every title that is already taken, ignoring case: the node's own
-     * title, the titles of its existing prerequisites and children, and titles
-     * that came earlier in the expansion. Each returned title becomes a new
-     * node (R2), so a repeated title would show up as a duplicate node, such
-     * as a second copy of the node's parent.
+     * Cleans up an expansion. The overview goes through
+     * {@link MarkdownCleaner}. Besides blank titles, every title that is
+     * already taken is dropped, ignoring case: the title of any node already
+     * in the topic, and titles that came earlier in the expansion. Each
+     * returned title becomes a new node (R2), so a repeated title would show
+     * up as a duplicate node, such as a second copy of the node's parent or of
+     * a prerequisite the topic already has. The relation that is lost is
+     * usually implied anyway: a prerequisite of the node's parent is also, in
+     * effect, a prerequisite of the node.
      *
      * @param expansion the model's result, with an overview
-     * @param context   the node that was expanded, with its neighbours
-     * @return the same overview with only the usable, new titles
+     * @param context   the node that was expanded, with the other titles of the topic
+     * @return the cleaned overview with only the usable, new titles
      */
     private static ExpansionResult cleaned(ExpansionResult expansion, ExpansionContext context) {
         Set<String> taken = takenTitles(context);
         List<String> prereqs = newTitles(expansion.prereqs(), taken);
         List<String> children = newTitles(expansion.children(), taken);
-        return new ExpansionResult(expansion.overview(), prereqs, children);
+        String overview = MarkdownCleaner.clean(expansion.overview());
+        return new ExpansionResult(overview, prereqs, children);
     }
 
     /**
-     * Collects the titles an expansion must not repeat: the node's own title
-     * and the titles of its existing prerequisites and children.
+     * Collects the titles an expansion must not repeat: the titles of every
+     * node already in the topic.
      *
-     * @param context the node that was expanded, with its neighbours
+     * @param context the node that was expanded, with the other titles of the topic
      * @return the titles, as {@link #keyOf} keys
      */
     private static Set<String> takenTitles(ExpansionContext context) {
+        List<String> titles = new ArrayList<>();
+        titles.add(context.title());
+        titles.addAll(context.prereqTitles());
+        titles.addAll(context.childTitles());
+        titles.addAll(context.otherTitles());
+
         Set<String> taken = new HashSet<>();
-        taken.add(keyOf(context.title()));
-        for (String title : context.prereqTitles()) {
-            taken.add(keyOf(title));
-        }
-        for (String title : context.childTitles()) {
+        for (String title : titles) {
             taken.add(keyOf(title));
         }
         return taken;

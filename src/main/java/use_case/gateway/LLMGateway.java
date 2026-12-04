@@ -20,9 +20,9 @@ public interface LLMGateway {
      * as is, even if it is still too long.
      *
      * <p>The returned titles are cleaned up: no null or blank titles, and no
-     * spaces around them. No title repeats, ignoring case, the node's own
-     * title, the title of one of its existing prerequisites or children, or
-     * another returned title. The lists may be empty but are never null.
+     * spaces around them. No title repeats, ignoring case, the title of a
+     * node already in the topic or another returned title, so that no
+     * duplicate node is made. The lists may be empty but are never null.
      *
      * @param topic  the topic containing the node
      * @param nodeId the id of the node to expand

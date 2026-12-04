@@ -213,6 +213,31 @@ class OpenAiLlmGatewayTest {
         assertEquals(List.of("Cosets"), result.children());
     }
 
+    /** A title already used elsewhere in the topic, such as the root's prerequisite, isn't added again. */
+    @Test
+    void dropsTitlesFromElsewhereInTheTopic() {
+        topic.addPrereq(rootId, new ConceptNode("Sets"));
+        ConceptNode subgroups = new ConceptNode("Subgroups");
+        topic.addChild(rootId, subgroups);
+        topic.addChild(rootId, new ConceptNode("Cosets"));
+        answerWith(List.of("sets", "Binary operations"), List.of("Cosets", "Normal subgroups"));
+
+        ExpansionResult result = gateway.expand(topic, subgroups.getId());
+
+        assertEquals(List.of("Binary operations"), result.prereqs());
+        assertEquals(List.of("Normal subgroups"), result.children());
+    }
+
+    /** The overview is cleaned up too, so its math uses the view's delimiters. */
+    @Test
+    void cleansUpTheOverview() {
+        gateway.answers.add(new ExpansionResult("Here \\(x\\) holds.", List.of(), List.of()));
+
+        ExpansionResult result = gateway.expand(topic, rootId);
+
+        assertEquals("Here $x$ holds.", result.overview());
+    }
+
     /** A child the node already has isn't added again. */
     @Test
     void dropsExistingChildren() {
