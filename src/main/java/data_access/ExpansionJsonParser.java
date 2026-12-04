@@ -19,8 +19,12 @@ import use_case.gateway.ExpansionResult;
  * </pre>
  *
  * <p>A missing list counts as empty, since a leaf has no children (UC-2 3b).
- * Anything that isn't a JSON object with a non-blank overview is rejected,
- * so that the gateway can ask again (N6).
+ * An entry of a list may also be an object with a {@code "title"} or
+ * {@code "name"}, which some models write instead of a plain string.
+ * The answer is rejected, so that the gateway can ask again (N6), if it
+ * isn't a JSON object with a non-blank overview, if neither list is there
+ * at all (the model likely used other key names), or if a list has entries
+ * but none of them is a title.
  */
 final class ExpansionJsonParser {
 
@@ -30,6 +34,8 @@ final class ExpansionJsonParser {
     static final String PREREQUISITES = "prerequisites";
     /** Key of the list of child titles. */
     static final String CHILDREN = "children";
+    /** Keys under which an entry written as an object may hold its title. */
+    private static final List<String> TITLE_KEYS = List.of("title", "name");
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -50,6 +56,13 @@ final class ExpansionJsonParser {
         JsonNode overviewNode = root.path(OVERVIEW);
         if (!overviewNode.isTextual() || overviewNode.asText().isBlank()) {
             throw new InvalidAnswerException("The answer has no overview");
+        }
+
+        boolean hasPrereqs = root.has(PREREQUISITES);
+        boolean hasChildren = root.has(CHILDREN);
+        if (!hasPrereqs && !hasChildren) {
+            throw new InvalidAnswerException("The answer has neither \"" + PREREQUISITES
+                    + "\" nor \"" + CHILDREN + "\"");
         }
 
         String overview = overviewNode.asText().strip();
@@ -106,12 +119,14 @@ final class ExpansionJsonParser {
     }
 
     /**
-     * Reads a list of titles. Entries that are not strings are skipped.
+     * Reads a list of titles. An entry is either a string or an object with a
+     * title under one of {@link #TITLE_KEYS}; other entries are skipped.
      *
      * @param root the JSON object
      * @param key  the key of the list
      * @return the titles, or an empty list if the key is missing or null
-     * @throws InvalidAnswerException if the value is there but is not a list
+     * @throws InvalidAnswerException if the value is there but is not a list,
+     *                                or has entries but none of them is a title
      */
     private static List<String> titlesAt(JsonNode root, String key) throws InvalidAnswerException {
         JsonNode list = root.path(key);
@@ -124,11 +139,37 @@ final class ExpansionJsonParser {
 
         List<String> titles = new ArrayList<>();
         for (JsonNode entry : list) {
-            if (entry.isTextual()) {
-                titles.add(entry.asText());
+            String title = titleOf(entry);
+            if (title != null) {
+                titles.add(title);
             }
         }
+        if (titles.isEmpty() && !list.isEmpty()) {
+            throw new InvalidAnswerException("\"" + key + "\" has no usable titles");
+        }
         return titles;
+    }
+
+    /**
+     * Reads the title of one entry of a list.
+     *
+     * @param entry the entry
+     * @return the title, or null if the entry has none
+     */
+    private static String titleOf(JsonNode entry) {
+        if (entry.isTextual()) {
+            return entry.asText();
+        }
+        if (!entry.isObject()) {
+            return null;
+        }
+        for (String key : TITLE_KEYS) {
+            JsonNode title = entry.path(key);
+            if (title.isTextual()) {
+                return title.asText();
+            }
+        }
+        return null;
     }
 
     /**
