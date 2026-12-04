@@ -72,7 +72,7 @@ class OpenAiLlmGatewayTest {
 
         gateway.expand(topic, rootId);
 
-        ExpansionContext expected = new ExpansionContext("Groups", "Groups", List.of(), List.of());
+        ExpansionContext expected = new ExpansionContext("Groups", "Groups", List.of(), List.of(), List.of());
         assertEquals(List.of(expected), gateway.contexts);
     }
 
@@ -87,7 +87,8 @@ class OpenAiLlmGatewayTest {
 
         gateway.expand(topic, subgroups.getId());
 
-        ExpansionContext expected = new ExpansionContext("Groups", "Subgroups", List.of("Groups"), List.of("Cosets"));
+        ExpansionContext expected = new ExpansionContext("Groups", "Subgroups", List.of("Groups"), List.of("Cosets"),
+                List.of());
         assertEquals(List.of(expected), gateway.contexts);
     }
 
@@ -182,6 +183,21 @@ class OpenAiLlmGatewayTest {
         ExpansionResult result = gateway.expand(topic, rootId);
 
         assertEquals(List.of("Subgroups"), result.children());
+    }
+
+    /** The titles of other nodes, such as siblings, are sent once each so the model can avoid them. */
+    @Test
+    void sendsTheOtherTitlesOfTheTopic() {
+        ConceptNode subgroups = new ConceptNode("Subgroups");
+        topic.addChild(rootId, subgroups);
+        topic.addChild(rootId, new ConceptNode("Cosets"));
+        topic.addChild(rootId, new ConceptNode("Rings"));
+        topic.addChild(subgroups.getId(), new ConceptNode("Rings"));
+        answerWith(List.of(), List.of());
+
+        gateway.expand(topic, subgroups.getId());
+
+        assertEquals(List.of("Cosets"), gateway.contexts.get(0).otherTitles());
     }
 
     /** The node's own title and its parent are dropped, ignoring case, so no duplicate node is made. */
