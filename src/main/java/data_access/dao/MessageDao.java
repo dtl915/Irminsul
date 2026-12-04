@@ -4,6 +4,8 @@ import java.sql.*;
 import java.util.*;
 
 import entity.Message;
+import entity.Message.Role;
+import java.time.Instant;
 
 public class MessageDao {
 
@@ -26,16 +28,42 @@ public class MessageDao {
             """;
 
     public void appendMessage(Connection conn, String nodeId, Message message) throws SQLException {
-        throw new UnsupportedOperationException("Not implemented yet");
+        try (PreparedStatement s = conn.prepareStatement(ADD_MESSAGE)) {
+            s.setString(1, nodeId);
+            s.setString(2, message.role().name());
+            s.setString(3, message.content());
+            s.setLong(4, message.timestamp().toEpochMilli());
+            s.executeUpdate();
+        }
     }
 
     /** oldest first */
-    public List<Message> getMessagesByNode(String nodeId) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public List<Message> getMessagesByNode(Connection conn, String nodeId) throws SQLException {
+        List<Message> messages = new ArrayList<>();
+        try (PreparedStatement s = conn.prepareStatement(GET_MESSAGES_BY_NODE)) {
+            s.setString(1, nodeId);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    Role senderRole = Role.valueOf(rs.getString("sender_role"));
+                    String content = rs.getString("content");
+                    Instant sentAt = Instant.ofEpochMilli(rs.getLong("sent_at"));
+                    messages.add(new Message(senderRole, content, sentAt));
+                }
+            }
+        }
+        return messages;
     }
 
-    public int countMessagesByNode(String nodeId) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public int countMessagesByNode(Connection conn, String nodeId) throws SQLException {
+        try (PreparedStatement s = conn.prepareStatement(COUNT_MESSAGES_BY_NODE)) {
+            s.setString(1, nodeId);
+            try (ResultSet rs = s.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("message_count");
+                }
+            }
+        }
+        return 0;
     }
 
 }
