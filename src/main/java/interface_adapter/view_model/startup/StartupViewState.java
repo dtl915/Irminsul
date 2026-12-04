@@ -7,10 +7,15 @@ import use_case.gateway.TopicSummary;
 /**
  * What the startup screen shows.
  *
- * @param topics       id, name, updatedAt of each saved topic
- * @param errorMessage the startup error to show, or null if there is none
- * @param nonFatalErrorMessage the error of loading a topic, or null if there is none;
- *                     the screen stays usable
+ * <p>There are two kinds of error. A fatal error ({@code errorMessage}) means
+ * the app can't run, such as another instance holding the lock; the app shows
+ * it and exits. A non-fatal error ({@code nonFatalErrorMessage}) is one the app
+ * survives, such as a topic that couldn't be created or opened; the app shows
+ * it and stays usable.
+ *
+ * @param topics               id, name, updatedAt of each saved topic
+ * @param errorMessage         the fatal startup error to show, or null if there is none
+ * @param nonFatalErrorMessage the error the app survives, or null if there is none
  */
 public record StartupViewState(List<TopicSummary> topics, String errorMessage, String nonFatalErrorMessage) {
 
@@ -35,7 +40,8 @@ public record StartupViewState(List<TopicSummary> topics, String errorMessage, S
     }
 
     /**
-     * Returns this state with an error.
+     * Returns this state with a fatal error, after which the app exits. Keeps
+     * the topics and the non-fatal error.
      *
      * @param message the error to show
      * @return the new state
@@ -45,13 +51,14 @@ public record StartupViewState(List<TopicSummary> topics, String errorMessage, S
     }
 
     /**
-     * Returns this state with a non-fatal error, such as a topic that could not
-     * be opened. Keeps the topics and the startup error.
+     * Returns this state with a non-fatal error, one the app survives, such as
+     * a topic that could not be created or opened. Keeps the topics and the
+     * fatal error.
      *
      * @param message the error to show, or null to clear it
      * @return the new state
      */
-    public StartupViewState withLoadError(String message) {
+    public StartupViewState withNonFatalErrorMessage(String message) {
         return new StartupViewState(topics, errorMessage, message);
     }
 

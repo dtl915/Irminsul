@@ -42,7 +42,7 @@ class LoadTopicPresenterTest {
         TopicDto topic = new TopicDto("r", List.of(), List.of());
         nodeVm.setState(NodeDetailViewState.empty().withError("old"));
         conversationVm.setState(new ConversationViewState(new ConversationDto("n", List.of()), "old"));
-        startupVm.setState(startupVm.getState().withLoadError("old"));
+        startupVm.setState(startupVm.getState().withNonFatalErrorMessage("old"));
 
         presenter.prepareSuccessView(new LoadTopicOutputData(topic));
 
@@ -53,7 +53,7 @@ class LoadTopicPresenterTest {
     }
 
     @Test
-    void failShowsLoadErrorAndKeepsTheRest() {
+    void failShowsNonFatalErrorAndKeepsTheRest() {
         List<TopicSummary> topics = List.of(new TopicSummary("1", "A", Instant.EPOCH));
         startupVm.setState(startupVm.getState().withTopics(topics));
         TopicDto open = new TopicDto("r", List.of(), List.of());
