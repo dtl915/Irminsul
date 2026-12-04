@@ -18,6 +18,7 @@ import javafx.scene.layout.VBox;
  */
 public class ConfirmDialog extends VBox {
 
+    private final Label footnote = new Label();
     private Runnable onConfirm = () -> { };
     private Runnable onCancel = () -> { };
 
@@ -62,6 +63,12 @@ public class ConfirmDialog extends VBox {
             getChildren().add(list);
         }
 
+        footnote.getStyleClass().add("dialog-footnote");
+        footnote.setWrapText(true);
+        footnote.setVisible(false);
+        footnote.setManaged(false);
+        getChildren().add(footnote);
+
         Button confirm = new Button(confirmLabel);
         confirm.getStyleClass().add(danger ? "button-danger" : "button-primary");
         confirm.setDefaultButton(true);
@@ -86,6 +93,17 @@ public class ConfirmDialog extends VBox {
      */
     public void setOnConfirm(Runnable onConfirm) {
         this.onConfirm = onConfirm;
+    }
+
+    /**
+     * Shows a short note under the items, such as "This can't be undone."
+     *
+     * @param text the note
+     */
+    public void setFootnote(String text) {
+        footnote.setText(text);
+        footnote.setVisible(true);
+        footnote.setManaged(true);
     }
 
     /**

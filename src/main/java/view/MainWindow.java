@@ -53,10 +53,12 @@ import view.components.MessageBanner;
  * <tr><td>App start</td><td>Launcher</td></tr>
  * <tr><td>{@code TopicViewModel} receives a topic after a create or load request
  * (a topic with a new root, or one asked for from the sidebar)</td><td>Graph</td></tr>
- * <tr><td>{@link #openNode(String)}: the graph opens an expanded concept (UI-only;
- * then UC-3 runs)</td><td>Node detail</td></tr>
+ * <tr><td>{@link #openNode(String)}: an expanded concept is clicked on the graph, or its
+ * chip on node detail (UI-only; then UC-3 runs)</td><td>Node detail</td></tr>
  * <tr><td>{@link #openConversation(String)}: "Ask a Question" on a concept (UI-only;
  * then UC-9 runs)</td><td>Conversation</td></tr>
+ * <tr><td>{@link #askQuestion(String, String)}: a question typed on node detail
+ * (UI-only; then UC-9 and UC-10 run)</td><td>Conversation</td></tr>
  * <tr><td>← back on node detail or on the conversation ({@link #showGraph()},
  * UI-only)</td><td>Graph</td></tr>
  * <tr><td>Node-detail state reset to empty while on node detail (e.g. the open
@@ -77,7 +79,7 @@ import view.components.MessageBanner;
  * non-fatal launcher error (a topic that couldn't be created or opened), and
  * "Settings saved." are shown above whichever screen is visible.
  */
-public class MainWindow extends StackPane {
+public class MainWindow extends StackPane implements DialogHost {
 
     /** The screens of the content area. */
     enum Screen {
@@ -100,6 +102,7 @@ public class MainWindow extends StackPane {
     private final OpenNodeController openNodeController;
     private final OpenConversationController openConversationController;
     private final StartupView startupView;
+    private final NodeDetailView nodeDetailView;
     private final ConversationView conversationView;
     private final SettingsDialog settingsDialog;
     private final Runnable onExit;
@@ -134,8 +137,8 @@ public class MainWindow extends StackPane {
      * @param openConversationController starts UC-9 when a conversation is opened
      * @param noticeController           clears the notice
      * @param startupView                the launcher screen
-     * @param graphScreen                the graph screen (a teammate's)
-     * @param nodeDetailScreen           the node detail screen (a teammate's)
+     * @param graphView                  the graph screen
+     * @param nodeDetailView             the node detail screen
      * @param conversationView           the conversation screen
      * @param settingsDialog             the settings dialog
      * @param onExit                     shuts the app down, after a fatal error
@@ -144,20 +147,22 @@ public class MainWindow extends StackPane {
             ConversationViewModel conversationVm, NoticeViewModel noticeVm,
             LoadTopicController loadTopicController, OpenNodeController openNodeController,
             OpenConversationController openConversationController, NoticeController noticeController,
-            StartupView startupView, Node graphScreen, Node nodeDetailScreen, ConversationView conversationView,
+            StartupView startupView, GraphView graphView, NodeDetailView nodeDetailView,
+            ConversationView conversationView,
             SettingsDialog settingsDialog, Runnable onExit) {
         this.loadTopicController = loadTopicController;
         this.openNodeController = openNodeController;
         this.openConversationController = openConversationController;
         this.startupView = startupView;
+        this.nodeDetailView = nodeDetailView;
         this.conversationView = conversationView;
         this.settingsDialog = settingsDialog;
         this.onExit = onExit;
-        this.screens = Map.of(Screen.LAUNCHER, startupView, Screen.GRAPH, graphScreen,
-                Screen.NODE_DETAIL, nodeDetailScreen, Screen.CONVERSATION, conversationView);
+        this.screens = Map.of(Screen.LAUNCHER, startupView, Screen.GRAPH, graphView,
+                Screen.NODE_DETAIL, nodeDetailView, Screen.CONVERSATION, conversationView);
         getStyleClass().add("main-window");
 
-        StackPane content = new StackPane(startupView, graphScreen, nodeDetailScreen, conversationView);
+        StackPane content = new StackPane(startupView, graphView, nodeDetailView, conversationView);
         content.getStyleClass().add("content");
         VBox.setVgrow(content, Priority.ALWAYS);
         bannerArea.getStyleClass().add("banner-area");
@@ -200,25 +205,40 @@ public class MainWindow extends StackPane {
 
     /**
      * Opens a concept's detail page; the graph calls this when an expanded
-     * concept is clicked.
+     * concept is clicked, and node detail when a concept's chip is.
      *
      * @param nodeId the concept's id
      */
     public void openNode(String nodeId) {
+        nodeDetailView.setNode(nodeId);
         show(Screen.NODE_DETAIL);
         openNodeController.execute(nodeId);
     }
 
     /**
-     * Opens a concept's conversation; the graph calls this for "Ask a Question".
+     * Opens a concept's conversation, for "Ask a Question".
      *
      * @param nodeId the concept's id
      */
+    @Override
     public void openConversation(String nodeId) {
         conversationView.setNode(nodeId);
         show(Screen.CONVERSATION);
         openConversationController.execute(nodeId);
         conversationView.focusInput();
+    }
+
+    /**
+     * Opens a concept's conversation and asks a question there; node detail
+     * calls this with the question typed in its input.
+     *
+     * @param nodeId   the concept's id
+     * @param question the question
+     */
+    @Override
+    public void askQuestion(String nodeId, String question) {
+        openConversation(nodeId);
+        conversationView.ask(question);
     }
 
     /** Shows the graph; the back buttons of node detail and the conversation call this. */
@@ -233,6 +253,7 @@ public class MainWindow extends StackPane {
      *
      * @param dialog the dialog, such as a {@code ConfirmDialog}
      */
+    @Override
     public void showDialog(Region dialog) {
         Node backdrop = dialogLayer.getChildren().get(0);
         dialogLayer.getChildren().setAll(backdrop, dialog);
@@ -242,6 +263,7 @@ public class MainWindow extends StackPane {
     }
 
     /** Removes the dialog shown, if any. */
+    @Override
     public void closeDialog() {
         Node backdrop = dialogLayer.getChildren().get(0);
         dialogLayer.getChildren().setAll(backdrop);

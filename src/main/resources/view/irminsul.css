@@ -285,6 +285,10 @@
     -fx-padding: 8 4;
 }
 
+.input-pill .text-field:focused {
+    -fx-background-color: transparent;
+}
+
 .input-pill .text-field:disabled {
     -fx-opacity: 0.7;
 }
@@ -372,6 +376,19 @@
     -fx-line-spacing: 3;
 }
 
+.dialog-footnote {
+    -fx-font-size: 14px;
+    -fx-text-fill: -irm-muted;
+}
+
+.dialog-items {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: -irm-border;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 12 16;
+}
+
 .dialog-items .label {
     -fx-font-size: 14px;
     -fx-text-fill: #334155;
@@ -383,7 +400,7 @@
     -fx-text-fill: -irm-text;
 }
 
-.text-input, .dialog .text-field, .dialog .password-field {
+.dialog-input, .dialog .text-field, .dialog .password-field {
     -fx-background-color: white;
     -fx-border-color: #cbd5e1;
     -fx-border-radius: 8;
@@ -393,7 +410,7 @@
     -fx-prompt-text-fill: -irm-faint;
 }
 
-.text-input:focused, .dialog .text-field:focused, .dialog .password-field:focused {
+.dialog-input:focused, .dialog .text-field:focused, .dialog .password-field:focused {
     -fx-border-color: -irm-blue;
 }
 
@@ -408,7 +425,7 @@
     -fx-font-weight: bold;
 }
 
-/* ---------- screens with a header: conversation, placeholders ---------- */
+/* ---------- screens with a header: graph, node detail, conversation ---------- */
 .screen-header {
     -fx-padding: 18 32;
     -fx-border-color: -irm-border;
@@ -442,28 +459,347 @@
     -fx-padding: 8 32 24 32;
 }
 
-.placeholder-box {
-    -fx-border-color: #cbd5e1;
-    -fx-border-style: segments(8, 6);
-    -fx-border-radius: 12;
-    -fx-padding: 24;
-}
-
-.placeholder-title {
-    -fx-font-size: 18px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #475569;
-}
-
 .placeholder-text {
+    -fx-text-fill: -irm-muted;
+    -fx-font-size: 15px;
+}
+
+.screen-hint {
+    -fx-font-size: 14px;
     -fx-text-fill: -irm-muted;
 }
 
-.placeholder-node {
+.graph-banner-area {
+    -fx-padding: 14 24 4 24;
+}
+
+/* ---------- graph (frames 06-10, 16, 18) ---------- */
+.concept-card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #94a3b8;
+    -fx-border-radius: 10;
+    -fx-border-width: 1.2;
+    -fx-padding: 6 12;
+    -fx-cursor: hand;
+}
+
+.concept-card.unexpanded {
     -fx-background-color: #f8fafc;
+    -fx-border-style: segments(5, 4);
+}
+
+.concept-card.state-visited {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: -irm-blue;
+    -fx-border-width: 2;
+}
+
+.concept-card.state-mastered {
+    -fx-background-color: #f0fdf4;
+    -fx-border-color: #16a34a;
+    -fx-border-width: 2;
+}
+
+.concept-card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.28), 14, 0.2, 0, 0);
+}
+
+.concept-card.selected, .concept-card.expanding {
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.45), 16, 0.35, 0, 0);
+}
+
+.card-title {
+    -fx-font-size: 14px;
+    -fx-line-spacing: -2;
+    -fx-font-weight: bold;
+    -fx-text-fill: -irm-text;
+}
+
+.concept-card.root .card-title {
+    -fx-font-size: 18px;
+}
+
+.concept-card.state-visited .card-title, .concept-card.state-visited .card-status {
+    -fx-text-fill: -irm-blue-dark;
+}
+
+.concept-card.state-mastered .card-title, .concept-card.state-mastered .card-status {
+    -fx-text-fill: #15803d;
+}
+
+.card-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -irm-muted;
+}
+
+.concept-card .progress-indicator {
+    -fx-progress-color: -irm-blue;
+}
+
+.state-ring {
+    -fx-stroke: #94a3b8;
+    -fx-fill: transparent;
+}
+
+.state-visited .state-ring {
+    -fx-stroke: -irm-blue;
+}
+
+.state-half {
+    -fx-fill: -irm-blue;
+}
+
+.state-mastered .state-ring {
+    -fx-stroke: #16a34a;
+    -fx-fill: #16a34a;
+}
+
+.state-tick {
+    -fx-stroke: white;
+    -fx-fill: transparent;
+}
+
+.graph-edge {
+    -fx-stroke: #64748b;
+    -fx-stroke-width: 1.6;
+    -fx-fill: transparent;
+}
+
+.graph-arrow {
+    -fx-fill: #64748b;
+}
+
+.zoom-controls, .graph-legend {
+    -fx-background-color: white;
+    -fx-border-color: -irm-border;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 12, 0, 0, 2);
+}
+
+.zoom-button {
+    -fx-background-color: transparent;
+    -fx-padding: 9;
+    -fx-cursor: hand;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.zoom-button:hover {
+    -fx-background-color: #f1f5f9;
+}
+
+.zoom-button .icon {
+    -fx-stroke: #334155;
+}
+
+.graph-legend {
+    -fx-padding: 10 16;
+}
+
+.legend-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: #475569;
+}
+
+.legend-swatch {
+    -fx-background-color: white;
+    -fx-border-color: #94a3b8;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.swatch-unexpanded {
+    -fx-background-color: #f8fafc;
+    -fx-border-style: segments(3, 2);
+}
+
+.swatch-visited {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: -irm-blue;
+    -fx-border-width: 2;
+}
+
+.swatch-mastered {
+    -fx-background-color: #f0fdf4;
+    -fx-border-color: #16a34a;
+    -fx-border-width: 2;
+}
+
+/* ---------- menus (frames 08, 12) ---------- */
+.context-menu.concept-menu {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: -irm-border;
+    -fx-border-radius: 10;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.18), 20, 0, 0, 6);
+}
+
+.concept-menu .menu-item {
+    -fx-padding: 8 14;
+    -fx-background-radius: 6;
+}
+
+.concept-menu .menu-item .label {
+    -fx-text-fill: -irm-text;
+    -fx-font-size: 15px;
+    -fx-graphic-text-gap: 12;
+}
+
+.concept-menu .menu-item:focused {
+    -fx-background-color: #f1f5f9;
+}
+
+.concept-menu .menu-item .icon {
+    -fx-stroke: #334155;
+}
+
+.concept-menu .menu-item.danger .label {
+    -fx-text-fill: #dc2626;
+}
+
+.concept-menu .menu-item.danger .icon {
+    -fx-stroke: #dc2626;
+}
+
+.concept-menu .menu-item:disabled {
+    -fx-opacity: 0.45;
+}
+
+.concept-menu .separator .line {
+    -fx-border-color: -irm-border transparent transparent transparent;
+}
+
+/* ---------- node detail (frames 11-13) ---------- */
+.state-badge {
+    -fx-background-radius: 20;
+    -fx-padding: 4 12;
+}
+
+.state-badge .label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.badge-unvisited {
+    -fx-background-color: #f1f5f9;
+}
+
+.badge-unvisited .label {
+    -fx-text-fill: #475569;
+}
+
+.badge-visited {
+    -fx-background-color: #dbeafe;
+}
+
+.badge-visited .label {
+    -fx-text-fill: -irm-blue-dark;
+}
+
+.badge-mastered {
+    -fx-background-color: #dcfce7;
+}
+
+.badge-mastered .label {
+    -fx-text-fill: #15803d;
+}
+
+.mastery-button {
+    -fx-graphic-text-gap: 10;
+}
+
+.mastery-button .icon {
+    -fx-stroke: -irm-text;
+}
+
+.more-button {
+    -fx-background-color: white;
     -fx-border-color: -irm-border;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
-    -fx-padding: 8 12;
+    -fx-padding: 10 12;
     -fx-cursor: hand;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.more-button:hover {
+    -fx-background-color: #f8fafc;
+}
+
+.more-button .icon {
+    -fx-stroke: -irm-text;
+    -fx-stroke-width: 3;
+}
+
+.detail-center {
+    -fx-padding: 22 32 8 32;
+}
+
+.section-heading {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -irm-text;
+    -fx-border-color: transparent transparent transparent -irm-blue;
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 0 0 0 12;
+}
+
+.regenerating-card {
+    -fx-border-color: -irm-border;
+    -fx-border-style: segments(6, 5);
+    -fx-border-radius: 12;
+    -fx-min-height: 160;
+}
+
+.relation-label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #475569;
+    -fx-padding: 7 0 0 0;
+}
+
+.relation-empty {
+    -fx-font-size: 14px;
+    -fx-text-fill: -irm-faint;
+    -fx-padding: 7 0 0 0;
+}
+
+.concept-chip {
+    -fx-background-color: white;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-padding: 6 14;
+    -fx-font-size: 15px;
+    -fx-text-fill: -irm-text;
+    -fx-graphic-text-gap: 8;
+    -fx-cursor: hand;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.concept-chip:hover {
+    -fx-background-color: #f1f5f9;
+}
+
+.concept-chip.unexpanded {
+    -fx-background-color: #f8fafc;
+    -fx-border-style: segments(4, 3);
+    -fx-cursor: default;
+}
+
+.concept-chip.state-visited {
+    -fx-border-color: #93c5fd;
+}
+
+.concept-chip.state-mastered {
+    -fx-border-color: #86efac;
+}
+
+.detail-bottom {
+    -fx-padding: 8 32 24 32;
 }
