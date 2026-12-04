@@ -36,9 +36,11 @@ final class LlmPrompts {
     /** Rules shared by every overview, whether from an expansion or a regeneration (C5, C12). */
     private static final String OVERVIEW_RULES = """
             a few paragraphs, at most about 800 words. Explain what the concept is, \
-            why it matters and how it builds on what comes before it. Mention its sub-concepts only \
-            briefly, since each of them has its own overview. Don't start with a heading: the title \
-            is already shown above the overview.""";
+            why it matters and how it builds on what comes before it. Introduce the more specific \
+            topics it leads to only briefly, since they are covered separately. Write about the \
+            subject itself: don't mention the app, the graph, other overviews, or the words \
+            "prerequisite" and "sub-concept". Don't start with a heading: the title is already \
+            shown above the overview.""";
 
     /** System prompt for an expansion (UC-1, UC-2). */
     static final String EXPANSION_SYSTEM = BASE + """
@@ -49,13 +51,17 @@ final class LlmPrompts {
             Answer with one JSON object with exactly these keys:
             - "%s": a Markdown overview of the concept: %s
             - "%s": the titles of the concepts the student should understand first, that is, \
-            more basic concepts this one builds on. At most %d, the most important first.
+            more basic concepts this one builds on. Usually 3 to 5, at most %d, the most important \
+            first. Even the first concept of a topic has prerequisites: what a student should know \
+            before starting the topic.
             - "%s": the titles of the concept's sub-concepts, that is, more specific concepts, \
-            parts or applications that build on it. At most %d, the most important first. \
-            Use an empty list if the concept can't usefully be broken down further.
+            parts or applications that build on it. Usually 3 to 5, at most %d, the most important \
+            first. Use an empty list only if the concept can't usefully be broken down further.
 
             Rules for titles:
             - Each title is a short noun phrase that makes sense on its own, such as "Group homomorphism".
+            - Each one is a concept worth studying on its own, about the size of one topic in a \
+            course, not a basic term such as "Variables" or "Coefficients".
             - No numbering, explanations or Markdown in titles.
             - Don't repeat the concept itself, or anything already listed as its prerequisites \
             or sub-concepts.
@@ -86,6 +92,9 @@ final class LlmPrompts {
 
             How to answer:
             - Answer clearly and concisely. Go into more detail only when the student asks for it.
+            - Before you write a worked example, check that its numbers work out as intended. \
+            Never correct yourself in the middle of an answer: if an example doesn't work, \
+            choose a different one before writing.
             - Relate the answer to this concept where it helps.
             - If the question is about another concept of the topic that would fit better elsewhere \
             in the graph, answer it briefly, then suggest adding it as a sub-concept or asking \
