@@ -67,10 +67,10 @@ final class LlmPrompts {
             - Each one is a concept worth studying on its own, about the size of one topic in a \
             course, not a basic term such as "Variables" or "Coefficients".
             - No numbering, explanations or Markdown in titles.
-            - Never list the concept itself, or any concept already listed as its prerequisites \
-            or sub-concepts, under any name: they are already in the graph.
-            - Avoid concepts listed as elsewhere in the topic too, unless leaving one out would \
-            leave a real gap.
+            - Never list the concept itself, or any concept listed as its prerequisites, its \
+            sub-concepts or elsewhere in the topic, under any name: they are already in the graph.
+            - The prerequisites of the concepts this one builds on already count as its \
+            prerequisites, so list only the further ones it needs.
             - A concept is never both a prerequisite and a sub-concept.
 
             Example of the format:
