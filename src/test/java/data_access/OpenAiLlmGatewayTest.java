@@ -17,6 +17,7 @@ import use_case.exceptions.LLMException;
 import use_case.exceptions.MissingSettingsException;
 import use_case.gateway.ConceptContext;
 import use_case.gateway.ExpansionResult;
+import use_case.share.ChildTitlesContextBuilder;
 
 /**
  * Tests for the expansion steps of {@link OpenAiLlmGateway}: the context it
@@ -214,6 +215,22 @@ class OpenAiLlmGatewayTest {
         private RuntimeException expandFailure;
         private RuntimeException reExpandFailure;
         private boolean answerNull;
+
+        /** Creates the gateway with a chat client that must never be called. */
+        CannedGateway() {
+            super(CannedGateway::failIfCalled, new ChildTitlesContextBuilder());
+        }
+
+        /**
+         * Stands in for the chat client: these tests replace the requests themselves.
+         *
+         * @param messages   not used
+         * @param jsonOutput not used
+         * @return never returns
+         */
+        private static String failIfCalled(List<ChatMessage> messages, boolean jsonOutput) {
+            throw new AssertionError("The chat client should not be called");
+        }
 
         @Override
         protected ExpansionResult requestExpansion(ConceptContext context) {
