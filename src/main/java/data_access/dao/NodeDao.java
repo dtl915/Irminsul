@@ -54,7 +54,54 @@ public class NodeDao {
         }
     }
 
+    public Optional<ConceptNode> getNode(Connection conn, String nodeId) throws SQLException {
+        try (PreparedStatement s = conn.prepareStatement(FIND_BY_NODE_ID)) {
+            s.setString(1, nodeId);
+            try (ResultSet rs = s.executeQuery()) {
+                if (rs.next()) {
+                    String title = rs.getString("title");
+                    String overview = rs.getString("overview");
+                    States state = States.valueOf(rs.getString("state"));
+                    boolean expanded = rs.getBoolean("expanded");
+                    ConceptNode node = new ConceptNode(nodeId, title, overview, state, expanded);
+                    return Optional.of(node);
+                }
+                return Optional.empty();
+    
+            }
+        }
+    }
 
+    public Optional<String> getTopicIdByNode(Connection conn, String nodeId) throws SQLException {
+        try (PreparedStatement s = conn.prepareStatement(GET_TOPIC_ID_BY_NODE)) {
+            s.setString(1, nodeId);
+            try (ResultSet rs = s.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(rs.getString("topic_id"));
+                }
+                return Optional.empty();
+            }
+        }
+    }
+
+    public List<ConceptNode> getNodesByTopic(Connection conn, String topicId) throws SQLException {
+        List<ConceptNode> nodes = new ArrayList<>();
+        try (PreparedStatement s = conn.prepareStatement(GET_NODES_BY_TOPIC)) {
+            s.setString(1, topicId);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    String nodeId = rs.getString("id");
+                    String title = rs.getString("title");
+                    String overview = rs.getString("overview");
+                    States state = States.valueOf(rs.getString("state"));
+                    boolean expanded = rs.getBoolean("expanded");
+                    ConceptNode node = new ConceptNode(nodeId, title, overview, state, expanded);
+                    nodes.add(node);
+                }
+            }
+        }
+        return nodes;
+    }
 
     public void deleteNode(Connection conn, String nodeId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(DELETE_NODE)) {
