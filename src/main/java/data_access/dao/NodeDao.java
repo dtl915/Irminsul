@@ -9,17 +9,17 @@ import entity.ConceptNode.States;
 public class NodeDao {
 
     private static final String UPSERT_NODE = """
-            INSERT INTO nodes (id, topic_id, title, overview, state, expanded)
+            INSERT INTO nodes (id, topic_id, title, overview, node_state, expanded)
             VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 title = excluded.title,
                 overview = excluded.overview,
-                state = excluded.state,
+                node_state = excluded.node_state,
                 expanded = excluded.expanded
             """;
 
     private static final String FIND_BY_NODE_ID = """
-            SELECT title, overview, state, expanded
+            SELECT title, overview, node_state, expanded
             FROM nodes
             WHERE id = ?
             """;
@@ -29,7 +29,7 @@ public class NodeDao {
             """;
 
     private static final String GET_NODES_BY_TOPIC = """
-            SELECT id, title, overview, state, expanded
+            SELECT id, title, overview, node_state, expanded
             FROM nodes
             WHERE topic_id = ?
             ORDER BY rowid
@@ -61,7 +61,7 @@ public class NodeDao {
                 if (rs.next()) {
                     String title = rs.getString("title");
                     String overview = rs.getString("overview");
-                    States state = States.valueOf(rs.getString("state"));
+                    States state = States.valueOf(rs.getString("node_state"));
                     boolean expanded = rs.getBoolean("expanded");
                     ConceptNode node = new ConceptNode(nodeId, title, overview, state, expanded);
                     return Optional.of(node);
@@ -92,7 +92,7 @@ public class NodeDao {
                     String nodeId = rs.getString("id");
                     String title = rs.getString("title");
                     String overview = rs.getString("overview");
-                    States state = States.valueOf(rs.getString("state"));
+                    States state = States.valueOf(rs.getString("node_state"));
                     boolean expanded = rs.getBoolean("expanded");
                     ConceptNode node = new ConceptNode(nodeId, title, overview, state, expanded);
                     nodes.add(node);
