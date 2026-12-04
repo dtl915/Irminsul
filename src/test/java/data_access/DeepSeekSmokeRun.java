@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
@@ -129,7 +130,8 @@ public final class DeepSeekSmokeRun {
         String lower = overview.toLowerCase();
         List<String> found = new ArrayList<>();
         for (String word : META_WORDS) {
-            if (lower.contains(word)) {
+            Pattern wholeWord = Pattern.compile("\\b" + Pattern.quote(word) + "s?\\b");
+            if (wholeWord.matcher(lower).find()) {
                 found.add(word);
             }
         }
