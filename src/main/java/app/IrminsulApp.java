@@ -54,7 +54,7 @@ public class IrminsulApp extends Application {
         stage.setOnCloseRequest(event -> shutdown());
         stage.show();
 
-        startupController.start();
+        app.start();
     }
 
     /**
@@ -66,11 +66,6 @@ public class IrminsulApp extends Application {
             startupController.shutdown();
         } catch (RuntimeException e) {
             System.err.println("Couldn't release the instance lock: " + e.getMessage());
-        }
-        try {
-            // TODO: close the shared Connection once AppBuilder opens it
-        } catch (RuntimeException e) {
-            System.err.println("Couldn't close the database: " + e.getMessage());
         }
         try {
             Platform.exit();

@@ -3,10 +3,11 @@ package app;
 import java.nio.file.Path;
 
 import data_access.FileStorageSession;
-import data_access.InMemoryConversationRepository;
-import data_access.InMemoryTopicRepository;
+import data_access.JdbcConversationRepository;
+import data_access.JdbcTopicRepository;
 import data_access.LocalSettingsGateway;
 import data_access.OpenAiLlmGateway;
+import data_access.SqliteDatabase;
 import interface_adapter.add_child_node.AddChildNodeController;
 import interface_adapter.add_child_node.AddChildNodePresenter;
 import interface_adapter.ask_question.AskQuestionController;
@@ -44,6 +45,7 @@ import use_case.add_child_node.AddChildNodeInteractor;
 import use_case.ask_question.AskQuestionInteractor;
 import use_case.create_topic.CreateTopicInteractor;
 import use_case.delete_node.DeleteNodeInteractor;
+import use_case.exceptions.RepositoryException;
 import use_case.expand_node.ExpandNodeInteractor;
 import use_case.gateway.ConversationRepository;
 import use_case.gateway.LLMGateway;
@@ -73,26 +75,32 @@ import view.StartupView;
  *
  * <p>Call the {@code add…UseCase()} methods, then the {@code add…View()}
  * methods (each view needs its use cases' controllers), then
- * {@link #addMainWindow(Runnable)} and {@link #build()}. Topics and
- * conversations are kept in memory for now, so nothing survives a restart:
- * the JDBC repositories and the shared database {@code Connection} replace
- * them once they are implemented.
+ * {@link #addMainWindow(Runnable)} and {@link #build()}; once the window is
+ * showing, call {@link #start()}. Topics and conversations are kept in one
+ * SQLite database, shared by both repositories; each repository call opens
+ * and closes its own connection, so there is no connection to close on exit.
  */
 public class AppBuilder {
 
     private static final Path HOME = Path.of(System.getProperty("user.home"), ".irminsul");
-    /** The SQLite database, opened once the JDBC repositories are implemented. */
+    /** The SQLite database holding every topic and conversation. */
     private static final Path DATABASE_FILE = HOME.resolve("irminsul.db");
     private static final Path LOCK_FILE = HOME.resolve("irminsul.lock");
+    /** Shown as a fatal error when the database can't be opened. */
+    static final String DATABASE_FAILED = "Irminsul couldn't open your saved topics";
 
-    // TODO: replace the in-memory repositories with the shared Connection (opened on
-    // DATABASE_FILE), JdbcTopicRepository and JdbcConversationRepository once they are merged.
-    private final InMemoryConversationRepository inMemoryConversations = new InMemoryConversationRepository();
-    private final ConversationRepository conversationRepo = inMemoryConversations;
-    private final TopicRepository topicRepo = new InMemoryTopicRepository(inMemoryConversations);
+    /**
+     * The database, or null if it couldn't be opened. Then {@link #start()}
+     * shows a fatal error instead of starting, so the repositories below are
+     * never used.
+     */
+    private final SqliteDatabase database = openDatabase();
+    private final TopicRepository topicRepo = new JdbcTopicRepository(database);
+    private final ConversationRepository conversationRepo = new JdbcConversationRepository(database);
     private final StorageSession storageSession = new FileStorageSession(LOCK_FILE);
     private final SettingsGateway settingsGateway = new LocalSettingsGateway();
-    private final LLMGateway llm = new OpenAiLlmGateway();
+    /** Reads the provider settings from the settings gateway on each request. */
+    private final LLMGateway llm = new OpenAiLlmGateway(settingsGateway);
 
     private final StartupViewModel startupVm = new StartupViewModel();
     private final TopicViewModel topicVm = new TopicViewModel();
@@ -103,6 +111,7 @@ public class AppBuilder {
     private final NoticeViewModel noticeVm = new NoticeViewModel();
     private final NoticeController noticeController = new NoticeController(noticeVm);
 
+    private StartupPresenter startupPresenter;
     private StartupController startupController;
     private SettingsController settingsController;
     private CreateTopicController createTopicController;
@@ -130,8 +139,8 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addStartupUseCase() {
-        StartupPresenter presenter = new StartupPresenter(startupVm);
-        StartupInteractor interactor = new StartupInteractor(storageSession, presenter, topicRepo);
+        startupPresenter = new StartupPresenter(startupVm);
+        StartupInteractor interactor = new StartupInteractor(storageSession, startupPresenter, topicRepo);
         startupController = new StartupController(interactor);
         return this;
     }
@@ -373,6 +382,34 @@ public class AppBuilder {
      */
     public MainWindow getMainWindow() {
         return mainWindow;
+    }
+
+    /**
+     * Starts the app (UC-14): takes the instance lock and lists the saved
+     * topics. If the database couldn't be opened, shows that as a fatal error
+     * instead, since nothing works without it. Call it once the window is
+     * showing, after {@link #build()}.
+     */
+    public void start() {
+        if (database == null) {
+            startupPresenter.prepareFailView(DATABASE_FAILED);
+        } else {
+            startupController.start();
+        }
+    }
+
+    /**
+     * Opens the database file, creating its tables the first time.
+     *
+     * @return the database, or null if it can't be opened
+     */
+    private static SqliteDatabase openDatabase() {
+        try {
+            return new SqliteDatabase(DATABASE_FILE);
+        } catch (RepositoryException e) {
+            System.err.println("Couldn't open the database: " + e.getMessage());
+            return null;
+        }
     }
 
     /**

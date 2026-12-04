@@ -27,6 +27,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -171,6 +172,7 @@ public class MainWindow extends StackPane {
         dialogLayer.getChildren().add(backdrop);
         dialogLayer.setVisible(false);
         getChildren().addAll(layout, dialogLayer);
+        addEventFilter(KeyEvent.ANY, this::blockKeysBehindDialog);
 
         noticeBanner.setOnClose(noticeController::dismiss);
         errorBanner.setOnClose(() -> hideBanner(errorBanner));
@@ -225,8 +227,9 @@ public class MainWindow extends StackPane {
     }
 
     /**
-     * Shows a dialog over everything, on a dimmed backdrop. Only one dialog is
-     * shown at a time: a new one replaces the old.
+     * Shows a dialog over everything, on a dimmed backdrop, and gives it the
+     * keyboard: until it closes, nothing behind it can be clicked or typed
+     * into. Only one dialog is shown at a time: a new one replaces the old.
      *
      * @param dialog the dialog, such as a {@code ConfirmDialog}
      */
@@ -235,6 +238,7 @@ public class MainWindow extends StackPane {
         dialogLayer.getChildren().setAll(backdrop, dialog);
         StackPane.setAlignment(dialog, Pos.CENTER);
         dialogLayer.setVisible(true);
+        dialog.requestFocus();
     }
 
     /** Removes the dialog shown, if any. */
@@ -242,6 +246,25 @@ public class MainWindow extends StackPane {
         Node backdrop = dialogLayer.getChildren().get(0);
         dialogLayer.getChildren().setAll(backdrop);
         dialogLayer.setVisible(false);
+    }
+
+    /**
+     * Drops a key event aimed at anything behind the dialog shown, such as
+     * Enter in the launcher's input under a fatal error.
+     *
+     * @param event the key event, before any node handles it
+     */
+    private void blockKeysBehindDialog(KeyEvent event) {
+        if (!dialogLayer.isVisible()) {
+            return;
+        }
+        Node target = event.getTarget() instanceof Node node ? node : null;
+        while (target != null && target != dialogLayer) {
+            target = target.getParent();
+        }
+        if (target == null) {
+            event.consume();
+        }
     }
 
     /** Opens the settings dialog over the current screen. */

@@ -8,8 +8,8 @@ import use_case.gateway.ConversationRepository;
 import use_case.exceptions.RepositoryException;
 
 /**
- * {@link ConversationRepository} kept in memory: nothing survives a restart. The
- * app uses it until {@link JdbcConversationRepository} is implemented; tests use it too.
+ * {@link ConversationRepository} kept in memory, for tests: nothing survives a
+ * restart. The app uses {@link JdbcConversationRepository}.
  */
 public class InMemoryConversationRepository implements ConversationRepository {
     // Implementation of the ConversationRepository interface for in-memory storage
