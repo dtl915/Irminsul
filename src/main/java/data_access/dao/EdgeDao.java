@@ -18,12 +18,27 @@ public class EdgeDao {
             """;
 
     /** add edge if absent in database */
-    public void addEdge(String topicId, Edge edge) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public void addEdge(Connection conn, String topicId, Edge edge) throws SQLException {
+        try (PreparedStatement s = conn.prepareStatement(ADD_EDGE)) {
+            s.setString(1, topicId);
+            s.setString(2, edge.fromNodeId());
+            s.setString(3, edge.toNodeId());
+            s.executeUpdate();
+        }
     }
 
-    public List<Edge> getEdgesByTopic(String topicId) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public List<Edge> getEdgesByTopic(Connection conn, String topicId) throws SQLException {
+        List<Edge> edges = new ArrayList<>();
+        try (PreparedStatement s = conn.prepareStatement(GET_EDGES_BY_TOPIC)) {
+            s.setString(1, topicId);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    String fromNodeId = rs.getString("from_node_id");
+                    String toNodeId = rs.getString("to_node_id");
+                    edges.add(new Edge(fromNodeId, toNodeId));
+                }
+            }
+        }
+        return edges;
     }
-
 }
