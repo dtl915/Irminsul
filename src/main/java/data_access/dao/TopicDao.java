@@ -7,7 +7,8 @@ import java.time.Instant;
 import entity.Topic;
 
 public class TopicDao {
-    public static final String UPSERT_TOPIC = """
+
+    private static final String UPSERT_TOPIC = """
             INSERT INTO topics (id, topic_name, root_node_id, updated_at)
             VALUES (?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
@@ -16,24 +17,24 @@ public class TopicDao {
                 updated_at = excluded.updated_at
             """;
 
-    public static final String GET_TOPIC = """
+    private static final String GET_TOPIC = """
             SELECT topic_name, root_node_id, updated_at
             FROM topics
             WHERE id = ?
             """;
 
-    public static final String DELETE_TOPIC = """
+    private static final String DELETE_TOPIC = """
             DELETE FROM topics WHERE id = ?
             """;
 
-    public static final String TOUCH = """
+    private static final String TOUCH = """
             UPDATE topics SET updated_at = ? WHERE id = ?
             """;
 
-    public static final String getTopics = """
+    private static final String GET_TOPICS = """
             SELECT id, topic_name, root_node_id, updated_at
             FROM topics
-            ORDER BY updated_at DESC
+            ORDER BY updated_at DESC, rowid DESC
             """;
 
     public void upsertTopic(Connection conn, Topic topic, Instant updatedAt) throws SQLException {
@@ -64,7 +65,7 @@ public class TopicDao {
     /** most recent topics first */
     public List<TopicRow> getTopics(Connection conn) throws SQLException {
         List<TopicRow> topics = new ArrayList<>();
-        try (PreparedStatement s = conn.prepareStatement(getTopics)) {
+        try (PreparedStatement s = conn.prepareStatement(GET_TOPICS)) {
             try (ResultSet rs = s.executeQuery()) {
                 while (rs.next()) {
                     String topicId = rs.getString("id");
