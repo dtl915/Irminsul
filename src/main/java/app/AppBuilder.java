@@ -1,0 +1,465 @@
+package app;
+
+import java.nio.file.Path;
+
+import data_access.FileStorageSession;
+import data_access.InMemoryConversationRepository;
+import data_access.InMemoryTopicRepository;
+import data_access.LocalSettingsGateway;
+import data_access.OpenAiLlmGateway;
+import interface_adapter.add_child_node.AddChildNodeController;
+import interface_adapter.add_child_node.AddChildNodePresenter;
+import interface_adapter.ask_question.AskQuestionController;
+import interface_adapter.ask_question.AskQuestionPresenter;
+import interface_adapter.create_topic.CreateTopicController;
+import interface_adapter.create_topic.CreateTopicPresenter;
+import interface_adapter.delete_node.DeleteNodeController;
+import interface_adapter.delete_node.DeleteNodePresenter;
+import interface_adapter.expand_node.ExpandNodeController;
+import interface_adapter.expand_node.ExpandNodePresenter;
+import interface_adapter.load_topic.LoadTopicController;
+import interface_adapter.load_topic.LoadTopicPresenter;
+import interface_adapter.notice.NoticeController;
+import interface_adapter.open_conversation.OpenConversationController;
+import interface_adapter.open_conversation.OpenConversationPresenter;
+import interface_adapter.open_node.OpenNodeController;
+import interface_adapter.open_node.OpenNodePresenter;
+import interface_adapter.regenerate_overview.RegenerateOverviewController;
+import interface_adapter.regenerate_overview.RegenerateOverviewPresenter;
+import interface_adapter.rename_node.RenameNodeController;
+import interface_adapter.rename_node.RenameNodePresenter;
+import interface_adapter.settings.SettingsController;
+import interface_adapter.settings.SettingsPresenter;
+import interface_adapter.startup.StartupController;
+import interface_adapter.startup.StartupPresenter;
+import interface_adapter.toggle_mastery.ToggleMasteryController;
+import interface_adapter.toggle_mastery.ToggleMasteryPresenter;
+import interface_adapter.view_model.conversation.ConversationViewModel;
+import interface_adapter.view_model.graph.TopicViewModel;
+import interface_adapter.view_model.node_detail.NodeDetailViewModel;
+import interface_adapter.view_model.notice.NoticeViewModel;
+import interface_adapter.view_model.settings.SettingsViewModel;
+import interface_adapter.view_model.startup.StartupViewModel;
+import use_case.add_child_node.AddChildNodeInteractor;
+import use_case.ask_question.AskQuestionInteractor;
+import use_case.create_topic.CreateTopicInteractor;
+import use_case.delete_node.DeleteNodeInteractor;
+import use_case.expand_node.ExpandNodeInteractor;
+import use_case.gateway.ConversationRepository;
+import use_case.gateway.LLMGateway;
+import use_case.gateway.SettingsGateway;
+import use_case.gateway.StorageSession;
+import use_case.gateway.TopicRepository;
+import use_case.load_topic.LoadTopicInteractor;
+import use_case.open_conversation.OpenConversationInteractor;
+import use_case.open_node.OpenNodeInteractor;
+import use_case.regenerate_overview.RegenerateOverviewInteractor;
+import use_case.rename_node.RenameNodeInteractor;
+import use_case.settings.SettingsInteractor;
+import use_case.share.ChildTitlesContextBuilder;
+import use_case.share.TitleOverviewContextBuilder;
+import use_case.startup.StartupInteractor;
+import use_case.toggle_mastery.ToggleMasteryInteractor;
+
+/**
+ * The composition root: creates every shared object once and connects each
+ * use case's presenter, interactor and controller. It has no logic of its own.
+ *
+ * <p>Call the {@code add…UseCase()} methods, then {@link #build()}. Topics and
+ * conversations are kept in memory for now, so nothing survives a restart:
+ * the JDBC repositories and the shared database {@code Connection} replace
+ * them once they are implemented.
+ */
+public class AppBuilder {
+
+    private static final Path HOME = Path.of(System.getProperty("user.home"), ".irminsul");
+    /** The SQLite database, opened once the JDBC repositories are implemented. */
+    private static final Path DATABASE_FILE = HOME.resolve("irminsul.db");
+    private static final Path LOCK_FILE = HOME.resolve("irminsul.lock");
+
+    // TODO: replace the in-memory repositories with the shared Connection (opened on
+    // DATABASE_FILE), JdbcTopicRepository and JdbcConversationRepository once they are merged.
+    private final InMemoryConversationRepository inMemoryConversations = new InMemoryConversationRepository();
+    private final ConversationRepository conversationRepo = inMemoryConversations;
+    private final TopicRepository topicRepo = new InMemoryTopicRepository(inMemoryConversations);
+    private final StorageSession storageSession = new FileStorageSession(LOCK_FILE);
+    private final SettingsGateway settingsGateway = new LocalSettingsGateway();
+    private final LLMGateway llm = new OpenAiLlmGateway();
+
+    private final StartupViewModel startupVm = new StartupViewModel();
+    private final TopicViewModel topicVm = new TopicViewModel();
+    private final NodeDetailViewModel nodeDetailVm = new NodeDetailViewModel();
+    private final ConversationViewModel conversationVm = new ConversationViewModel();
+    private final SettingsViewModel settingsVm = new SettingsViewModel();
+    /** Shared by every LLM presenter: Create Topic, Expand, Regenerate and Ask Question. */
+    private final NoticeViewModel noticeVm = new NoticeViewModel();
+    private final NoticeController noticeController = new NoticeController(noticeVm);
+
+    private StartupController startupController;
+    private SettingsController settingsController;
+    private CreateTopicController createTopicController;
+    private ExpandNodeController expandNodeController;
+    private OpenNodeController openNodeController;
+    private RegenerateOverviewController regenerateOverviewController;
+    private RenameNodeController renameNodeController;
+    private AddChildNodeController addChildNodeController;
+    private DeleteNodeController deleteNodeController;
+    private ToggleMasteryController toggleMasteryController;
+    private OpenConversationController openConversationController;
+    private AskQuestionController askQuestionController;
+    private LoadTopicController loadTopicController;
+
+    /**
+     * Wires UC-14, starting the workspace and holding the instance lock.
+     *
+     * @return this builder
+     */
+    public AppBuilder addStartupUseCase() {
+        StartupPresenter presenter = new StartupPresenter(startupVm);
+        StartupInteractor interactor = new StartupInteractor(storageSession, presenter, topicRepo);
+        startupController = new StartupController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-11, configuring the LLM provider.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSettingsUseCase() {
+        SettingsPresenter presenter = new SettingsPresenter(settingsVm);
+        SettingsInteractor interactor = new SettingsInteractor(settingsGateway, presenter);
+        settingsController = new SettingsController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-1, creating a topic from a root concept.
+     *
+     * @return this builder
+     */
+    public AppBuilder addCreateTopicUseCase() {
+        CreateTopicPresenter presenter = new CreateTopicPresenter(topicVm, nodeDetailVm, conversationVm,
+                startupVm, noticeVm);
+        CreateTopicInteractor interactor = new CreateTopicInteractor(topicRepo, llm, presenter);
+        createTopicController = new CreateTopicController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-2, expanding a concept node by one level.
+     *
+     * @return this builder
+     */
+    public AppBuilder addExpandNodeUseCase() {
+        ExpandNodePresenter presenter = new ExpandNodePresenter(topicVm, nodeDetailVm, noticeVm);
+        ExpandNodeInteractor interactor = new ExpandNodeInteractor(topicRepo, llm, presenter);
+        expandNodeController = new ExpandNodeController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-3, opening a concept node.
+     *
+     * @return this builder
+     */
+    public AppBuilder addOpenNodeUseCase() {
+        OpenNodePresenter presenter = new OpenNodePresenter(nodeDetailVm, topicVm);
+        OpenNodeInteractor interactor = new OpenNodeInteractor(topicRepo, presenter);
+        openNodeController = new OpenNodeController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-4, regenerating a concept's overview. The LLM is told the
+     * node's title and its children's titles, not the old overview.
+     *
+     * @return this builder
+     */
+    public AppBuilder addRegenerateOverviewUseCase() {
+        RegenerateOverviewPresenter presenter = new RegenerateOverviewPresenter(nodeDetailVm, topicVm, noticeVm);
+        RegenerateOverviewInteractor interactor = new RegenerateOverviewInteractor(topicRepo, llm,
+                new ChildTitlesContextBuilder(), presenter);
+        regenerateOverviewController = new RegenerateOverviewController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-5, renaming a concept node.
+     *
+     * @return this builder
+     */
+    public AppBuilder addRenameNodeUseCase() {
+        RenameNodePresenter presenter = new RenameNodePresenter(topicVm, nodeDetailVm);
+        RenameNodeInteractor interactor = new RenameNodeInteractor(topicRepo, presenter);
+        renameNodeController = new RenameNodeController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-6, adding a child concept by hand.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAddChildNodeUseCase() {
+        AddChildNodePresenter presenter = new AddChildNodePresenter(topicVm, nodeDetailVm);
+        AddChildNodeInteractor interactor = new AddChildNodeInteractor(topicRepo, presenter);
+        addChildNodeController = new AddChildNodeController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-7, deleting a concept node.
+     *
+     * @return this builder
+     */
+    public AppBuilder addDeleteNodeUseCase() {
+        DeleteNodePresenter presenter = new DeleteNodePresenter(topicVm, nodeDetailVm, conversationVm);
+        DeleteNodeInteractor interactor = new DeleteNodeInteractor(topicRepo, presenter);
+        deleteNodeController = new DeleteNodeController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-8, toggling a concept node's mastery.
+     *
+     * @return this builder
+     */
+    public AppBuilder addToggleMasteryUseCase() {
+        ToggleMasteryPresenter presenter = new ToggleMasteryPresenter(nodeDetailVm, topicVm);
+        ToggleMasteryInteractor interactor = new ToggleMasteryInteractor(topicRepo, presenter);
+        toggleMasteryController = new ToggleMasteryController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-9, opening a node's conversation.
+     *
+     * @return this builder
+     */
+    public AppBuilder addOpenConversationUseCase() {
+        OpenConversationPresenter presenter = new OpenConversationPresenter(conversationVm);
+        OpenConversationInteractor interactor = new OpenConversationInteractor(conversationRepo, presenter);
+        openConversationController = new OpenConversationController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-10, asking a follow-up question. The LLM is told the node's
+     * title and overview.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAskQuestionUseCase() {
+        AskQuestionPresenter presenter = new AskQuestionPresenter(conversationVm, noticeVm);
+        AskQuestionInteractor interactor = new AskQuestionInteractor(topicRepo, conversationRepo, llm,
+                new TitleOverviewContextBuilder(), presenter);
+        askQuestionController = new AskQuestionController(interactor);
+        return this;
+    }
+
+    /**
+     * Wires UC-13, loading a saved topic.
+     *
+     * @return this builder
+     */
+    public AppBuilder addLoadTopicUseCase() {
+        LoadTopicPresenter presenter = new LoadTopicPresenter(startupVm, topicVm, nodeDetailVm, conversationVm);
+        LoadTopicInteractor interactor = new LoadTopicInteractor(presenter, topicRepo);
+        loadTopicController = new LoadTopicController(interactor);
+        return this;
+    }
+
+    /**
+     * Finishes building. There is no main window yet, so this returns the
+     * builder, whose getters give the controllers and view models.
+     *
+     * @return this builder
+     */
+    public AppBuilder build() {
+        // TODO: create and return the main window once it exists
+        return this;
+    }
+
+    /**
+     * Returns the controller of UC-14.
+     *
+     * @return the startup controller, or null if {@link #addStartupUseCase()} was not called
+     */
+    public StartupController getStartupController() {
+        return startupController;
+    }
+
+    /**
+     * Returns the controller of UC-11.
+     *
+     * @return the settings controller, or null if {@link #addSettingsUseCase()} was not called
+     */
+    public SettingsController getSettingsController() {
+        return settingsController;
+    }
+
+    /**
+     * Returns the controller of UC-1.
+     *
+     * @return the create-topic controller, or null if {@link #addCreateTopicUseCase()} was not called
+     */
+    public CreateTopicController getCreateTopicController() {
+        return createTopicController;
+    }
+
+    /**
+     * Returns the controller of UC-2.
+     *
+     * @return the expand-node controller, or null if {@link #addExpandNodeUseCase()} was not called
+     */
+    public ExpandNodeController getExpandNodeController() {
+        return expandNodeController;
+    }
+
+    /**
+     * Returns the controller of UC-3.
+     *
+     * @return the open-node controller, or null if {@link #addOpenNodeUseCase()} was not called
+     */
+    public OpenNodeController getOpenNodeController() {
+        return openNodeController;
+    }
+
+    /**
+     * Returns the controller of UC-4.
+     *
+     * @return the regenerate-overview controller, or null if
+     *         {@link #addRegenerateOverviewUseCase()} was not called
+     */
+    public RegenerateOverviewController getRegenerateOverviewController() {
+        return regenerateOverviewController;
+    }
+
+    /**
+     * Returns the controller of UC-5.
+     *
+     * @return the rename-node controller, or null if {@link #addRenameNodeUseCase()} was not called
+     */
+    public RenameNodeController getRenameNodeController() {
+        return renameNodeController;
+    }
+
+    /**
+     * Returns the controller of UC-6.
+     *
+     * @return the add-child controller, or null if {@link #addAddChildNodeUseCase()} was not called
+     */
+    public AddChildNodeController getAddChildNodeController() {
+        return addChildNodeController;
+    }
+
+    /**
+     * Returns the controller of UC-7.
+     *
+     * @return the delete-node controller, or null if {@link #addDeleteNodeUseCase()} was not called
+     */
+    public DeleteNodeController getDeleteNodeController() {
+        return deleteNodeController;
+    }
+
+    /**
+     * Returns the controller of UC-8.
+     *
+     * @return the toggle-mastery controller, or null if {@link #addToggleMasteryUseCase()} was not called
+     */
+    public ToggleMasteryController getToggleMasteryController() {
+        return toggleMasteryController;
+    }
+
+    /**
+     * Returns the controller of UC-9.
+     *
+     * @return the open-conversation controller, or null if
+     *         {@link #addOpenConversationUseCase()} was not called
+     */
+    public OpenConversationController getOpenConversationController() {
+        return openConversationController;
+    }
+
+    /**
+     * Returns the controller of UC-10.
+     *
+     * @return the ask-question controller, or null if {@link #addAskQuestionUseCase()} was not called
+     */
+    public AskQuestionController getAskQuestionController() {
+        return askQuestionController;
+    }
+
+    /**
+     * Returns the controller of UC-13.
+     *
+     * @return the load-topic controller, or null if {@link #addLoadTopicUseCase()} was not called
+     */
+    public LoadTopicController getLoadTopicController() {
+        return loadTopicController;
+    }
+
+    /**
+     * Returns the controller that clears the shared notice.
+     *
+     * @return the notice controller
+     */
+    public NoticeController getNoticeController() {
+        return noticeController;
+    }
+
+    /**
+     * Returns the launcher's view model.
+     *
+     * @return the startup view model
+     */
+    public StartupViewModel getStartupViewModel() {
+        return startupVm;
+    }
+
+    /**
+     * Returns the graph's view model.
+     *
+     * @return the topic view model
+     */
+    public TopicViewModel getTopicViewModel() {
+        return topicVm;
+    }
+
+    /**
+     * Returns the node detail panel's view model.
+     *
+     * @return the node detail view model
+     */
+    public NodeDetailViewModel getNodeDetailViewModel() {
+        return nodeDetailVm;
+    }
+
+    /**
+     * Returns the conversation panel's view model.
+     *
+     * @return the conversation view model
+     */
+    public ConversationViewModel getConversationViewModel() {
+        return conversationVm;
+    }
+
+    /**
+     * Returns the settings screen's view model.
+     *
+     * @return the settings view model
+     */
+    public SettingsViewModel getSettingsViewModel() {
+        return settingsVm;
+    }
+
+    /**
+     * Returns the shared notice's view model.
+     *
+     * @return the notice view model
+     */
+    public NoticeViewModel getNoticeViewModel() {
+        return noticeVm;
+    }
+}
