@@ -1,16 +1,21 @@
 package data_access.dao;
 
-import java.sql.Connection;
-import java.util.List;
+import java.sql.*;
+import java.util.*;
 import entity.Edge;
 
 public class EdgeDao {
 
-    private final Connection connection;
-
-    public EdgeDao(Connection connection) {
-        this.connection = connection;
-    }
+    private static final String ADD_EDGE = """
+            INSERT OR IGNORE INTO edges (topic_id, from_node_id, to_node_id)
+            VALUES (?, ?, ?)
+            """;
+    
+    private static final String GET_EDGES_BY_TOPIC = """
+            SELECT from_node_id, to_node_id
+            FROM edges
+            WHERE topic_id = ?
+            """;
 
     /** add edge if absent in database */
     public void addEdge(String topicId, Edge edge) {
