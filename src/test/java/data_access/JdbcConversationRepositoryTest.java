@@ -1,4 +1,3 @@
-// JdbcTopicRepositoryTest.java
 package data_access;
 
 import java.nio.file.Path;
