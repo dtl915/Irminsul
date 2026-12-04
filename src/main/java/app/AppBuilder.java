@@ -60,12 +60,20 @@ import use_case.share.ChildTitlesContextBuilder;
 import use_case.share.TitleOverviewContextBuilder;
 import use_case.startup.StartupInteractor;
 import use_case.toggle_mastery.ToggleMasteryInteractor;
+import view.ConversationView;
+import view.GraphPlaceholder;
+import view.MainWindow;
+import view.NodeDetailPlaceholder;
+import view.SettingsDialog;
+import view.StartupView;
 
 /**
  * The composition root: creates every shared object once and connects each
  * use case's presenter, interactor and controller. It has no logic of its own.
  *
- * <p>Call the {@code add…UseCase()} methods, then {@link #build()}. Topics and
+ * <p>Call the {@code add…UseCase()} methods, then the {@code add…View()}
+ * methods (each view needs its use cases' controllers), then
+ * {@link #addMainWindow(Runnable)} and {@link #build()}. Topics and
  * conversations are kept in memory for now, so nothing survives a restart:
  * the JDBC repositories and the shared database {@code Connection} replace
  * them once they are implemented.
@@ -108,6 +116,13 @@ public class AppBuilder {
     private OpenConversationController openConversationController;
     private AskQuestionController askQuestionController;
     private LoadTopicController loadTopicController;
+
+    private StartupView startupView;
+    private SettingsDialog settingsDialog;
+    private ConversationView conversationView;
+    private GraphPlaceholder graphView;
+    private NodeDetailPlaceholder nodeDetailView;
+    private MainWindow mainWindow;
 
     /**
      * Wires UC-14, starting the workspace and holding the instance lock.
@@ -271,14 +286,93 @@ public class AppBuilder {
     }
 
     /**
-     * Finishes building. There is no main window yet, so this returns the
-     * builder, whose getters give the controllers and view models.
+     * Creates the launcher. Needs {@link #addCreateTopicUseCase()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addStartupView() {
+        startupView = new StartupView(startupVm, noticeVm, createTopicController);
+        return this;
+    }
+
+    /**
+     * Creates the settings dialog. Needs {@link #addSettingsUseCase()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSettingsView() {
+        settingsDialog = new SettingsDialog(settingsVm, settingsController);
+        return this;
+    }
+
+    /**
+     * Creates the conversation screen. Needs {@link #addAskQuestionUseCase()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addConversationView() {
+        conversationView = new ConversationView(conversationVm, topicVm, noticeVm, askQuestionController);
+        return this;
+    }
+
+    /**
+     * Creates the graph screen: a placeholder until the teammate's graph is merged.
+     *
+     * @return this builder
+     */
+    public AppBuilder addGraphView() {
+        // TODO(graph owner): create the real graph view here instead of the placeholder
+        graphView = new GraphPlaceholder(topicVm);
+        return this;
+    }
+
+    /**
+     * Creates the node detail screen: a placeholder until the teammate's view is merged.
+     *
+     * @return this builder
+     */
+    public AppBuilder addNodeDetailView() {
+        // TODO(node detail owner): create the real node detail view here instead of the placeholder
+        nodeDetailView = new NodeDetailPlaceholder(nodeDetailVm);
+        return this;
+    }
+
+    /**
+     * Creates the main window around the views and connects the graph's and
+     * the back buttons' hooks to it. Needs every other view, and the Load
+     * Topic, Open Node and Open Conversation use cases.
+     *
+     * @param onExit shuts the app down; called after a fatal startup error
+     * @return this builder
+     */
+    public AppBuilder addMainWindow(Runnable onExit) {
+        mainWindow = new MainWindow(startupVm, topicVm, nodeDetailVm, conversationVm, noticeVm,
+                loadTopicController, openNodeController, openConversationController, noticeController,
+                startupView, graphView, nodeDetailView, conversationView, settingsDialog, onExit);
+        graphView.setOnOpenNode(mainWindow::openNode);
+        graphView.setOnAskQuestion(mainWindow::openConversation);
+        nodeDetailView.setOnBack(mainWindow::showGraph);
+        conversationView.setOnBack(mainWindow::showGraph);
+        return this;
+    }
+
+    /**
+     * Finishes building. Returns the builder, whose getters give the main
+     * window, the controllers and the view models.
      *
      * @return this builder
      */
     public AppBuilder build() {
-        // TODO: create and return the main window once it exists
         return this;
+    }
+
+    /**
+     * Returns the main window.
+     *
+     * @return the main window, or null if {@link #addMainWindow(Runnable)} was not called
+     */
+    public MainWindow getMainWindow() {
+        return mainWindow;
     }
 
     /**
