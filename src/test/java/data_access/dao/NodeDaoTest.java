@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 import entity.ConceptNode;
-import entity.ConceptNode.States;                                       // CHECK enum location
+import entity.ConceptNode.States;                                       
 import entity.Message;
 import entity.Topic;
 
