@@ -38,7 +38,7 @@ class RegenerateOverviewPresenterTest {
         detailVm.setState(detailVm.getState().withNewOpenedNode(NODE, List.of(), List.of(CHILD)));
         topicVm = new TopicViewModel();
         topicVm.setState(topicVm.getState().withTopic(
-                new TopicDto("n", List.of(NODE, CHILD), List.of(new EdgeDto("n", "c")))));
+                new TopicDto("t", "n", List.of(NODE, CHILD), List.of(new EdgeDto("n", "c")))));
         noticeVm = new NoticeViewModel();
         presenter = new RegenerateOverviewPresenter(detailVm, topicVm, noticeVm);
     }

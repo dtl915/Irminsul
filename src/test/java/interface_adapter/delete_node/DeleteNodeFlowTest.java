@@ -51,7 +51,7 @@ class DeleteNodeFlowTest {
 
         // The screen: the whole graph, and the root open in the detail panel
         topicViewModel = new TopicViewModel();
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
                 root.getId(),
                 List.of(NodeDto.from(prereq), NodeDto.from(root), NodeDto.from(child), NodeDto.from(grandchild)),
                 List.of(edgeDto(prereq, root), edgeDto(root, child), edgeDto(child, grandchild)))));

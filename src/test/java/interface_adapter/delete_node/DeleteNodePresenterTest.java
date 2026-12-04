@@ -40,7 +40,7 @@ class DeleteNodePresenterTest {
         conversationViewModel = new ConversationViewModel();
         presenter = new DeleteNodePresenter(topicViewModel, nodeDetailViewModel, conversationViewModel);
 
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
                 "r", List.of(p, r, c, d), List.of(edge("p", "r"), edge("r", "c"), edge("c", "d")))));
         // Detail panel: the root is open, with its prerequisite and child listed
         nodeDetailViewModel.setState(NodeDetailViewState.empty()

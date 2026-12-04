@@ -40,7 +40,7 @@ class RenameNodeFlowTest {
         // The screen as it would look: graph shows both nodes, detail panel has the
         // child open
         topicViewModel = new TopicViewModel();
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
                 root.getId(), List.of(NodeDto.from(root), NodeDto.from(child)), List.of())));
         nodeDetailViewModel = new NodeDetailViewModel();
         nodeDetailViewModel.setState(NodeDetailViewState.empty().withNewOpenedNode(
