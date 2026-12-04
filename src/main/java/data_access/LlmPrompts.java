@@ -34,6 +34,8 @@ final class LlmPrompts {
             - Write math in LaTeX: inline math between single dollar signs, like $x^2$, \
             and display math between double dollar signs, like $$\\sum_{i=1}^{n} i$$.
             - Don't use \\( \\), \\[ \\] or HTML.
+            - A dollar sign always starts or ends math, so write amounts of money with the word, \
+            as in "20 dollars", never as "$20".
             """;
 
     /** Rules shared by every overview, whether from an expansion or a regeneration (C5, C12). */
