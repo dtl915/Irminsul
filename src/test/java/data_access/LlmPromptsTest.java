@@ -40,6 +40,7 @@ class LlmPromptsTest {
         assertTrue(system.contains("\"" + ExpansionJsonParser.PREREQUISITES + "\""));
         assertTrue(system.contains("\"" + ExpansionJsonParser.CHILDREN + "\""));
         assertTrue(system.contains("Usually 3 to 5, at most 5"));
+        assertTrue(system.contains("already count as its prerequisites"));
         assertFalse(system.contains("%"));
     }
 
