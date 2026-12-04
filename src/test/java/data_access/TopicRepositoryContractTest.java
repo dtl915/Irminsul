@@ -138,5 +138,29 @@ abstract class TopicRepositoryContractTest extends RepositoryContract {
         assertEquals(1, conversations.loadConversation(root.getId()).getMessages().size());
     }
 
+    // ---------- deleteNodes ----------
 
+    @Test
+    void deleteNodesRemovesNodesEdgesAndMessages() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+        conversations.appendMessage(child.getId(), message("bye", 1));
+
+        topics.deleteNodes(Set.of(child.getId(), grandchild.getId()));
+
+        Topic loaded = topics.loadTopic(topic.getId());
+        assertEquals(2, loaded.getNodes().size());                     // root and prereq remain
+        assertTrue(loaded.getEdges().stream().noneMatch(e ->
+                e.fromNodeId().equals(child.getId()) || e.toNodeId().equals(child.getId())));
+        assertTrue(conversations.loadConversation(child.getId()).isEmpty());
+    }
+
+    @Test
+    void deletingTheRootThrowsAndChangesNothing() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+
+        assertThrows(RepositoryException.class, () -> topics.deleteNodes(Set.of(root.getId())));
+        assertSameGraph(topic, topics.loadTopic(topic.getId()));
+    }
 }
