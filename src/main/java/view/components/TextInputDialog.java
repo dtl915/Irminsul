@@ -1,0 +1,110 @@
+package view.components;
+
+import java.util.function.Consumer;
+
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+/**
+ * A dialog card asking for one line of text, such as a new name (storyboard
+ * frames 09 and 10): a title, a labelled field, Cancel and a confirm button.
+ * Show it with {@code MainWindow.showDialog}. Enter confirms and Escape
+ * cancels. It passes on whatever was typed; checking it is the use case's job.
+ */
+public class TextInputDialog extends VBox {
+
+    private final TextField field = new TextField();
+    private Consumer<String> onConfirm = text -> { };
+    private Runnable onCancel = () -> { };
+
+    /**
+     * Creates the dialog.
+     *
+     * @param title        the dialog's title
+     * @param label        the field's label
+     * @param placeholder  the hint shown while the field is empty
+     * @param confirmLabel the confirm button's label, such as "Rename"
+     */
+    public TextInputDialog(String title, String label, String placeholder, String confirmLabel) {
+        getStyleClass().addAll("dialog", "text-input-dialog");
+        setSpacing(16);
+        setMaxWidth(Region.USE_PREF_SIZE);
+        setMaxHeight(Region.USE_PREF_SIZE);
+        setPrefWidth(480);
+
+        Label heading = new Label(title);
+        heading.getStyleClass().add("dialog-title");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Button close = new Button();
+        close.getStyleClass().add("icon-button");
+        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, 18));
+        close.setOnAction(event -> onCancel.run());
+        HBox header = new HBox(heading, spacer, close);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        Label fieldLabel = new Label(label);
+        fieldLabel.getStyleClass().add("field-label");
+        field.setPromptText(placeholder);
+        field.getStyleClass().add("text-input");
+        field.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                onConfirm.accept(field.getText());
+            } else if (event.getCode() == KeyCode.ESCAPE) {
+                onCancel.run();
+            }
+        });
+        VBox fieldBox = new VBox(6, fieldLabel, field);
+
+        Button cancel = new Button("Cancel");
+        cancel.getStyleClass().add("button-secondary");
+        cancel.setOnAction(event -> onCancel.run());
+        Button confirm = new Button(confirmLabel);
+        confirm.getStyleClass().add("button-primary");
+        confirm.setOnAction(event -> onConfirm.accept(field.getText()));
+        HBox buttons = new HBox(12, cancel, confirm);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
+
+        getChildren().addAll(header, fieldBox, buttons);
+    }
+
+    /**
+     * Sets what happens when the user confirms.
+     *
+     * @param onConfirm receives the text as typed
+     */
+    public void setOnConfirm(Consumer<String> onConfirm) {
+        this.onConfirm = onConfirm;
+    }
+
+    /**
+     * Sets what happens when the user cancels or closes the dialog.
+     *
+     * @param onCancel what to do
+     */
+    public void setOnCancel(Runnable onCancel) {
+        this.onCancel = onCancel;
+    }
+
+    /**
+     * Fills the field, for example with the current name.
+     *
+     * @param text the text to start with
+     */
+    public void setText(String text) {
+        field.setText(text);
+        field.selectAll();
+    }
+
+    /** Moves the keyboard focus to the field. */
+    public void focusInput() {
+        field.requestFocus();
+    }
+}
