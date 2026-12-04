@@ -38,10 +38,10 @@ class SqliteDatabaseTest {
     /** A topic "t" with root "r" and child "c", linked by an edge, with one message on "c". */
     private static void insertSampleTopic(Connection c) throws SQLException {
         c.setAutoCommit(false);
-        execute(c, "INSERT INTO topics (id, name, root_node_id, updated_at) VALUES ('t', 'Recursion', 'r', 1)");
+        execute(c, "INSERT INTO topics (id, topic_name, root_node_id, updated_at) VALUES ('t', 'Recursion', 'r', 1)");
         execute(c, "INSERT INTO nodes (id, topic_id, title) VALUES ('r', 't', 'Recursion'), ('c', 't', 'Base case')");
         execute(c, "INSERT INTO edges (topic_id, from_node_id, to_node_id) VALUES ('t', 'r', 'c')");
-        execute(c, "INSERT INTO messages (node_id, role, content, timestamp) VALUES ('c', 'USER', 'hi', 1)");
+        execute(c, "INSERT INTO messages (node_id, sender_role, content, sent_at) VALUES ('c', 'USER', 'hi', 1)");
         c.commit();
         c.setAutoCommit(true);
     }
