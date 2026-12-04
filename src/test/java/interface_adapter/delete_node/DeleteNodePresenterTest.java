@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.*;
 
 import entity.Edge;
+import interface_adapter.view_model.conversation.ConversationViewModel;
+import interface_adapter.view_model.conversation.ConversationViewState;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
@@ -13,6 +15,7 @@ import java.util.List;
 
 import use_case.delete_node.DeleteConfirmationData;
 import use_case.delete_node.DeleteNodeOutputData;
+import use_case.share.ConversationDto;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
 import use_case.share.TopicDto;
@@ -21,6 +24,7 @@ class DeleteNodePresenterTest {
 
     private TopicViewModel topicViewModel;
     private NodeDetailViewModel nodeDetailViewModel;
+    private ConversationViewModel conversationViewModel;
     private DeleteNodePresenter presenter;
 
     // Graph on screen:  P -> R -> C -> D   (R is the root, P its prerequisite)
@@ -33,7 +37,8 @@ class DeleteNodePresenterTest {
     void setUp() {
         topicViewModel = new TopicViewModel();
         nodeDetailViewModel = new NodeDetailViewModel();
-        presenter = new DeleteNodePresenter(topicViewModel, nodeDetailViewModel);
+        conversationViewModel = new ConversationViewModel();
+        presenter = new DeleteNodePresenter(topicViewModel, nodeDetailViewModel, conversationViewModel);
 
         topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
                 "r", List.of(p, r, c, d), List.of(edge("p", "r"), edge("r", "c"), edge("c", "d")))));
@@ -44,6 +49,11 @@ class DeleteNodePresenterTest {
 
     private static NodeDto node(String id, String title) {
         return new NodeDto(id, title, "", "UNVISITED", false);
+    }
+
+    private void openConversationOf(String nodeId) {
+        conversationViewModel.setState(ConversationViewState.empty()
+                .withConversation(new ConversationDto(nodeId, List.of())));
     }
 
     private static EdgeDto edge(String from, String to) {
@@ -130,6 +140,25 @@ class DeleteNodePresenterTest {
     }
 
     @Test
+    void successClearsConversationIfItsNodeWasRemoved() {
+        openConversationOf("d");
+
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        assertEquals(ConversationViewState.empty(), conversationViewModel.getState());
+    }
+
+    @Test
+    void successKeepsConversationOfANodeThatStays() {
+        openConversationOf("r");
+        ConversationViewState before = conversationViewModel.getState();
+
+        presenter.prepareSuccessView(removed("c", "d"));
+
+        assertEquals(before, conversationViewModel.getState());
+    }
+
+    @Test
     void successWithNoTopicOnScreenDoesNotFail() {
         topicViewModel.setState(TopicViewState.empty().withPendingDelete("c", warningFor(c)));
 
@@ -151,7 +180,12 @@ class DeleteNodePresenterTest {
 
     @Test
     void failureChangesNothingElse() {
+        openConversationOf("c");
+        ConversationViewState conversationBefore = conversationViewModel.getState();
+
         presenter.prepareFailView("The root concept can't be deleted");
+
+        assertEquals(conversationBefore, conversationViewModel.getState());
 
         assertEquals(List.of(p, r, c, d), topicViewModel.getState().topic().nodes());
         assertEquals(r, nodeDetailViewModel.getState().openedNode());

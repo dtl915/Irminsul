@@ -6,6 +6,7 @@ import org.junit.jupiter.api.*;
 import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
 import entity.*;
+import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
@@ -59,7 +60,8 @@ class DeleteNodeFlowTest {
                 NodeDto.from(root), List.of(NodeDto.from(prereq)), List.of(NodeDto.from(child))));
 
         controller = new DeleteNodeController(new DeleteNodeInteractor(repository,
-                new DeleteNodePresenter(topicViewModel, nodeDetailViewModel)));
+                new DeleteNodePresenter(topicViewModel, nodeDetailViewModel,
+                        new ConversationViewModel())));
     }
 
     private static EdgeDto edgeDto(ConceptNode from, ConceptNode to) {
