@@ -31,6 +31,17 @@ public record NoticeViewState(String message, boolean offerSettings) {
     }
 
     /**
+     * Returns the state showing a message with no offer to open the settings,
+     * such as an error no screen reported.
+     *
+     * @param newMessage the message to show
+     * @return the new state
+     */
+    public NoticeViewState withMessage(String newMessage) {
+        return new NoticeViewState(newMessage, false);
+    }
+
+    /**
      * Returns the state with the notice cleared.
      *
      * @return the new state

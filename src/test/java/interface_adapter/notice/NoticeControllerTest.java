@@ -26,4 +26,14 @@ class NoticeControllerTest {
         assertEquals(NoticeViewState.empty(), noticeVm.getState());
         assertEquals(List.of(NoticeViewState.empty()), heard);
     }
+
+    /** Reporting an error shows it without offering the settings. */
+    @Test
+    void reportShowsTheMessage() {
+        NoticeViewModel noticeVm = new NoticeViewModel();
+
+        new NoticeController(noticeVm).report("Something went wrong.");
+
+        assertEquals(new NoticeViewState("Something went wrong.", false), noticeVm.getState());
+    }
 }

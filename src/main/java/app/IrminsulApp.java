@@ -12,6 +12,7 @@ public class IrminsulApp extends Application {
     /** The app's stylesheet, on the classpath. */
     private static final String STYLESHEET = "/view/irminsul.css";
 
+    private AppBuilder app;
     private StartupController startupController;
 
     /**
@@ -22,7 +23,7 @@ public class IrminsulApp extends Application {
      */
     @Override
     public void start(Stage stage) {
-        AppBuilder app = new AppBuilder()
+        app = new AppBuilder()
                 .addStartupUseCase()
                 .addSettingsUseCase()
                 .addCreateTopicUseCase()
@@ -58,10 +59,15 @@ public class IrminsulApp extends Application {
     }
 
     /**
-     * Shuts the app down. Each step runs even if an earlier one fails.
+     * Shuts the app down: stops the use-case thread, releases the instance
+     * lock and exits JavaFX. Each step runs even if an earlier one fails.
      */
     private void shutdown() {
-        // TODO: stop the use-case executor here
+        try {
+            app.shutdown();
+        } catch (RuntimeException e) {
+            System.err.println("Couldn't stop the use-case thread: " + e.getMessage());
+        }
         try {
             startupController.shutdown();
         } catch (RuntimeException e) {
