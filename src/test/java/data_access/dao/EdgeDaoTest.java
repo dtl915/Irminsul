@@ -46,5 +46,30 @@ class EdgeDaoTest extends DaoTestBase {
         assertEquals(1, count("SELECT COUNT(*) FROM edges"));
     }
 
+    @Test
+    void edgeToAMissingNodeFails() {
+        assertThrows(SQLException.class,
+                () -> edgeDao.addEdge(conn, topic.getId(), new Edge(root.getId(), "no-such-node")));
+    }
 
+    @Test
+    void edgeBetweenTwoTopicsFails() throws SQLException {
+        ConceptNode otherRoot = new ConceptNode("Other");
+        insertTopic(new Topic("Other", otherRoot), 2);
+
+        assertThrows(SQLException.class,
+                () -> edgeDao.addEdge(conn, topic.getId(), new Edge(root.getId(), otherRoot.getId())));
+    }
+
+    @Test
+    void getEdgesByTopicReturnsOnlyThatTopicsEdges() throws SQLException {
+        edgeDao.addEdge(conn, topic.getId(), new Edge(root.getId(), first.getId()));
+        ConceptNode otherRoot = new ConceptNode("Other");
+        Topic other = new Topic("Other", otherRoot);
+        other.addChild(otherRoot.getId(), new ConceptNode("Other child"));
+        insertTopic(other, 2);
+
+        assertEquals(List.of(new Edge(root.getId(), first.getId())),
+                edgeDao.getEdgesByTopic(conn, topic.getId()));
+    }
 }
