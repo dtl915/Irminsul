@@ -36,5 +36,21 @@ class TopicDaoTest extends DaoTestBase {
         assertEquals("Recursion basics", topicDao.getTopic(conn, topic.getId()).orElseThrow().name());
     }
 
+    @Test
+    void unknownTopicReturnsEmpty() throws SQLException {
+        assertTrue(topicDao.getTopic(conn, "no-such-topic").isEmpty());
+    }
+
+    @Test
+    void getTopicsListsNewestFirst() throws SQLException {
+        Topic older = new Topic("Older", new ConceptNode("Older"));
+        Topic newer = new Topic("Newer", new ConceptNode("Newer"));
+        insertTopic(older, 100);
+        insertTopic(newer, 200);
+
+        List<TopicRow> rows = topicDao.getTopics(conn);
+        assertEquals(List.of(newer.getId(), older.getId()), rows.stream().map(TopicRow::id).toList());
+    }
+
 
 }
