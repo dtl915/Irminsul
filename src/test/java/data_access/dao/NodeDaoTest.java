@@ -47,5 +47,37 @@ class NodeDaoTest extends DaoTestBase {
         assertEquals(1, count("SELECT COUNT(*) FROM messages"));   // not wiped by the update
     }
 
+    @Test
+    void getNodesByTopicKeepsInsertionOrderAndOnlyThatTopic() throws SQLException {
+        ConceptNode root = new ConceptNode("Recursion");
+        Topic a = new Topic("A", root);
+        ConceptNode first = new ConceptNode("First");
+        ConceptNode second = new ConceptNode("Second");
+        a.addChild(root.getId(), first);
+        a.addChild(root.getId(), second);
+        Topic b = new Topic("B", new ConceptNode("Other"));
+        insertTopic(a, 1);
+        insertTopic(b, 2);
+
+        List<String> ids = nodeDao.getNodesByTopic(conn, a.getId()).stream().map(ConceptNode::getId).toList();
+
+        assertEquals(List.of(root.getId(), first.getId(), second.getId()), ids);
+    }
+
+    @Test
+    void getTopicIdByNodeFindsTheTopic() throws SQLException {
+        ConceptNode root = new ConceptNode("Recursion");
+        Topic topic = new Topic("Recursion", root);
+        insertTopic(topic, 1);
+
+        assertEquals(topic.getId(), nodeDao.getTopicIdByNode(conn, root.getId()).orElseThrow());
+        assertTrue(nodeDao.getTopicIdByNode(conn, "no-such-node").isEmpty());
+    }
+
+    @Test
+    void unknownNodeReturnsEmpty() throws SQLException {
+        assertTrue(nodeDao.getNode(conn, "no-such-node").isEmpty());
+    }
+
 
 }
