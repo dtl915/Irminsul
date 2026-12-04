@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.openai.client.OpenAIClient;
@@ -49,6 +50,12 @@ public final class DeepSeekSmokeRun {
     /** Words an overview shouldn't use, since it should talk about the subject only. */
     private static final List<String> META_WORDS = List.of(
             "graph", "overview", "sub-concept", "subconcept", "prerequisite");
+
+    /**
+     * A dollar sign used for money, which the view would read as the start of
+     * math: an unescaped $, a number, then an English word, as in "$20 per".
+     */
+    private static final Pattern MONEY = Pattern.compile("(?<!\\\\)\\$\\d[\\d,.]*\\s+[a-z]{2,}\\b");
 
     /** The problems the checks found, one line each, for the summary at the end. */
     private static final List<String> PROBLEMS = new ArrayList<>();
@@ -161,6 +168,10 @@ public final class DeepSeekSmokeRun {
         }
         if (text.contains("\\n\\n")) {
             note("paragraph break written as backslash-n");
+        }
+        Matcher money = MONEY.matcher(text);
+        if (money.find()) {
+            note("dollar sign used for money: " + money.group());
         }
     }
 
