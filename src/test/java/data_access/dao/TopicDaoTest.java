@@ -52,5 +52,35 @@ class TopicDaoTest extends DaoTestBase {
         assertEquals(List.of(newer.getId(), older.getId()), rows.stream().map(TopicRow::id).toList());
     }
 
+    @Test
+    void touchChangesOnlyTheUpdateTime() throws SQLException {
+        Topic topic = new Topic("Recursion", new ConceptNode("Recursion"));
+        insertTopic(topic, 100);
 
+        topicDao.touch(conn, topic.getId(), Instant.ofEpochMilli(500));
+
+        TopicRow row = topicDao.getTopic(conn, topic.getId()).orElseThrow();
+        assertEquals(Instant.ofEpochMilli(500), row.updatedAt());
+        assertEquals("Recursion", row.name());
+    }
+
+    @Test
+    void deleteTopicRemovesEverythingInItAndNothingElse() throws SQLException {
+        ConceptNode root = new ConceptNode("Recursion");
+        Topic a = new Topic("A", root);
+        a.addChild(root.getId(), new ConceptNode("Base case"));
+        Topic b = new Topic("B", new ConceptNode("Linear algebra"));
+        insertTopic(a, 100);
+        insertTopic(b, 200);
+        messageDao.appendMessage(conn, root.getId(),
+                new Message(Message.Role.USER, "hi", Instant.ofEpochMilli(1)));
+
+        topicDao.deleteTopic(conn, a.getId());
+
+        assertTrue(topicDao.getTopic(conn, a.getId()).isEmpty());
+        assertEquals(1, count("SELECT COUNT(*) FROM nodes"));      // only B's root
+        assertEquals(0, count("SELECT COUNT(*) FROM edges"));
+        assertEquals(0, count("SELECT COUNT(*) FROM messages"));
+        assertTrue(topicDao.getTopic(conn, b.getId()).isPresent());
+    }
 }
