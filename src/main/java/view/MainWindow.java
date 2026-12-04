@@ -114,7 +114,7 @@ public class MainWindow extends StackPane {
 
     private Screen current;
     private List<TopicSummary> topics = List.of();
-    /** The id of the topic shown, if it came from the sidebar; null for a new one. */
+    /** The id of the topic shown, highlighted in the sidebar; null if none is. */
     private String openTopicId;
     /** The id of the topic asked for from the sidebar, until its result arrives. */
     private String requestedTopicId;
@@ -351,17 +351,16 @@ public class MainWindow extends StackPane {
             return;
         }
         boolean newRoot = !topic.rootNodeId().equals(shownRootNodeId);
+        boolean requested = requestedTopicId != null;
         shownRootNodeId = topic.rootNodeId();
-        if (requestedTopicId != null) {
-            openTopicId = requestedTopicId;
-            requestedTopicId = null;
-        } else if (newRoot) {
-            openTopicId = null;
-        } else {
-            return;
+        requestedTopicId = null;
+        if (!topic.topicId().equals(openTopicId)) {
+            openTopicId = topic.topicId();
+            showTopics();
         }
-        showTopics();
-        show(Screen.GRAPH);
+        if (requested || newRoot) {
+            show(Screen.GRAPH);
+        }
     }
 
     private void onNodeDetailChanged(NodeDetailViewState state) {

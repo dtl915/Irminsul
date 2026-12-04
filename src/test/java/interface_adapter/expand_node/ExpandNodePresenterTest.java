@@ -45,7 +45,7 @@ class ExpandNodePresenterTest {
         noticeVm = new NoticeViewModel();
         presenter = new ExpandNodePresenter(topicVm, detailVm, noticeVm);
 
-        TopicDto topic = new TopicDto("r", List.of(ROOT, NODE), List.of(ROOT_TO_NODE));
+        TopicDto topic = new TopicDto("t", "r", List.of(ROOT, NODE), List.of(ROOT_TO_NODE));
         TopicViewState shown = TopicViewState.empty().withTopic(topic);
         topicVm.setState(shown);
     }

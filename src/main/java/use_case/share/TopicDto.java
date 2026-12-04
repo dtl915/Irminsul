@@ -7,11 +7,12 @@ import entity.Topic;
 /**
  * A topic with its graph, for the outer layers.
  *
+ * @param topicId    the id of the topic
  * @param rootNodeId the id of the root node
  * @param nodes      all nodes of the topic
  * @param edges      all edges of the topic
  */
-public record TopicDto(String rootNodeId, List<NodeDto> nodes, List<EdgeDto> edges) {
+public record TopicDto(String topicId, String rootNodeId, List<NodeDto> nodes, List<EdgeDto> edges) {
     /** Makes defensive copies of the node and edge lists. */
     public TopicDto {
         nodes = List.copyOf(nodes);
@@ -27,7 +28,7 @@ public record TopicDto(String rootNodeId, List<NodeDto> nodes, List<EdgeDto> edg
     public static TopicDto from(Topic topic) {
         List<NodeDto> nodes = topic.getNodes().stream().map(node -> NodeDto.from(node)).toList();
         List<EdgeDto> edges = topic.getEdges().stream().map(edge -> EdgeDto.from(edge)).toList();
-        return new TopicDto(topic.getRootNodeId(), nodes, edges);
+        return new TopicDto(topic.getId(), topic.getRootNodeId(), nodes, edges);
     }
 
     /**

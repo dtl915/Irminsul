@@ -74,7 +74,8 @@ public record TopicViewState(
         newNodes.addAll(nodes);
         newEdges.addAll(edges);
 
-        TopicDto newTopic = new TopicDto(topic.rootNodeId(), List.copyOf(newNodes), List.copyOf(newEdges));
+        TopicDto newTopic = new TopicDto(topic.topicId(), topic.rootNodeId(), List.copyOf(newNodes),
+                List.copyOf(newEdges));
         return new TopicViewState(newTopic, selectedNodeId, null, List.of(), null);
     }
 
@@ -88,7 +89,7 @@ public record TopicViewState(
         List<NodeDto> nodes = topic.nodes().stream()
                 .map(n -> n.nodeId().equals(updated.nodeId()) ? updated : n)
                 .toList();
-        TopicDto newTopic = new TopicDto(topic.rootNodeId(), nodes, topic.edges());
+        TopicDto newTopic = new TopicDto(topic.topicId(), topic.rootNodeId(), nodes, topic.edges());
         return new TopicViewState(newTopic, selectedNodeId, null, pendingDelete, pendingDeleteTargetId);
     }
 
@@ -108,7 +109,7 @@ public record TopicViewState(
                         && !removedIds.contains(e.toNodeId()))
                 .toList();
         String selection = (selectedNodeId != null && removedIds.contains(selectedNodeId)) ? null : selectedNodeId;
-        TopicDto newTopic = new TopicDto(topic.rootNodeId(), nodes, edges);
+        TopicDto newTopic = new TopicDto(topic.topicId(), topic.rootNodeId(), nodes, edges);
         return new TopicViewState(newTopic, selection, null, List.of(), null);
     }
 

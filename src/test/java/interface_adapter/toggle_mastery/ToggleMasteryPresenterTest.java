@@ -30,7 +30,7 @@ class ToggleMasteryPresenterTest {
         presenter = new ToggleMasteryPresenter(nodeDetailViewModel, topicViewModel);
 
         topicViewModel.setState(TopicViewState.empty()
-                .withTopic(new TopicDto("r", List.of(root, child), List.of())));
+                .withTopic(new TopicDto("t", "r", List.of(root, child), List.of())));
         nodeDetailViewModel.setState(NodeDetailViewState.empty()
                 .withNewOpenedNode(child, List.of(root), List.of()));
     }
@@ -68,7 +68,7 @@ class ToggleMasteryPresenterTest {
     void successKeepsOtherFieldsOfTheNode() {
         NodeDto full = new NodeDto("c", "Base case", "overview", "VISITED", true);
         topicViewModel.setState(TopicViewState.empty()
-                .withTopic(new TopicDto("r", List.of(root, full), List.of())));
+                .withTopic(new TopicDto("t", "r", List.of(root, full), List.of())));
 
         presenter.prepareSuccessView(new ToggleMasteryOutputData("c", "MASTERED"));
 

@@ -40,7 +40,7 @@ class ToggleMasteryFlowTest {
         repository.save(topic);
 
         topicViewModel = new TopicViewModel();
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
                 root.getId(), List.of(NodeDto.from(root), NodeDto.from(child)), List.of())));
         nodeDetailViewModel = new NodeDetailViewModel();
         nodeDetailViewModel.setState(NodeDetailViewState.empty().withNewOpenedNode(

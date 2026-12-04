@@ -44,7 +44,7 @@ class AddChildNodeFlowTest {
 
         // The screen: graph shows both nodes, detail panel has Recursion open
         topicViewModel = new TopicViewModel();
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto(
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
                 root.getId(),
                 List.of(NodeDto.from(root), NodeDto.from(child)),
                 List.of(EdgeDto.from(new Edge(root.getId(), child.getId()))))));

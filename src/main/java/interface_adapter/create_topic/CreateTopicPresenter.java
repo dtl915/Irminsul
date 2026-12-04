@@ -1,5 +1,9 @@
 package interface_adapter.create_topic;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.conversation.ConversationViewState;
 import interface_adapter.view_model.graph.TopicViewModel;
@@ -12,6 +16,7 @@ import interface_adapter.view_model.startup.StartupViewModel;
 import interface_adapter.view_model.startup.StartupViewState;
 import use_case.create_topic.CreateTopicOutputBoundary;
 import use_case.create_topic.CreateTopicOutputData;
+import use_case.gateway.TopicSummary;
 import use_case.share.TopicDto;
 
 /**
@@ -49,8 +54,8 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
 
     /**
      * Shows the new topic. First empties the node and conversation panels (a
-     * node opens there only through UC-3) and clears the launcher's error,
-     * then sets the graph to the new topic with the root selected. The graph
+     * node opens there only through UC-3), clears the launcher's error and
+     * puts the new topic at the top of the saved-topics list, then sets the graph to the new topic with the root selected. The graph
      * is set last because listeners are told at once, and the panels must
      * already be reset when they hear of the new topic.
      *
@@ -60,10 +65,15 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
     public void prepareSuccessView(CreateTopicOutputData outputData) {
         nodeDetailVm.setState(NodeDetailViewState.empty());
         conversationVm.setState(ConversationViewState.empty());
-        StartupViewState launcher = startupVm.getState();
-        startupVm.setState(launcher.withNonFatalErrorMessage(null));
-
         TopicDto topic = outputData.topic();
+        StartupViewState launcher = startupVm.getState();
+        List<TopicSummary> topics = new ArrayList<>();
+        topics.add(new TopicSummary(topic.topicId(), topic.findNode(topic.rootNodeId()).title(), Instant.now()));
+        launcher.topics().stream()
+                .filter(summary -> !summary.id().equals(topic.topicId()))
+                .forEach(topics::add);
+        startupVm.setState(launcher.withNonFatalErrorMessage(null).withTopics(topics));
+
         showGraph(topic);
     }
 

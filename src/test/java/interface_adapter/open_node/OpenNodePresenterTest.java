@@ -33,7 +33,7 @@ class OpenNodePresenterTest {
     void setUp() {
         detailVm = new NodeDetailViewModel();
         topicVm = new TopicViewModel();
-        topicVm.setState(topicVm.getState().withTopic(new TopicDto("r",
+        topicVm.setState(topicVm.getState().withTopic(new TopicDto("t", "r",
                 List.of(ROOT_UNVISITED, CHILD, PRE),
                 List.of(new EdgeDto("r", "c"), new EdgeDto("p", "r")))));
         presenter = new OpenNodePresenter(detailVm, topicVm);

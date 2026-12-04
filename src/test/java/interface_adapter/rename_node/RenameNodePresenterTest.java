@@ -30,7 +30,7 @@ class RenameNodePresenterTest {
 
         // Graph shows root and child; the detail panel has the child open.
         topicViewModel.setState(TopicViewState.empty()
-                .withTopic(new TopicDto("r", List.of(root, child), List.of())));
+                .withTopic(new TopicDto("t", "r", List.of(root, child), List.of())));
         nodeDetailViewModel.setState(NodeDetailViewState.empty()
                 .withNewOpenedNode(child, List.of(root), List.of()));
     }

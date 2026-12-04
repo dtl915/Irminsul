@@ -35,7 +35,7 @@ class AddChildNodePresenterTest {
 
         // Graph: Recursion -> Base case. Detail panel: Recursion is open.
         topicViewModel.setState(TopicViewState.empty().withTopic(
-                new TopicDto("r", List.of(root, child), List.of(edge("r", "c")))));
+                new TopicDto("t", "r", List.of(root, child), List.of(edge("r", "c")))));
         nodeDetailViewModel.setState(NodeDetailViewState.empty()
                 .withNewOpenedNode(root, List.of(), List.of(child)));
     }

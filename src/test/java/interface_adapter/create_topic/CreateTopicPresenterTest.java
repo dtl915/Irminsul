@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,6 +21,7 @@ import interface_adapter.view_model.notice.NoticeViewModel;
 import interface_adapter.view_model.notice.NoticeViewState;
 import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.create_topic.CreateTopicOutputData;
+import use_case.gateway.TopicSummary;
 import use_case.share.ConversationDto;
 import use_case.share.EdgeDto;
 import use_case.share.NodeDto;
@@ -32,7 +34,7 @@ class CreateTopicPresenterTest {
     private static final NodeDto PREREQ = new NodeDto("p", "Sets", "", "UNVISITED", false);
     private static final NodeDto CHILD1 = new NodeDto("c1", "Subgroups", "", "UNVISITED", false);
     private static final NodeDto CHILD2 = new NodeDto("c2", "Cosets", "", "UNVISITED", false);
-    private static final TopicDto TOPIC = new TopicDto("r", List.of(ROOT, PREREQ, CHILD1, CHILD2),
+    private static final TopicDto TOPIC = new TopicDto("t", "r", List.of(ROOT, PREREQ, CHILD1, CHILD2),
             List.of(new EdgeDto("p", "r"), new EdgeDto("r", "c1"), new EdgeDto("r", "c2")));
 
     private TopicViewModel topicVm;
@@ -61,6 +63,21 @@ class CreateTopicPresenterTest {
         assertEquals(TOPIC, topicVm.getState().topic());
         assertEquals("r", topicVm.getState().selectedNodeId());
         assertNull(topicVm.getState().errorMessage());
+    }
+
+    /** On success the new topic goes to the top of the saved-topics list, before the older ones. */
+    @Test
+    void successListsTheNewTopicFirst() {
+        TopicSummary older = new TopicSummary("old", "Rings", Instant.EPOCH);
+        startupVm.setState(startupVm.getState().withTopics(List.of(older)));
+
+        presenter.prepareSuccessView(new CreateTopicOutputData(TOPIC));
+
+        List<TopicSummary> topics = startupVm.getState().topics();
+        assertEquals(2, topics.size());
+        assertEquals("t", topics.get(0).id());
+        assertEquals("Groups", topics.get(0).name());
+        assertEquals(older, topics.get(1));
     }
 
     /** On success a node left open from an earlier topic is closed; the root is not opened. */
