@@ -1,0 +1,50 @@
+package data_access.dao;
+
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+import entity.ConceptNode;
+import entity.Edge;
+import entity.Topic;
+import java.sql.SQLException;
+import java.util.*;
+
+
+class EdgeDaoTest extends DaoTestBase {
+
+    private Topic topic;
+    private ConceptNode root, first, second;
+
+    /** A saved topic with three nodes and no edges yet. */
+    @BeforeEach
+    void saveNodesWithoutEdges() throws SQLException {
+        root = new ConceptNode("Recursion");
+        topic = new Topic("Recursion", root);
+        insertTopic(topic, 1);                       // topic row + root only
+
+        first = new ConceptNode("First");
+        second = new ConceptNode("Second");
+        nodeDao.upsertNode(conn, topic.getId(), first);
+        nodeDao.upsertNode(conn, topic.getId(), second);
+    }
+
+    @Test
+    void addThenGetInInsertionOrder() throws SQLException {
+        edgeDao.addEdge(conn, topic.getId(), new Edge(root.getId(), second.getId()));
+        edgeDao.addEdge(conn, topic.getId(), new Edge(root.getId(), first.getId()));
+
+        assertEquals(List.of(new Edge(root.getId(), second.getId()), new Edge(root.getId(), first.getId())),
+                edgeDao.getEdgesByTopic(conn, topic.getId()));
+    }
+
+    @Test
+    void duplicateEdgeIsSkippedWithoutError() throws SQLException {
+        Edge edge = new Edge(root.getId(), first.getId());
+        edgeDao.addEdge(conn, topic.getId(), edge);
+
+        assertDoesNotThrow(() -> edgeDao.addEdge(conn, topic.getId(), edge));
+        assertEquals(1, count("SELECT COUNT(*) FROM edges"));
+    }
+
+
+}
