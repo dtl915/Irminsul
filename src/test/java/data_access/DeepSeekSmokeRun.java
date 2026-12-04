@@ -42,7 +42,7 @@ public final class DeepSeekSmokeRun {
     private static final String DEFAULT_MODEL = "deepseek-flash";
     /** Topics of different kinds, tried when no topic is given as an argument. */
     private static final List<String> DEFAULT_ROOTS = List.of(
-            "Hash tables", "Quantum entanglement", "Game theory", "Plate tectonics", "Bayesian inference");
+            "Bayesian inference", "Organic chemistry", "Roman Empire", "Operating systems", "Music theory");
     /** Words an overview shouldn't use, since it should talk about the subject only. */
     private static final List<String> META_WORDS = List.of(
             "graph", "overview", "sub-concept", "subconcept", "prerequisite");
@@ -210,6 +210,8 @@ public final class DeepSeekSmokeRun {
         ExpansionResult result = gateway.expand(topic, nodeId);
         printTime(start);
         printRepeats(result, otherTitles);
+        boolean empty = result.prereqs().isEmpty() && result.children().isEmpty();
+        System.out.println("[check] no prerequisites and no children: " + (empty ? "YES" : "no"));
         System.out.println("Prerequisites: " + result.prereqs());
         System.out.println("Children:      " + result.children());
         printChecks(result.overview());
