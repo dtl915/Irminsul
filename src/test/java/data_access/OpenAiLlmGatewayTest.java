@@ -15,13 +15,11 @@ import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.LLMException;
 import use_case.exceptions.MissingSettingsException;
-import use_case.gateway.ConceptContext;
 import use_case.gateway.ExpansionResult;
-import use_case.share.ChildTitlesContextBuilder;
 
 /**
  * Tests for the expansion steps of {@link OpenAiLlmGateway}: the context it
- * builds, asking again when an expansion is too long (UC-1 4a), and cleaning
+ * builds (C3), asking again when an expansion is too long (UC-1 4a), and cleaning
  * up titles. The requests to the model are replaced by canned answers.
  */
 class OpenAiLlmGatewayTest {
@@ -67,14 +65,29 @@ class OpenAiLlmGatewayTest {
         return result;
     }
 
-    /** The model is told the node's title, overview and child titles. */
+    /** The model is told the topic and the root's title; a root has no prerequisites or children yet (C3). */
     @Test
-    void buildsTheContextFromTheNode() {
+    void buildsTheContextOfTheRoot() {
         answerWith(List.of(), List.of());
 
         gateway.expand(topic, rootId);
 
-        ConceptContext expected = new ConceptContext("Groups", "", List.of());
+        ExpansionContext expected = new ExpansionContext("Groups", "Groups", List.of(), List.of());
+        assertEquals(List.of(expected), gateway.contexts);
+    }
+
+    /** For another node, the model is also told its prerequisites and existing children (C3). */
+    @Test
+    void buildsTheContextFromTheNodesNeighbours() {
+        ConceptNode subgroups = new ConceptNode("Subgroups");
+        ConceptNode cosets = new ConceptNode("Cosets");
+        topic.addChild(rootId, subgroups);
+        topic.addChild(subgroups.getId(), cosets);
+        answerWith(List.of(), List.of());
+
+        gateway.expand(topic, subgroups.getId());
+
+        ExpansionContext expected = new ExpansionContext("Groups", "Subgroups", List.of("Groups"), List.of("Cosets"));
         assertEquals(List.of(expected), gateway.contexts);
     }
 
@@ -211,14 +224,14 @@ class OpenAiLlmGatewayTest {
     private static final class CannedGateway extends OpenAiLlmGateway {
         private final Deque<ExpansionResult> answers = new ArrayDeque<>();
         private final List<String> calls = new ArrayList<>();
-        private final List<ConceptContext> contexts = new ArrayList<>();
+        private final List<ExpansionContext> contexts = new ArrayList<>();
         private RuntimeException expandFailure;
         private RuntimeException reExpandFailure;
         private boolean answerNull;
 
         /** Creates the gateway with a chat client that must never be called. */
         CannedGateway() {
-            super(CannedGateway::failIfCalled, new ChildTitlesContextBuilder());
+            super(CannedGateway::failIfCalled);
         }
 
         /**
@@ -233,7 +246,7 @@ class OpenAiLlmGatewayTest {
         }
 
         @Override
-        protected ExpansionResult requestExpansion(ConceptContext context) {
+        protected ExpansionResult requestExpansion(ExpansionContext context) {
             calls.add("expand");
             contexts.add(context);
             if (expandFailure != null) {
@@ -246,7 +259,7 @@ class OpenAiLlmGatewayTest {
         }
 
         @Override
-        protected ExpansionResult requestReExpansion(ConceptContext context, ExpansionResult previousResult) {
+        protected ExpansionResult requestReExpansion(ExpansionContext context, ExpansionResult previousResult) {
             calls.add("reExpand");
             if (reExpandFailure != null) {
                 throw reExpandFailure;

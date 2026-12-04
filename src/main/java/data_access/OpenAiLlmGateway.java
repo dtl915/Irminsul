@@ -13,8 +13,6 @@ import use_case.gateway.ConceptContext;
 import use_case.gateway.ExpansionResult;
 import use_case.gateway.LLMGateway;
 import use_case.gateway.SettingsGateway;
-import use_case.share.ChildTitlesContextBuilder;
-import use_case.share.ContextBuilder;
 
 /**
  * {@link LLMGateway} backed by an OpenAI-compatible chat API.
@@ -44,31 +42,29 @@ public class OpenAiLlmGateway implements LLMGateway {
     static final int HISTORY_CHARACTER_LIMIT = 24_000;
 
     private final ChatClient chat;
-    private final ContextBuilder expansionContextBuilder;
 
     /**
-     * Creates the gateway that the app uses. A node is expanded from its
-     * title and child titles.
+     * Creates the gateway that the app uses.
      *
      * @param settingsGateway where the provider settings are read from
      */
     public OpenAiLlmGateway(SettingsGateway settingsGateway) {
-        this(new OpenAiChatClient(settingsGateway), new ChildTitlesContextBuilder());
+        this(new OpenAiChatClient(settingsGateway));
     }
 
     /**
      * Creates the gateway.
      *
-     * @param chat                    sends the requests to the model
-     * @param expansionContextBuilder builds what the model is told about a node to expand
+     * @param chat sends the requests to the model
      */
-    public OpenAiLlmGateway(ChatClient chat, ContextBuilder expansionContextBuilder) {
+    public OpenAiLlmGateway(ChatClient chat) {
         this.chat = chat;
-        this.expansionContextBuilder = expansionContextBuilder;
     }
 
     /**
-     * Expands a node. If the first expansion has more than
+     * Expands a node. The model is told the topic, the node's title, and the
+     * titles of its prerequisites and existing children (C3). If the first
+     * expansion has more than
      * {@value #MAX_NEIGHBOURS} prerequisites or children, asks once more for a
      * shorter one (UC-1 4a).
      *
@@ -80,7 +76,7 @@ public class OpenAiLlmGateway implements LLMGateway {
      */
     @Override
     public ExpansionResult expand(Topic topic, String nodeId) {
-        ConceptContext context = expansionContextBuilder.build(topic, nodeId);
+        ExpansionContext context = ExpansionContext.of(topic, nodeId);
         ExpansionResult raw = requestExpansion(context);
         if (!hasOverview(raw)) {
             throw new LLMException("The model returned no overview", null);
@@ -104,7 +100,7 @@ public class OpenAiLlmGateway implements LLMGateway {
      * @param tooLong the first expansion, which had too many nodes
      * @return the expansion to use, with cleaned-up titles
      */
-    private ExpansionResult requestShorterExpansion(ConceptContext context, ExpansionResult tooLong) {
+    private ExpansionResult requestShorterExpansion(ExpansionContext context, ExpansionResult tooLong) {
         ExpansionResult revised;
         try {
             revised = requestReExpansion(context, tooLong);
@@ -127,7 +123,7 @@ public class OpenAiLlmGateway implements LLMGateway {
      *                                  or the answer is still empty or malformed
      * @throws MissingSettingsException if no provider is configured
      */
-    protected ExpansionResult requestExpansion(ConceptContext context) {
+    protected ExpansionResult requestExpansion(ExpansionContext context) {
         List<ChatMessage> messages = LlmPrompts.expansion(context);
         return requestExpansionWith(messages);
     }
@@ -143,7 +139,7 @@ public class OpenAiLlmGateway implements LLMGateway {
      *                                  or the answer is still empty or malformed
      * @throws MissingSettingsException if no provider is configured
      */
-    protected ExpansionResult requestReExpansion(ConceptContext context, ExpansionResult previousResult) {
+    protected ExpansionResult requestReExpansion(ExpansionContext context, ExpansionResult previousResult) {
         List<ChatMessage> messages = LlmPrompts.reExpansion(context, previousResult);
         return requestExpansionWith(messages);
     }
