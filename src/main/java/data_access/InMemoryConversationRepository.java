@@ -7,6 +7,10 @@ import entity.Message;
 import use_case.gateway.ConversationRepository;
 import use_case.exceptions.RepositoryException;
 
+/**
+ * {@link ConversationRepository} kept in memory: nothing survives a restart. The
+ * app uses it until {@link JdbcConversationRepository} is implemented; tests use it too.
+ */
 public class InMemoryConversationRepository implements ConversationRepository {
     // Implementation of the ConversationRepository interface for in-memory storage
     private final Map<String, List<Message>> conversationStorage = new HashMap<>();
