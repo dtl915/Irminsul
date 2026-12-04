@@ -10,6 +10,10 @@ import entity.ConceptNode;
 import entity.Edge;
 import use_case.exceptions.RepositoryException;
 
+/**
+ * {@link TopicRepository} kept in memory: nothing survives a restart. The app
+ * uses it until {@link JdbcTopicRepository} is implemented; tests use it too.
+ */
 public class InMemoryTopicRepository implements TopicRepository {
     // Implementation of the TopicRepository interface for in-memory storage
     private final Map<String, Topic> topics = new HashMap<>();
