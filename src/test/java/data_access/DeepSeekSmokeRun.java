@@ -31,16 +31,18 @@ import use_case.share.TitleOverviewContextBuilder;
  *
  * <p>Set the environment variable {@code DEEPSEEK_API_KEY} before running it.
  * {@code DEEPSEEK_MODEL} is optional and defaults to {@value #DEFAULT_MODEL}.
+ * To try another OpenAI-compatible provider, set {@code LLM_BASE_URL},
+ * {@code LLM_MODEL} and {@code LLM_API_KEY} instead; they take precedence.
  * The program arguments, if any, are the root concepts to try; otherwise a
  * few topics of different kinds are tried.
  */
 public final class DeepSeekSmokeRun {
 
-    private static final String BASE_URL = "https://api.deepseek.com";
+    private static final String DEFAULT_BASE_URL = "https://api.deepseek.com";
     private static final String DEFAULT_MODEL = "deepseek-flash";
     /** Topics of different kinds, tried when no topic is given as an argument. */
     private static final List<String> DEFAULT_ROOTS = List.of(
-            "Neural networks", "Pythagorean theorem", "Supply and demand", "Cell division", "Recursion");
+            "Calculus", "Quantum entanglement", "Cognitive dissonance", "Impressionism", "Hash tables");
     /** Words an overview shouldn't use, since it should talk about the subject only. */
     private static final List<String> META_WORDS = List.of(
             "graph", "overview", "sub-concept", "subconcept", "prerequisite");
@@ -55,21 +57,23 @@ public final class DeepSeekSmokeRun {
      * @param args optionally, the root concept to try
      */
     public static void main(String[] args) {
-        String apiKey = System.getenv("DEEPSEEK_API_KEY");
-        if (apiKey == null || apiKey.isBlank()) {
+        String apiKey = firstSet("LLM_API_KEY", "DEEPSEEK_API_KEY", null);
+        if (apiKey == null) {
             System.err.println("Set DEEPSEEK_API_KEY in the run configuration first.");
             return;
         }
-        String model = System.getenv().getOrDefault("DEEPSEEK_MODEL", DEFAULT_MODEL);
+        String baseUrl = firstSet("LLM_BASE_URL", "LLM_BASE_URL", DEFAULT_BASE_URL);
+        String model = firstSet("LLM_MODEL", "DEEPSEEK_MODEL", DEFAULT_MODEL);
         List<String> roots = DEFAULT_ROOTS;
         if (args.length > 0) {
             roots = List.of(args);
         }
 
-        ProviderSettings settings = new ProviderSettings(BASE_URL, model, apiKey);
+        ProviderSettings settings = new ProviderSettings(baseUrl, model, apiKey);
         OpenAiLlmGateway gateway = new OpenAiLlmGateway(new FixedSettings(settings));
+        System.out.println("Provider: " + baseUrl);
         System.out.println("Model: " + model);
-        checkThinking(apiKey, model);
+        checkThinking(settings);
 
         for (String rootTitle : roots) {
             System.out.println();
@@ -146,17 +150,16 @@ public final class DeepSeekSmokeRun {
      * Sends one small request straight through the SDK and reports whether
      * the model thought before answering, as DeepSeek's thinking mode does.
      *
-     * @param apiKey the API key
-     * @param model  the model's name
+     * @param settings the provider, model and key
      */
-    private static void checkThinking(String apiKey, String model) {
+    private static void checkThinking(ProviderSettings settings) {
         heading("0. Does the model think before answering?");
         OpenAIClient client = OpenAIOkHttpClient.builder()
-                .baseUrl(BASE_URL)
-                .apiKey(apiKey)
+                .baseUrl(settings.baseUrl())
+                .apiKey(settings.apiKey())
                 .build();
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
-                .model(model)
+                .model(settings.modelName())
                 .addUserMessage("What is 17 * 23? Answer with the number only.")
                 .build();
 
@@ -202,9 +205,11 @@ public final class DeepSeekSmokeRun {
      * @return the expansion
      */
     private static ExpansionResult timedExpand(OpenAiLlmGateway gateway, Topic topic, String nodeId) {
+        List<String> otherTitles = ExpansionContext.of(topic, nodeId).otherTitles();
         long start = System.currentTimeMillis();
         ExpansionResult result = gateway.expand(topic, nodeId);
         printTime(start);
+        printRepeats(result, otherTitles);
         System.out.println("Prerequisites: " + result.prereqs());
         System.out.println("Children:      " + result.children());
         printChecks(result.overview());
@@ -247,6 +252,47 @@ public final class DeepSeekSmokeRun {
         System.out.println(answer);
         conversation.addMessage(Message.Role.USER, question, Instant.now());
         conversation.addMessage(Message.Role.ASSISTANT, answer, Instant.now());
+    }
+
+    /**
+     * Prints which returned titles repeat a node elsewhere in the topic, which
+     * the prompt asks the model to avoid.
+     *
+     * @param result      the expansion
+     * @param otherTitles the titles of the other nodes in the topic
+     */
+    private static void printRepeats(ExpansionResult result, List<String> otherTitles) {
+        List<String> returned = new ArrayList<>(result.prereqs());
+        returned.addAll(result.children());
+        List<String> repeats = new ArrayList<>();
+        for (String title : returned) {
+            for (String other : otherTitles) {
+                if (title.equalsIgnoreCase(other)) {
+                    repeats.add(title);
+                }
+            }
+        }
+        System.out.println("[check] repeats a title from elsewhere in the topic: "
+                + (repeats.isEmpty() ? "no" : "YES " + repeats));
+    }
+
+    /**
+     * Reads the first of two environment variables that is set.
+     *
+     * @param name         the preferred variable
+     * @param fallbackName the variable to read if the first isn't set
+     * @param defaultValue the value if neither is set
+     * @return the value
+     */
+    private static String firstSet(String name, String fallbackName, String defaultValue) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            value = System.getenv(fallbackName);
+        }
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+        return value.strip();
     }
 
     /**
