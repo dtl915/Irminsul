@@ -1,6 +1,6 @@
 CREATE TABLE topics (
     id            TEXT      NOT NULL PRIMARY KEY,
-    name          TEXT      NOT NULL CHECK (length(trim(name)) > 0),
+    topic_name    TEXT      NOT NULL CHECK (length(trim(topic_name)) > 0),
     root_node_id  TEXT      NOT NULL,
     updated_at    INTEGER   NOT NULL,
 
@@ -14,8 +14,8 @@ CREATE TABLE nodes (
     topic_id      TEXT      NOT NULL,
     title         TEXT      NOT NULL CHECK (length(trim(title)) > 0),
     overview      TEXT      NOT NULL DEFAULT '',
-    state         TEXT      NOT NULL DEFAULT 'UNVISITED' 
-                            CHECK (state IN ('UNVISITED', 'VISITED', 'MASTERED')),
+    node_state    TEXT      NOT NULL DEFAULT 'UNVISITED' 
+                            CHECK (node_state IN ('UNVISITED', 'VISITED', 'MASTERED')),
     expanded      INTEGER   NOT NULL DEFAULT 0 CHECK (expanded IN  (0, 1)),
 
     UNIQUE (topic_id, id),
@@ -41,9 +41,9 @@ CREATE INDEX idx_edges_topic  ON edges (topic_id);
 CREATE TABLE messages(
     id            INTEGER   NOT NULL PRIMARY KEY AUTOINCREMENT,
     node_id       TEXT      NOT NULL,
-    role          TEXT      NOT NULL CHECK (role IN ('USER', 'ASSISTANT')),
+    sender_role   TEXT      NOT NULL CHECK (sender_role IN ('USER', 'ASSISTANT')),
     content       TEXT      NOT NULL CHECK (length(trim(content)) > 0),
-    timestamp     INTEGER   NOT NULL,
+    send_at       INTEGER   NOT NULL,
 
     FOREIGN KEY (node_id) REFERENCES nodes (id) ON DELETE CASCADE
 );
