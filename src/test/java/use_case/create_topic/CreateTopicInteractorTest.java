@@ -11,7 +11,6 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.RepositoryException;
 import use_case.gateway.ExpansionResult;
