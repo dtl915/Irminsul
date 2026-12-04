@@ -4,6 +4,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.chat.completions.ChatCompletion;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.openai.models.chat.completions.ChatCompletionMessage;
+import com.openai.models.completions.CompletionUsage;
+
 import entity.ConceptNode;
 import entity.Conversation;
 import entity.Message;
@@ -54,6 +61,7 @@ public final class DeepSeekSmokeRun {
         ProviderSettings settings = new ProviderSettings(BASE_URL, model, apiKey);
         OpenAiLlmGateway gateway = new OpenAiLlmGateway(new FixedSettings(settings));
         System.out.println("Model: " + model);
+        checkThinking(apiKey, model);
 
         ConceptNode root = new ConceptNode(rootTitle);
         Topic topic = new Topic(rootTitle, root);
@@ -81,6 +89,57 @@ public final class DeepSeekSmokeRun {
         ConceptContext questionContext = new TitleOverviewContextBuilder().build(topic, root.getId());
         ask(gateway, questionContext, conversation, "Can you give me a simple example with numbers?");
         ask(gateway, questionContext, conversation, "What's a good recipe for banana bread?");
+    }
+
+    /**
+     * Sends one small request straight through the SDK and reports whether
+     * the model thought before answering, as DeepSeek's thinking mode does.
+     *
+     * @param apiKey the API key
+     * @param model  the model's name
+     */
+    private static void checkThinking(String apiKey, String model) {
+        heading("0. Does the model think before answering?");
+        OpenAIClient client = OpenAIOkHttpClient.builder()
+                .baseUrl(BASE_URL)
+                .apiKey(apiKey)
+                .build();
+        ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
+                .model(model)
+                .addUserMessage("What is 17 * 23? Answer with the number only.")
+                .build();
+
+        long start = System.currentTimeMillis();
+        ChatCompletion completion = client.chat().completions().create(params);
+        printTime(start);
+
+        ChatCompletionMessage message = completion.choices().get(0).message();
+        boolean hasReasoningText = message._additionalProperties().containsKey("reasoning_content");
+        System.out.println("Answer: " + message.content().orElse(""));
+        System.out.println("Reasoning text returned: " + hasReasoningText);
+        System.out.println("Reasoning tokens: " + reasoningTokensOf(completion));
+    }
+
+    /**
+     * Reads how many tokens the model spent thinking.
+     *
+     * @param completion the model's answer
+     * @return the number of reasoning tokens, or "not reported"
+     */
+    private static String reasoningTokensOf(ChatCompletion completion) {
+        Optional<CompletionUsage> usage = completion.usage();
+        if (usage.isEmpty()) {
+            return "not reported";
+        }
+        Optional<CompletionUsage.CompletionTokensDetails> details = usage.get().completionTokensDetails();
+        if (details.isEmpty()) {
+            return "not reported";
+        }
+        Optional<Long> tokens = details.get().reasoningTokens();
+        if (tokens.isEmpty()) {
+            return "not reported";
+        }
+        return tokens.get().toString();
     }
 
     /**
