@@ -74,10 +74,11 @@ import use_case.share.TitleOverviewContextBuilder;
 import use_case.startup.StartupInteractor;
 import use_case.toggle_mastery.ToggleMasteryInputBoundary;
 import use_case.toggle_mastery.ToggleMasteryInteractor;
+import view.ConceptActions;
 import view.ConversationView;
-import view.GraphPlaceholder;
+import view.GraphView;
 import view.MainWindow;
-import view.NodeDetailPlaceholder;
+import view.NodeDetailView;
 import view.SettingsDialog;
 import view.StartupView;
 
@@ -151,8 +152,9 @@ public class AppBuilder {
     private StartupView startupView;
     private SettingsDialog settingsDialog;
     private ConversationView conversationView;
-    private GraphPlaceholder graphView;
-    private NodeDetailPlaceholder nodeDetailView;
+    private ConceptActions conceptActions;
+    private GraphView graphView;
+    private NodeDetailView nodeDetailView;
     private MainWindow mainWindow;
 
     /**
@@ -348,25 +350,40 @@ public class AppBuilder {
     }
 
     /**
-     * Creates the graph screen: a placeholder until the teammate's graph is merged.
+     * Creates the graph screen. Needs the Expand, Regenerate, Rename, Add
+     * Child, Delete and Toggle Mastery use cases.
      *
      * @return this builder
      */
     public AppBuilder addGraphView() {
-        // TODO(graph owner): create the real graph view here instead of the placeholder
-        graphView = new GraphPlaceholder(topicVm);
+        graphView = new GraphView(topicVm, nodeDetailVm, conceptActions());
         return this;
     }
 
     /**
-     * Creates the node detail screen: a placeholder until the teammate's view is merged.
+     * Creates the node detail screen. Needs the same use cases as
+     * {@link #addGraphView()}.
      *
      * @return this builder
      */
     public AppBuilder addNodeDetailView() {
-        // TODO(node detail owner): create the real node detail view here instead of the placeholder
-        nodeDetailView = new NodeDetailPlaceholder(nodeDetailVm);
+        nodeDetailView = new NodeDetailView(nodeDetailVm, topicVm, conceptActions());
         return this;
+    }
+
+    /**
+     * Returns the actions on a concept shared by the graph and node detail,
+     * creating them the first time.
+     *
+     * @return the concept actions
+     */
+    private ConceptActions conceptActions() {
+        if (conceptActions == null) {
+            conceptActions = new ConceptActions(topicVm, expandNodeController, regenerateOverviewController,
+                    renameNodeController, addChildNodeController, deleteNodeController, toggleMasteryController,
+                    background::afterQueued);
+        }
+        return conceptActions;
     }
 
     /**
@@ -381,8 +398,9 @@ public class AppBuilder {
         mainWindow = new MainWindow(startupVm, topicVm, nodeDetailVm, conversationVm, noticeVm,
                 loadTopicController, openNodeController, openConversationController, noticeController,
                 startupView, graphView, nodeDetailView, conversationView, settingsDialog, onExit);
+        conceptActions.setHost(mainWindow);
         graphView.setOnOpenNode(mainWindow::openNode);
-        graphView.setOnAskQuestion(mainWindow::openConversation);
+        nodeDetailView.setOnOpenNode(mainWindow::openNode);
         nodeDetailView.setOnBack(mainWindow::showGraph);
         conversationView.setOnBack(mainWindow::showGraph);
         return this;

@@ -2,6 +2,8 @@ package view.components;
 
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
@@ -36,6 +38,22 @@ public final class Icons {
                 + "M12 9v4M12 17h.01"),
         /** A person, for the user's messages. */
         USER("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"),
+        /** A minus sign, for zooming out. */
+        MINUS("M5 12h14"),
+        /** Four corners, for fitting the graph to the window. */
+        FIT("M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"),
+        /** Two circling arrows, for regenerating. */
+        REFRESH("M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9"
+                + " 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"),
+        /** A pencil, for renaming. */
+        PENCIL("M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62"
+                + "l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"),
+        /** An arrow turning down and right, for adding a child concept. */
+        CHILD("M15 10l5 5-5 5M4 4v7a4 4 0 0 0 4 4h12"),
+        /** A bin, for deleting. */
+        TRASH("M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"),
+        /** Three dots, for a menu of more actions. */
+        MORE("M5 12h.01M12 12h.01M19 12h.01"),
         /** A page, for a saved topic. */
         FILE("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"),
         /** A cog, for settings. */
@@ -101,6 +119,44 @@ public final class Icons {
         Group drawing = new Group(branches, left, middle, right, innerLeft, innerRight);
         drawing.getStyleClass().add("logo");
         return scaled(drawing, size);
+    }
+
+    /**
+     * Creates the icon of a concept's learning state: an empty circle for
+     * Unvisited, a half-filled circle for Visited, a green tick for Mastered.
+     *
+     * @param state the state's name: "UNVISITED", "VISITED" or "MASTERED"
+     * @param size  its width and height, in pixels
+     * @return the icon, with style class {@code state-icon} and one of
+     *         {@code state-unvisited}, {@code state-visited}, {@code state-mastered}
+     */
+    public static Node state(String state, double size) {
+        Circle ring = new Circle(12, 12, 9);
+        ring.getStyleClass().add("state-ring");
+        ring.setStrokeWidth(2);
+        Group drawing = new Group(ring);
+        String styleClass;
+        if ("MASTERED".equals(state)) {
+            styleClass = "state-mastered";
+            SVGPath tick = new SVGPath();
+            tick.setContent("M8 12.5l2.8 2.8L16.2 9.6");
+            tick.getStyleClass().add("state-tick");
+            tick.setStrokeWidth(2.2);
+            tick.setStrokeLineCap(StrokeLineCap.ROUND);
+            tick.setStrokeLineJoin(StrokeLineJoin.ROUND);
+            drawing.getChildren().add(tick);
+        } else if ("VISITED".equals(state)) {
+            styleClass = "state-visited";
+            Arc half = new Arc(12, 12, 6.5, 6.5, 90, 180);
+            half.setType(ArcType.ROUND);
+            half.getStyleClass().add("state-half");
+            drawing.getChildren().add(half);
+        } else {
+            styleClass = "state-unvisited";
+        }
+        Node icon = scaled(drawing, size);
+        icon.getStyleClass().addAll("state-icon", styleClass);
+        return icon;
     }
 
     private static Circle node(double x, double y, double radius, String styleClass) {

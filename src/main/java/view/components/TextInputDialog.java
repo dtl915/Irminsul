@@ -33,6 +33,19 @@ public class TextInputDialog extends VBox {
      * @param confirmLabel the confirm button's label, such as "Rename"
      */
     public TextInputDialog(String title, String label, String placeholder, String confirmLabel) {
+        this(null, title, label, placeholder, confirmLabel);
+    }
+
+    /**
+     * Creates the dialog with an icon before its title.
+     *
+     * @param icon         the icon, or null for none
+     * @param title        the dialog's title
+     * @param label        the field's label
+     * @param placeholder  the hint shown while the field is empty
+     * @param confirmLabel the confirm button's label, such as "Rename"
+     */
+    public TextInputDialog(Icons.Shape icon, String title, String label, String placeholder, String confirmLabel) {
         getStyleClass().addAll("dialog", "text-input-dialog");
         setSpacing(16);
         setMaxWidth(Region.USE_PREF_SIZE);
@@ -47,13 +60,17 @@ public class TextInputDialog extends VBox {
         close.getStyleClass().add("icon-button");
         close.setGraphic(Icons.icon(Icons.Shape.CLOSE, 18));
         close.setOnAction(event -> onCancel.run());
-        HBox header = new HBox(heading, spacer, close);
+        HBox header = new HBox(12, heading, spacer, close);
+        if (icon != null) {
+            header.getChildren().add(0, Icons.icon(icon, 22));
+        }
+        header.getStyleClass().add("dialog-title-row");
         header.setAlignment(Pos.CENTER_LEFT);
 
         Label fieldLabel = new Label(label);
         fieldLabel.getStyleClass().add("field-label");
         field.setPromptText(placeholder);
-        field.getStyleClass().add("text-input");
+        field.getStyleClass().add("dialog-input");
         field.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
                 onConfirm.accept(field.getText());
