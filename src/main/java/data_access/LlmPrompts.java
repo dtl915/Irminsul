@@ -63,8 +63,8 @@ final class LlmPrompts {
             - Each one is a concept worth studying on its own, about the size of one topic in a \
             course, not a basic term such as "Variables" or "Coefficients".
             - No numbering, explanations or Markdown in titles.
-            - Don't repeat the concept itself, or anything already listed as its prerequisites \
-            or sub-concepts.
+            - Never list the concept itself, or any concept already listed as its prerequisites \
+            or sub-concepts, under any name: they are already in the graph.
             - A concept is never both a prerequisite and a sub-concept.
 
             Example of the format:
@@ -101,7 +101,7 @@ final class LlmPrompts {
             about it on that concept's page.
             - If the question has nothing to do with the topic, reply in one or two sentences \
             and steer the student back to this concept.
-            - Don't start with a heading.
+            - Don't use headings. If the answer needs labels, use bold text.
             """;
 
     private LlmPrompts() {
