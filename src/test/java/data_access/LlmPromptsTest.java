@@ -39,8 +39,22 @@ class LlmPromptsTest {
         assertTrue(system.contains("\"" + ExpansionJsonParser.OVERVIEW + "\""));
         assertTrue(system.contains("\"" + ExpansionJsonParser.PREREQUISITES + "\""));
         assertTrue(system.contains("\"" + ExpansionJsonParser.CHILDREN + "\""));
-        assertTrue(system.contains("At most 5"));
+        assertTrue(system.contains("Usually 3 to 5, at most 5"));
         assertFalse(system.contains("%"));
+    }
+
+    /** Overviews talk about the subject, not about the app or the graph. */
+    @Test
+    void overviewsDontMentionTheApp() {
+        for (String system : List.of(LlmPrompts.EXPANSION_SYSTEM, LlmPrompts.REGENERATION_SYSTEM)) {
+            assertTrue(system.contains("don't mention the app, the graph, other overviews"));
+        }
+    }
+
+    /** Answers to questions check worked examples before writing them. */
+    @Test
+    void questionsCheckExamplesFirst() {
+        assertTrue(LlmPrompts.QUESTION_SYSTEM.contains("Never correct yourself in the middle of an answer"));
     }
 
     /** The expansion request names the topic, the concept, its prerequisites and its existing children (C3). */
