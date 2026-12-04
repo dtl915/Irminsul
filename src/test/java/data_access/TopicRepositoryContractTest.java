@@ -110,5 +110,33 @@ abstract class TopicRepositoryContractTest extends RepositoryContract {
         assertEquals(List.of(newer.getId(), older.getId()), ids);
     }
 
+    // ---------- conversations survive saves ----------
+
+    @Test
+    void savingTwiceKeepsMessages() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+        conversations.appendMessage(child.getId(), message("keep me", 1));
+
+        topics.save(topic);
+        topics.save(topic);
+
+        assertEquals(1, conversations.loadConversation(child.getId()).getMessages().size());
+    }
+
+    @Test
+    void removingANodeAndSavingDeletesItsMessagesOnly() {
+        Topic topic = sampleTopic("Recursion");
+        topics.save(topic);
+        conversations.appendMessage(grandchild.getId(), message("bye", 1));
+        conversations.appendMessage(root.getId(), message("keep", 2));
+
+        topic.removeNode(grandchild.getId());
+        topics.save(topic);
+
+        assertTrue(conversations.loadConversation(grandchild.getId()).isEmpty());
+        assertEquals(1, conversations.loadConversation(root.getId()).getMessages().size());
+    }
+
 
 }
