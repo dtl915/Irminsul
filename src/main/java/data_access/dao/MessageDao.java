@@ -18,7 +18,7 @@ public class MessageDao {
             SELECT sender_role, content, sent_at
             FROM messages
             WHERE node_id = ?
-            ORDER BY sent_at ASC
+            ORDER BY id ASC
             """;
 
     private static final String COUNT_MESSAGES_BY_NODE = """
@@ -65,5 +65,4 @@ public class MessageDao {
         }
         return 0;
     }
-
 }
