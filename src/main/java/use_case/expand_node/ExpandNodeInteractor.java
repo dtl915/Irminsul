@@ -25,7 +25,10 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
 
     /** Shown when no topic is open. */
     static final String NO_TOPIC = "No topic is open";
-    /** Shown when the node doesn't exist or is already expanded (UC-2 sequence diagram). */
+    /**
+     * Shown when the node doesn't exist or is already expanded (UC-2 sequence
+     * diagram).
+     */
     static final String CANNOT_EXPAND = "This concept can't be expanded";
     /** Shown when the LLM fails (UC-2 sequence diagram). */
     static final String SERVICE_FAILED = "Couldn't reach the AI service";
@@ -139,7 +142,8 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
      * node); with neither, only the overview is stored (UC-2 3b). Then marks
      * the node visited and expanded, saves the topic and presents the result.
      *
-     * <p>If only the save fails, the expansion is still shown and then a save
+     * <p>
+     * If only the save fails, the expansion is still shown and then a save
      * error is shown on top (UC-12 3a).
      *
      * @param node      the node being expanded
