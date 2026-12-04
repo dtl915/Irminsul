@@ -41,26 +41,38 @@ import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.notice.NoticeViewModel;
 import interface_adapter.view_model.settings.SettingsViewModel;
 import interface_adapter.view_model.startup.StartupViewModel;
+import use_case.add_child_node.AddChildNodeInputBoundary;
 import use_case.add_child_node.AddChildNodeInteractor;
+import use_case.ask_question.AskQuestionInputBoundary;
 import use_case.ask_question.AskQuestionInteractor;
+import use_case.create_topic.CreateTopicInputBoundary;
 import use_case.create_topic.CreateTopicInteractor;
+import use_case.delete_node.DeleteNodeInputBoundary;
 import use_case.delete_node.DeleteNodeInteractor;
 import use_case.exceptions.RepositoryException;
+import use_case.expand_node.ExpandNodeInputBoundary;
 import use_case.expand_node.ExpandNodeInteractor;
 import use_case.gateway.ConversationRepository;
 import use_case.gateway.LLMGateway;
 import use_case.gateway.SettingsGateway;
 import use_case.gateway.StorageSession;
 import use_case.gateway.TopicRepository;
+import use_case.load_topic.LoadTopicInputBoundary;
 import use_case.load_topic.LoadTopicInteractor;
+import use_case.open_conversation.OpenConversationInputBoundary;
 import use_case.open_conversation.OpenConversationInteractor;
+import use_case.open_node.OpenNodeInputBoundary;
 import use_case.open_node.OpenNodeInteractor;
+import use_case.regenerate_overview.RegenerateOverviewInputBoundary;
 import use_case.regenerate_overview.RegenerateOverviewInteractor;
+import use_case.rename_node.RenameNodeInputBoundary;
 import use_case.rename_node.RenameNodeInteractor;
+import use_case.settings.SettingsInputBoundary;
 import use_case.settings.SettingsInteractor;
 import use_case.share.ChildTitlesContextBuilder;
 import use_case.share.TitleOverviewContextBuilder;
 import use_case.startup.StartupInteractor;
+import use_case.toggle_mastery.ToggleMasteryInputBoundary;
 import use_case.toggle_mastery.ToggleMasteryInteractor;
 import view.ConversationView;
 import view.GraphPlaceholder;
@@ -79,6 +91,11 @@ import view.StartupView;
  * showing, call {@link #start()}. Topics and conversations are kept in one
  * SQLite database, shared by both repositories; each repository call opens
  * and closes its own connection, so there is no connection to close on exit.
+ *
+ * <p>Every use case but UC-14 runs on one background thread (see
+ * {@link BackgroundUseCases}); call {@link #shutdown()} on exit to stop it.
+ * UC-14 stays on the JavaFX thread, since the lock must be released
+ * synchronously when the app closes.
  */
 public class AppBuilder {
 
@@ -88,6 +105,8 @@ public class AppBuilder {
     private static final Path LOCK_FILE = HOME.resolve("irminsul.lock");
     /** Shown as a fatal error when the database can't be opened. */
     static final String DATABASE_FAILED = "Irminsul couldn't open your saved topics";
+    /** Shown in the notice when a use case fails in a way it didn't report itself. */
+    static final String UNEXPECTED_ERROR = "Something went wrong. Please try again.";
 
     /**
      * The database, or null if it couldn't be opened. Then {@link #start()}
@@ -110,6 +129,9 @@ public class AppBuilder {
     /** Shared by every LLM presenter: Create Topic, Expand, Regenerate and Ask Question. */
     private final NoticeViewModel noticeVm = new NoticeViewModel();
     private final NoticeController noticeController = new NoticeController(noticeVm);
+    /** Runs every use case but UC-14 off the JavaFX thread; see {@link BackgroundUseCases}. */
+    private final BackgroundUseCases background =
+            new BackgroundUseCases(error -> noticeController.report(UNEXPECTED_ERROR));
 
     private StartupPresenter startupPresenter;
     private StartupController startupController;
@@ -153,7 +175,7 @@ public class AppBuilder {
     public AppBuilder addSettingsUseCase() {
         SettingsPresenter presenter = new SettingsPresenter(settingsVm);
         SettingsInteractor interactor = new SettingsInteractor(settingsGateway, presenter);
-        settingsController = new SettingsController(interactor);
+        settingsController = new SettingsController(background.wrap(SettingsInputBoundary.class, interactor));
         return this;
     }
 
@@ -166,7 +188,7 @@ public class AppBuilder {
         CreateTopicPresenter presenter = new CreateTopicPresenter(topicVm, nodeDetailVm, conversationVm,
                 startupVm, noticeVm);
         CreateTopicInteractor interactor = new CreateTopicInteractor(topicRepo, llm, presenter);
-        createTopicController = new CreateTopicController(interactor);
+        createTopicController = new CreateTopicController(background.wrap(CreateTopicInputBoundary.class, interactor));
         return this;
     }
 
@@ -178,7 +200,7 @@ public class AppBuilder {
     public AppBuilder addExpandNodeUseCase() {
         ExpandNodePresenter presenter = new ExpandNodePresenter(topicVm, nodeDetailVm, noticeVm);
         ExpandNodeInteractor interactor = new ExpandNodeInteractor(topicRepo, llm, presenter);
-        expandNodeController = new ExpandNodeController(interactor);
+        expandNodeController = new ExpandNodeController(background.wrap(ExpandNodeInputBoundary.class, interactor));
         return this;
     }
 
@@ -190,7 +212,7 @@ public class AppBuilder {
     public AppBuilder addOpenNodeUseCase() {
         OpenNodePresenter presenter = new OpenNodePresenter(nodeDetailVm, topicVm);
         OpenNodeInteractor interactor = new OpenNodeInteractor(topicRepo, presenter);
-        openNodeController = new OpenNodeController(interactor);
+        openNodeController = new OpenNodeController(background.wrap(OpenNodeInputBoundary.class, interactor));
         return this;
     }
 
@@ -204,7 +226,7 @@ public class AppBuilder {
         RegenerateOverviewPresenter presenter = new RegenerateOverviewPresenter(nodeDetailVm, topicVm, noticeVm);
         RegenerateOverviewInteractor interactor = new RegenerateOverviewInteractor(topicRepo, llm,
                 new ChildTitlesContextBuilder(), presenter);
-        regenerateOverviewController = new RegenerateOverviewController(interactor);
+        regenerateOverviewController = new RegenerateOverviewController(background.wrap(RegenerateOverviewInputBoundary.class, interactor));
         return this;
     }
 
@@ -216,7 +238,7 @@ public class AppBuilder {
     public AppBuilder addRenameNodeUseCase() {
         RenameNodePresenter presenter = new RenameNodePresenter(topicVm, nodeDetailVm);
         RenameNodeInteractor interactor = new RenameNodeInteractor(topicRepo, presenter);
-        renameNodeController = new RenameNodeController(interactor);
+        renameNodeController = new RenameNodeController(background.wrap(RenameNodeInputBoundary.class, interactor));
         return this;
     }
 
@@ -228,7 +250,7 @@ public class AppBuilder {
     public AppBuilder addAddChildNodeUseCase() {
         AddChildNodePresenter presenter = new AddChildNodePresenter(topicVm, nodeDetailVm);
         AddChildNodeInteractor interactor = new AddChildNodeInteractor(topicRepo, presenter);
-        addChildNodeController = new AddChildNodeController(interactor);
+        addChildNodeController = new AddChildNodeController(background.wrap(AddChildNodeInputBoundary.class, interactor));
         return this;
     }
 
@@ -240,7 +262,7 @@ public class AppBuilder {
     public AppBuilder addDeleteNodeUseCase() {
         DeleteNodePresenter presenter = new DeleteNodePresenter(topicVm, nodeDetailVm, conversationVm);
         DeleteNodeInteractor interactor = new DeleteNodeInteractor(topicRepo, presenter);
-        deleteNodeController = new DeleteNodeController(interactor);
+        deleteNodeController = new DeleteNodeController(background.wrap(DeleteNodeInputBoundary.class, interactor));
         return this;
     }
 
@@ -252,7 +274,7 @@ public class AppBuilder {
     public AppBuilder addToggleMasteryUseCase() {
         ToggleMasteryPresenter presenter = new ToggleMasteryPresenter(nodeDetailVm, topicVm);
         ToggleMasteryInteractor interactor = new ToggleMasteryInteractor(topicRepo, presenter);
-        toggleMasteryController = new ToggleMasteryController(interactor);
+        toggleMasteryController = new ToggleMasteryController(background.wrap(ToggleMasteryInputBoundary.class, interactor));
         return this;
     }
 
@@ -264,7 +286,7 @@ public class AppBuilder {
     public AppBuilder addOpenConversationUseCase() {
         OpenConversationPresenter presenter = new OpenConversationPresenter(conversationVm);
         OpenConversationInteractor interactor = new OpenConversationInteractor(conversationRepo, presenter);
-        openConversationController = new OpenConversationController(interactor);
+        openConversationController = new OpenConversationController(background.wrap(OpenConversationInputBoundary.class, interactor));
         return this;
     }
 
@@ -278,7 +300,7 @@ public class AppBuilder {
         AskQuestionPresenter presenter = new AskQuestionPresenter(conversationVm, noticeVm);
         AskQuestionInteractor interactor = new AskQuestionInteractor(topicRepo, conversationRepo, llm,
                 new TitleOverviewContextBuilder(), presenter);
-        askQuestionController = new AskQuestionController(interactor);
+        askQuestionController = new AskQuestionController(background.wrap(AskQuestionInputBoundary.class, interactor));
         return this;
     }
 
@@ -290,7 +312,7 @@ public class AppBuilder {
     public AppBuilder addLoadTopicUseCase() {
         LoadTopicPresenter presenter = new LoadTopicPresenter(startupVm, topicVm, nodeDetailVm, conversationVm);
         LoadTopicInteractor interactor = new LoadTopicInteractor(presenter, topicRepo);
-        loadTopicController = new LoadTopicController(interactor);
+        loadTopicController = new LoadTopicController(background.wrap(LoadTopicInputBoundary.class, interactor));
         return this;
     }
 
@@ -320,7 +342,8 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addConversationView() {
-        conversationView = new ConversationView(conversationVm, topicVm, noticeVm, askQuestionController);
+        conversationView = new ConversationView(conversationVm, topicVm, noticeVm, askQuestionController,
+                background::afterQueued);
         return this;
     }
 
@@ -396,6 +419,13 @@ public class AppBuilder {
         } else {
             startupController.start();
         }
+    }
+
+    /**
+     * Stops the background use-case thread. Use cases still queued never run.
+     */
+    public void shutdown() {
+        background.shutdown();
     }
 
     /**

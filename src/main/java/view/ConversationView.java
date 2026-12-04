@@ -1,6 +1,7 @@
 package view;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import interface_adapter.ask_question.AskQuestionController;
 import interface_adapter.view_model.conversation.ConversationViewModel;
@@ -37,10 +38,10 @@ import view.components.MessageBanner;
  *
  * <p>While a question is being answered, the question is shown as a pending
  * bubble followed by "Thinking…". This pending state is view-local: the view
- * model has no field for it. It ends at the request's result: the
- * conversation changes (the real turn replaces the bubble, or an error is
- * shown and the question goes back into the input), or the notice reports a
- * missing provider (the question goes back into the input).
+ * model has no field for it. A failure ends it at once: an error in the
+ * conversation, or a notice (such as a missing provider), puts the question
+ * back into the input. Otherwise it ends once the request has finished, when
+ * the real turn has replaced the bubble.
  *
  * <p>The main window chooses the node with {@link #setNode(String)} before
  * opening the conversation, and handles the back button; this view never
@@ -66,6 +67,7 @@ public class ConversationView extends BorderPane {
     private final TextField input = new TextField();
     private final Button send = new Button();
     private final MessageBanner errorBanner = new MessageBanner();
+    private final Consumer<Runnable> afterUseCases;
     private Runnable onBack = () -> { };
     private String nodeId;
     private String pendingQuestion;
@@ -77,9 +79,12 @@ public class ConversationView extends BorderPane {
      * @param topicVm               the graph's view model, for the concept's title
      * @param noticeVm              the shared notice, which reports a missing provider
      * @param askQuestionController starts UC-10 with the typed question
+     * @param afterUseCases         runs a task once the use cases queued so far
+     *                              have finished, on any thread
      */
     public ConversationView(ConversationViewModel conversationVm, TopicViewModel topicVm, NoticeViewModel noticeVm,
-            AskQuestionController askQuestionController) {
+            AskQuestionController askQuestionController, Consumer<Runnable> afterUseCases) {
+        this.afterUseCases = afterUseCases;
         this.conversationVm = conversationVm;
         this.topicVm = topicVm;
         this.askQuestionController = askQuestionController;
@@ -154,6 +159,17 @@ public class ConversationView extends BorderPane {
         input.requestFocus();
     }
 
+    /**
+     * Asks a question as if it had been typed, such as one typed on the node
+     * detail screen. Call it after {@link #setNode(String)}.
+     *
+     * @param question the question
+     */
+    public void ask(String question) {
+        input.setText(question);
+        ask();
+    }
+
     /** Sends the typed question, unless one is already being answered. */
     private void ask() {
         if (pendingQuestion != null || nodeId == null) {
@@ -171,22 +187,27 @@ public class ConversationView extends BorderPane {
             giveQuestionBack();
             throw e;
         }
+        afterUseCases.accept(() -> Platform.runLater(this::endQuestion));
+    }
+
+    /** Ends a pending question that no failure ended: its turn is now in the conversation. */
+    private void endQuestion() {
+        if (pendingQuestion != null) {
+            pendingQuestion = null;
+            setBusy(false);
+            renderThread();
+        }
     }
 
     /**
-     * Shows the conversation's new state. A pending question ends here: on an
-     * error it goes back into the input.
+     * Shows the conversation's new state. On an error, a pending question
+     * goes back into the input.
      *
      * @param state the new state
      */
     private void onConversationChanged(ConversationViewState state) {
-        if (pendingQuestion != null) {
-            if (state.errorMessage() != null) {
-                giveQuestionBack();
-            } else {
-                pendingQuestion = null;
-                setBusy(false);
-            }
+        if (pendingQuestion != null && state.errorMessage() != null) {
+            giveQuestionBack();
         }
         if (state.errorMessage() != null) {
             errorBanner.show(MessageBanner.Kind.ERROR, state.errorMessage());

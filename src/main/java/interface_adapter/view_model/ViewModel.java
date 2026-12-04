@@ -14,7 +14,8 @@ public class ViewModel<T> {
 
     private final String viewName;
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
-    private T state;
+    /** Volatile: presenters set it on the use-case thread, views read it on the JavaFX thread. */
+    private volatile T state;
 
     /**
      * Creates a view model.
