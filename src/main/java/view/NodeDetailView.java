@@ -172,6 +172,12 @@ public class NodeDetailView extends BorderPane {
         this.onOpenNode = onOpenNode;
     }
 
+    /**
+     * Builds the header: the back button, the breadcrumb, the title with its state
+     * badge, and the mastery and action buttons.
+     *
+     * @return the header
+     */
     private Node header() {
         Button back = new Button();
         back.getStyleClass().add("back-button");
@@ -208,6 +214,11 @@ public class NodeDetailView extends BorderPane {
         return header;
     }
 
+    /**
+     * Wraps the error banner so it takes no space while it is hidden.
+     *
+     * @return the banner's container
+     */
     private Node bannerBox() {
         StackPane box = new StackPane(errorBanner);
         box.getStyleClass().add("graph-banner-area");
@@ -226,6 +237,11 @@ public class NodeDetailView extends BorderPane {
         return row;
     }
 
+    /**
+     * Builds the question box at the bottom; Enter or the send button asks the question.
+     *
+     * @return the box
+     */
     private Node askPill() {
         input.getStyleClass().add("ask-input");
         input.setOnKeyPressed(event -> {
@@ -284,6 +300,11 @@ public class NodeDetailView extends BorderPane {
         moreMenu.show(more, Side.BOTTOM, 0, 6);
     }
 
+    /**
+     * Shows a node detail error if this screen is the one shown, then redraws.
+     *
+     * @param state the node detail's new state
+     */
     private void onNodeDetailChanged(NodeDetailViewState state) {
         if (detailError.isNew(state, state.errorMessage()) && isVisible()) {
             errorBanner.show(MessageBanner.Kind.ERROR, state.errorMessage());
@@ -291,6 +312,11 @@ public class NodeDetailView extends BorderPane {
         render();
     }
 
+    /**
+     * Shows a topic error if this screen is the one shown, then redraws.
+     *
+     * @param state the topic's new state
+     */
     private void onTopicChanged(TopicViewState state) {
         if (topicError.isNew(state, state.errorMessage()) && isVisible()) {
             errorBanner.show(MessageBanner.Kind.ERROR, state.errorMessage());
@@ -356,6 +382,15 @@ public class NodeDetailView extends BorderPane {
         fillChips(leadsTo, state.openedChildren(), "Nothing yet");
     }
 
+    /**
+     * Fills a row with one chip per concept. A concept that has been expanded opens
+     * its detail when clicked; one that hasn't is dimmed and says to expand it
+     * on the graph first.
+     *
+     * @param pane      the row to fill; its old chips are removed
+     * @param nodes     the concepts to show
+     * @param emptyText what to show when there are none
+     */
     private void fillChips(FlowPane pane, List<NodeDto> nodes, String emptyText) {
         pane.getChildren().clear();
         if (nodes.isEmpty()) {

@@ -24,6 +24,11 @@ public class JdbcTopicRepository implements TopicRepository {
 
     private Topic currentTopic;
 
+    /**
+     * Creates the repository.
+     *
+     * @param sqliteDatabase the database to read and write
+     */
     public JdbcTopicRepository(SqliteDatabase sqliteDatabase) {
         this.database = sqliteDatabase;
     }

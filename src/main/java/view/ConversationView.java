@@ -248,11 +248,17 @@ public class ConversationView extends BorderPane {
         setBusy(false);
     }
 
+    /**
+     * Disables the input and send button while an answer is awaited.
+     *
+     * @param busy true while a question is being answered
+     */
     private void setBusy(boolean busy) {
         input.setDisable(busy);
         send.setDisable(busy);
     }
 
+    /** Shows the concept's title in the header and in the input's prompt text. */
     private void showTitle() {
         String conceptTitle = conceptTitle();
         title.setText(conceptTitle);
@@ -316,11 +322,24 @@ public class ConversationView extends BorderPane {
         thread.showHtml(html.toString());
     }
 
+    /**
+     * Appends the user's chat bubble, with their avatar on the right.
+     *
+     * @param html the page being built
+     * @param body the message, already rendered to HTML
+     */
     private static void appendUser(StringBuilder html, String body) {
         html.append("<div class=\"row user\"><div class=\"bubble user markdown\">").append(body)
                 .append("</div><div class=\"avatar user\">").append(USER_AVATAR).append("</div></div>");
     }
 
+    /**
+     * Appends the assistant's chat bubble, with its avatar on the left.
+     *
+     * @param html       the page being built
+     * @param body       the message, already rendered to HTML
+     * @param extraClass extra CSS classes for the bubble, each starting with a space, or empty
+     */
     private static void appendAssistant(StringBuilder html, String body, String extraClass) {
         html.append("<div class=\"row assistant\"><div class=\"avatar assistant\">").append(ASSISTANT_AVATAR)
                 .append("</div><div class=\"bubble assistant markdown").append(extraClass).append("\">")

@@ -236,6 +236,13 @@ public class GraphView extends BorderPane {
         zoom.setY(scale);
     }
 
+    /**
+     * Redraws the graph for a new topic state. Asks for a fit to the window when a
+     * different topic arrives or nodes were added, and shows or hides the topic's
+     * error banner.
+     *
+     * @param state the topic's new state
+     */
     private void onTopicChanged(TopicViewState state) {
         TopicDto topic = state.topic();
         if (topic != null && (!topic.topicId().equals(shownTopicId) || topic.nodes().size() > shownNodeCount)) {
@@ -251,6 +258,12 @@ public class GraphView extends BorderPane {
         render(state);
     }
 
+    /**
+     * Shows a node detail error on this screen's banner, if the graph is the screen
+     * being shown.
+     *
+     * @param state the node detail's new state
+     */
     private void onNodeDetailChanged(NodeDetailViewState state) {
         if (detailError.isNew(state, state.errorMessage()) && isVisible()) {
             errorBanner.getStyleClass().remove("topic-error");
@@ -323,6 +336,7 @@ public class GraphView extends BorderPane {
         fitIfNeeded();
     }
 
+    /** Fits the graph to the window if it hasn't been moved or zoomed by the user since it was drawn. */
     private void fitIfNeeded() {
         if (needsFit) {
             fit(AUTO_FIT_MIN_SCALE);
@@ -609,6 +623,11 @@ public class GraphView extends BorderPane {
         return (box[0] + box[2]) / 2;
     }
 
+    /**
+     * Builds the zoom in, zoom out and fit buttons.
+     *
+     * @return the controls
+     */
     private Node zoomControls() {
         Button in = zoomButton(Icons.Shape.PLUS, "Zoom in", () -> zoomBy(ZOOM_STEP));
         Button out = zoomButton(Icons.Shape.MINUS, "Zoom out", () -> zoomBy(1 / ZOOM_STEP));
@@ -659,6 +678,11 @@ public class GraphView extends BorderPane {
         return swatch;
     }
 
+    /**
+     * Draws a small arrow for the legend, in the same style as the graph's edges.
+     *
+     * @return the arrow
+     */
     private static Node arrowSample() {
         Line line = new Line(0, 7, 16, 7);
         line.getStyleClass().add("graph-edge");
@@ -667,6 +691,11 @@ public class GraphView extends BorderPane {
         return new Group(line, head);
     }
 
+    /**
+     * Zooms around the centre of the viewport.
+     *
+     * @param factor the amount to multiply the scale by
+     */
     private void zoomBy(double factor) {
         zoomAround(factor, viewport.getWidth() / 2, viewport.getHeight() / 2);
     }
@@ -689,11 +718,22 @@ public class GraphView extends BorderPane {
         needsFit = false;
     }
 
+    /**
+     * Remembers where a drag started.
+     *
+     * @param event the mouse press
+     */
     private void startDrag(MouseEvent event) {
         dragX = event.getX();
         dragY = event.getY();
     }
 
+    /**
+     * Pans the graph by how far the mouse moved since the last drag event, and
+     * stops it from fitting itself to the window again.
+     *
+     * @param event the mouse drag
+     */
     private void drag(MouseEvent event) {
         if (!event.isPrimaryButtonDown()) {
             return;
@@ -705,6 +745,11 @@ public class GraphView extends BorderPane {
         needsFit = false;
     }
 
+    /**
+     * Zooms around the pointer on Ctrl or Cmd with the wheel, and pans otherwise.
+     *
+     * @param event the scroll
+     */
     private void scroll(ScrollEvent event) {
         if (event.isControlDown() || event.isShortcutDown()) {
             zoomAround(event.getDeltaY() > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, event.getX(), event.getY());
@@ -716,14 +761,34 @@ public class GraphView extends BorderPane {
         event.consume();
     }
 
+    /**
+     * Keeps a zoom scale between the allowed minimum and maximum.
+     *
+     * @param scale the wanted scale
+     * @return the scale within the limits
+     */
     private static double clamp(double scale) {
         return Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
     }
 
+    /**
+     * Returns the width of a concept's card: the root's is wider than the others.
+     *
+     * @param topic  the topic shown
+     * @param nodeId the concept's id
+     * @return the card width
+     */
     private static double width(TopicDto topic, String nodeId) {
         return nodeId.equals(topic.rootNodeId()) ? ROOT_WIDTH : CARD_WIDTH;
     }
 
+    /**
+     * Returns the height of a concept's card: the root's is taller than the others.
+     *
+     * @param topic  the topic shown
+     * @param nodeId the concept's id
+     * @return the card height
+     */
     private static double height(TopicDto topic, String nodeId) {
         return nodeId.equals(topic.rootNodeId()) ? ROOT_HEIGHT : CARD_HEIGHT;
     }
@@ -739,6 +804,13 @@ public class GraphView extends BorderPane {
         return state.charAt(0) + state.substring(1).toLowerCase();
     }
 
+    /**
+     * Finds a concept in a topic.
+     *
+     * @param topic  the topic, possibly null
+     * @param nodeId the concept's id
+     * @return the concept, or null if the topic or concept isn't found
+     */
     private static NodeDto find(TopicDto topic, String nodeId) {
         if (topic == null) {
             return null;

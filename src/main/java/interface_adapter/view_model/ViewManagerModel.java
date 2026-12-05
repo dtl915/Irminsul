@@ -10,6 +10,7 @@ public class ViewManagerModel extends ViewModel<String> {
     public static final String GRAPH = "graph";
     public static final String SETTINGS = "settings";
 
+    /** Creates the view manager, starting on the launcher view. */
     public ViewManagerModel() {
         super("view_manager", LAUNCHER);
     }

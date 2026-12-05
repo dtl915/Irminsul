@@ -13,6 +13,12 @@ public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
     private final TopicRepository repository;
     private final DeleteNodeOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param repository the topic storage
+     * @param presenter  told the outcome
+     */
     public DeleteNodeInteractor(TopicRepository repository, DeleteNodeOutputBoundary presenter) {
         this.repository = repository;
         this.presenter = presenter;
@@ -73,6 +79,13 @@ public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
         return data;
     }
 
+    /**
+     * Tells whether the topic has a node with the given id.
+     *
+     * @param topic  the topic to look in
+     * @param nodeId the id to look for
+     * @return true if such a node exists
+     */
     private static boolean containsNode(Topic topic, String nodeId) {
     for (ConceptNode node : topic.getNodes()) {
         if (node.getId().equals(nodeId)) {

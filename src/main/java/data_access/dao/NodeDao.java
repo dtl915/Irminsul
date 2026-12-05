@@ -40,8 +40,15 @@ public class NodeDao {
             """;
 
 
-    // Inserts the node, or updates it if a node with the same ID already exists.
-    // The update keeps the row so its edges and messages are preserved.
+    /**
+     * Inserts the node, or updates it if a node with the same id already exists.
+     * The update keeps the row, so its edges and messages are preserved.
+     *
+     * @param conn    an open connection
+     * @param topicId the topic the node belongs to
+     * @param node    the node to store
+     * @throws SQLException if the statement fails
+     */
     public void upsertNode(Connection conn, String topicId, ConceptNode node) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(UPSERT_NODE)) {
             s.setString(1, node.getId());
@@ -54,6 +61,14 @@ public class NodeDao {
         }
     }
 
+    /**
+     * Reads one node.
+     *
+     * @param conn   an open connection
+     * @param nodeId the node's id
+     * @return the node, or empty if there is none with that id
+     * @throws SQLException if the query fails
+     */
     public Optional<ConceptNode> getNode(Connection conn, String nodeId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(FIND_BY_NODE_ID)) {
             s.setString(1, nodeId);
@@ -71,6 +86,14 @@ public class NodeDao {
         }
     }
 
+    /**
+     * Finds the topic a node belongs to.
+     *
+     * @param conn   an open connection
+     * @param nodeId the node's id
+     * @return the topic's id, or empty if there is no such node
+     * @throws SQLException if the query fails
+     */
     public Optional<String> getTopicIdByNode(Connection conn, String nodeId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(GET_TOPIC_ID_BY_NODE)) {
             s.setString(1, nodeId);
@@ -83,6 +106,14 @@ public class NodeDao {
         }
     }
 
+    /**
+     * Reads every node of a topic, in the order they were stored.
+     *
+     * @param conn    an open connection
+     * @param topicId the topic's id
+     * @return the topic's nodes, empty if it has none
+     * @throws SQLException if the query fails
+     */
     public List<ConceptNode> getNodesByTopic(Connection conn, String topicId) throws SQLException {
         List<ConceptNode> nodes = new ArrayList<>();
         try (PreparedStatement s = conn.prepareStatement(GET_NODES_BY_TOPIC)) {
@@ -102,6 +133,14 @@ public class NodeDao {
         return nodes;
     }
 
+    /**
+     * Deletes a node. Rows that depend on it, such as its edges and messages,
+     * are removed by the database's foreign keys.
+     *
+     * @param conn   an open connection
+     * @param nodeId the node's id
+     * @throws SQLException if the statement fails
+     */
     public void deleteNode(Connection conn, String nodeId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(DELETE_NODE)) {
             s.setString(1, nodeId);

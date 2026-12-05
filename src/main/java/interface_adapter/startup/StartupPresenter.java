@@ -8,6 +8,11 @@ public class StartupPresenter implements StartupOutputBoundary {
 
     private final StartupViewModel vm;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param vm the startup's view model
+     */
     public StartupPresenter(StartupViewModel vm) {
         this.vm = vm;
     }

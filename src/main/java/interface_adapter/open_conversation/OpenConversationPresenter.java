@@ -10,6 +10,11 @@ public class OpenConversationPresenter implements OpenConversationOutputBoundary
 
     private final ConversationViewModel vm;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param vm the conversation's view model
+     */
     public OpenConversationPresenter(ConversationViewModel vm) {
         this.vm = vm;
     }

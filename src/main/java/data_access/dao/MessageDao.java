@@ -27,6 +27,14 @@ public class MessageDao {
             WHERE node_id = ?
             """;
 
+    /**
+     * Adds a message to a node's conversation.
+     *
+     * @param conn    an open connection
+     * @param nodeId  the node the conversation belongs to
+     * @param message the message to store
+     * @throws SQLException if the insert fails
+     */
     public void appendMessage(Connection conn, String nodeId, Message message) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(ADD_MESSAGE)) {
             s.setString(1, nodeId);
@@ -54,6 +62,14 @@ public class MessageDao {
         return messages;
     }
 
+    /**
+     * Counts the messages in a node's conversation.
+     *
+     * @param conn   an open connection
+     * @param nodeId the node's id
+     * @return the number of messages, 0 if there are none
+     * @throws SQLException if the query fails
+     */
     public int countMessagesByNode(Connection conn, String nodeId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(COUNT_MESSAGES_BY_NODE)) {
             s.setString(1, nodeId);

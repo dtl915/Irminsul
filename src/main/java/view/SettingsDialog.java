@@ -155,11 +155,17 @@ public class SettingsDialog extends VBox {
         showKeyStatus(state.hasApiKey());
     }
 
+    /**
+     * Shows whether an API key is saved, by masking the key field and updating the label.
+     *
+     * @param hasApiKey true if a key is saved
+     */
     private void showKeyStatus(boolean hasApiKey) {
         apiKey.setPromptText(hasApiKey ? MASK : "");
         keyStatus.setText(hasApiKey ? KEY_SAVED : NO_KEY);
     }
 
+    /** Marks the dialog closed and tells the window to remove it. */
     private void close() {
         open = false;
         onClose.run();

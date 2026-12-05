@@ -296,6 +296,12 @@ public class MainWindow extends StackPane implements DialogHost {
         settingsDialog.focusInput();
     }
 
+    /**
+     * Builds the sidebar: the New Topic button, the list of saved topics and the
+     * Settings button.
+     *
+     * @return the sidebar
+     */
     private VBox sidebar() {
         Button newTopic = new Button("New Topic");
         newTopic.getStyleClass().addAll("button-primary", "button-new-topic");
@@ -469,6 +475,11 @@ public class MainWindow extends StackPane implements DialogHost {
         }
     }
 
+    /**
+     * Shows one screen and hides the others, and refreshes the sidebar to match.
+     *
+     * @param screen the screen to show
+     */
     private void show(Screen screen) {
         current = screen;
         screens.forEach((name, node) -> node.setVisible(name == screen));
@@ -481,6 +492,11 @@ public class MainWindow extends StackPane implements DialogHost {
         showBanners();
     }
 
+    /**
+     * Hides a banner and lays out the remaining ones.
+     *
+     * @param banner the banner to hide
+     */
     private void hideBanner(MessageBanner banner) {
         banner.hide();
         showBanners();

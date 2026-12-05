@@ -276,6 +276,13 @@ public class ConceptActions {
         host.showDialog(dialog);
     }
 
+    /**
+     * Finds a concept's title for a message such as a delete warning.
+     *
+     * @param topic  the topic shown, possibly null
+     * @param nodeId the concept's id
+     * @return the title, or "this concept" if the topic or concept isn't found
+     */
     private static String titleOf(TopicDto topic, String nodeId) {
         if (topic == null) {
             return "this concept";
@@ -287,6 +294,7 @@ public class ConceptActions {
                 .orElse("this concept");
     }
 
+    /** Tells every listener an action has started, then that the busy state changed. */
     private void started() {
         for (Listener listener : List.copyOf(listeners)) {
             listener.actionStarted();
@@ -307,6 +315,7 @@ public class ConceptActions {
         }));
     }
 
+    /** Tells every listener the busy state changed. */
     private void busyChanged() {
         for (Listener listener : List.copyOf(listeners)) {
             listener.busyChanged();

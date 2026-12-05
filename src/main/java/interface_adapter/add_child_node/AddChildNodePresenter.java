@@ -14,6 +14,13 @@ public class AddChildNodePresenter implements AddChildNodeOutputBoundary {
     private final TopicViewModel topicViewModel;
     private final NodeDetailViewModel nodeDetailViewModel;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param topicViewModel      the graph's view model, which gets the new node and edge
+     * @param nodeDetailViewModel the node detail's view model, which gets the new child
+     *                            and any error
+     */
     public AddChildNodePresenter(TopicViewModel topicViewModel, NodeDetailViewModel nodeDetailViewModel) {
         this.topicViewModel = topicViewModel;
         this.nodeDetailViewModel = nodeDetailViewModel;

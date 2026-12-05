@@ -29,6 +29,14 @@ public class EdgeDao {
         }
     }
 
+    /**
+     * Reads every edge of a topic.
+     *
+     * @param conn    an open connection
+     * @param topicId the topic's id
+     * @return the topic's edges, empty if it has none
+     * @throws SQLException if the query fails
+     */
     public List<Edge> getEdgesByTopic(Connection conn, String topicId) throws SQLException {
         List<Edge> edges = new ArrayList<>();
         try (PreparedStatement s = conn.prepareStatement(GET_EDGES_BY_TOPIC)) {

@@ -13,6 +13,13 @@ public class StartupInteractor implements StartupInputBoundary {
     private final TopicRepository topicRepo;
     private final StartupOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param session   the instance lock
+     * @param presenter told the outcome
+     * @param topicRepo where the saved topics are listed from
+     */
     public StartupInteractor(StorageSession session, StartupOutputBoundary presenter, TopicRepository topicRepo) {
         this.session = session;
         this.presenter = presenter;

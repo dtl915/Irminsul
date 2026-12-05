@@ -11,6 +11,12 @@ import entity.Message;
  * @param timeStamp when it was written, in epoch milliseconds
  */
 public record MessageDto(String role, String content, Instant timeStamp) {
+    /**
+     * Copies a message into a DTO.
+     *
+     * @param message the message
+     * @return its DTO
+     */
     public static MessageDto from(Message message) {
         return new MessageDto(message.role().name(), message.content(), message.timestamp());
     }

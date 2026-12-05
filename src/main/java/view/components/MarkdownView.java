@@ -127,6 +127,12 @@ public class MarkdownView extends StackPane {
         return html.toString();
     }
 
+    /**
+     * Links a stylesheet from the classpath into the page, if it is found.
+     *
+     * @param html     the page being built
+     * @param resource the stylesheet's classpath location
+     */
     private static void appendStylesheet(StringBuilder html, String resource) {
         URL url = MarkdownView.class.getResource(resource);
         if (url != null) {
