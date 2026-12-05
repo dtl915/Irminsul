@@ -1,15 +1,22 @@
 package view.components;
 
+import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
+import javafx.animation.SequentialTransition;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.util.Duration;
 
 /**
  * A banner across the top of a region: an error or a success message, an
  * optional action button (such as "Open Settings") and a close button. It is
  * hidden until {@link #show} is called, and takes no space while hidden.
+ * A success message fades out after {@link #SUCCESS_TIME} and then closes
+ * itself, as if its close button were pressed; an error stays until the user
+ * closes it.
  */
 public class MessageBanner extends HBox {
 
@@ -21,10 +28,17 @@ public class MessageBanner extends HBox {
         SUCCESS
     }
 
+    /** How long a success message stays before it starts to fade out. */
+    public static final Duration SUCCESS_TIME = Duration.seconds(5);
+    /** How long a success message takes to fade out. */
+    private static final Duration FADE_TIME = Duration.millis(400);
+
     private final HBox iconSlot = new HBox();
     private final Label message = new Label();
     private final Button action = new Button();
     private final Button close = new Button();
+    private final SequentialTransition autoClose = new SequentialTransition(new PauseTransition(SUCCESS_TIME),
+            fadeOut());
     private Runnable onClose = this::hide;
 
     /** Creates a hidden banner. */
@@ -45,6 +59,7 @@ public class MessageBanner extends HBox {
         close.setOnAction(event -> onClose.run());
 
         getChildren().addAll(iconSlot, message, action, close);
+        autoClose.setOnFinished(event -> onClose.run());
         hide();
     }
 
@@ -81,12 +96,27 @@ public class MessageBanner extends HBox {
 
         setVisible(true);
         setManaged(true);
+        autoClose.stop();
+        setOpacity(1);
+        if (kind == Kind.SUCCESS) {
+            autoClose.playFromStart();
+        }
     }
 
     /** Hides the banner; it takes no space while hidden. */
     public final void hide() {
+        autoClose.stop();
         setVisible(false);
         setManaged(false);
+        setOpacity(1);
+    }
+
+    /** Builds the fade that ends a success message. */
+    private FadeTransition fadeOut() {
+        FadeTransition fade = new FadeTransition(FADE_TIME, this);
+        fade.setFromValue(1);
+        fade.setToValue(0);
+        return fade;
     }
 
     /**
