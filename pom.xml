@@ -10,6 +10,10 @@
 
         <javafx.version>21.0.2</javafx.version>
         <junit.version>5.14.0</junit.version>
+        <!-- Libraries that openai-java and java-keyring pull in, at one version each (see below). -->
+        <kotlin.version>1.9.10</kotlin.version>
+        <jackson.version>2.18.9</jackson.version>
+        <slf4j.version>2.0.16</slf4j.version>
     </properties>
     <dependencies>
         <dependency>
@@ -40,11 +44,57 @@
             <groupId>com.github.javakeyring</groupId>
             <artifactId>java-keyring</artifactId>
             <version>1.0.4</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-api</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.openai</groupId>
             <artifactId>openai-java</artifactId>
             <version>4.117.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jetbrains.kotlin</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!--
+            openai-java's own dependencies ask for clashing versions of these (Kotlin 1.8.0 to 1.9.10,
+            Jackson 2.17.2 and 2.18.9), and java-keyring asks for an older slf4j-api than openai-java.
+            They are excluded above and declared here once, at the highest version asked for.
+        -->
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib-jdk8</artifactId>
+            <version>${kotlin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-reflect</artifactId>
+            <version>${kotlin.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
         </dependency>
         <!-- Markdown to HTML for overviews and answers, with tables (LLM answers often use them). -->
         <dependency>
@@ -83,6 +133,8 @@
                                 <requireMavenVersion>
                                     <version>[3.9.0,)</version>
                                 </requireMavenVersion>
+                                <!-- Fail the build if a library would get an older version than one it asks for. -->
+                                <requireUpperBoundDeps/>
                             </rules>
                         </configuration>
                     </execution>
