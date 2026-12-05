@@ -20,6 +20,11 @@ public class JdbcConversationRepository implements ConversationRepository {
     private final NodeDao nodeDao = new NodeDao();
     private final MessageDao messageDao = new MessageDao();
 
+    /**
+     * Creates the repository.
+     *
+     * @param database the database to read and write
+     */
     public JdbcConversationRepository(SqliteDatabase database) {
         this.database = database;
     }

@@ -41,7 +41,13 @@ public class SqliteDatabase {
         initializeIfNeeded();
     }
 
-    // Opens a new connection with foreign keys switched on.
+    /**
+     * Opens a new connection with foreign keys switched on and a 5 second wait
+     * for a locked database. The caller must close it.
+     *
+     * @return a new connection to the database file
+     * @throws SQLException if the connection can't be opened or configured
+     */
     public Connection openConnection() throws SQLException {
         Connection c = DriverManager.getConnection(url);
         try (Statement statement = c.createStatement()) {
@@ -55,7 +61,11 @@ public class SqliteDatabase {
     }
 
 
-    // Creates the tables on a brand-new file; checks the version on an existing one. 
+    /**
+     * Creates the tables on a brand-new file, or checks the version of an existing one.
+     *
+     * @throws RepositoryException if the file can't be opened or has an unsupported version
+     */
     private void initializeIfNeeded() {
         try (Connection c = openConnection()) {
             int version = readUserVersion(c);
@@ -69,7 +79,13 @@ public class SqliteDatabase {
         }
     }
 
-    // Reads PRAGMA user_version.
+    /**
+     * Reads the schema version stored in the file (PRAGMA user_version). A new file reads 0.
+     *
+     * @param connection an open connection
+     * @return the stored version
+     * @throws SQLException if the version can't be read
+     */
     private static int readUserVersion(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
              ResultSet rs = statement.executeQuery("PRAGMA user_version")) {
@@ -81,7 +97,12 @@ public class SqliteDatabase {
         }
     }
 
-    // Runs every statement of schema.sql in one transaction. 
+    /**
+     * Runs every statement of schema.sql in one transaction, rolling back if one fails.
+     *
+     * @param connection an open connection
+     * @throws SQLException if a statement fails
+     */
     private static void applySchema(Connection connection) throws SQLException {
         connection.setAutoCommit(false);
         try (Statement statement = connection.createStatement()) {
@@ -97,7 +118,13 @@ public class SqliteDatabase {
         }
     }
 
-    // Loads schema.sql from the classpath and splits it into single statements.
+    /**
+     * Loads schema.sql from the classpath and splits it into single statements,
+     * leaving out comment lines.
+     *
+     * @return the statements, in file order
+     * @throws RepositoryException if the schema file is missing or unreadable
+     */
     private static List<String> readSchemaStatements() {
         String text;
         try (InputStream schema = SqliteDatabase.class.getResourceAsStream(SCHEMA_RESOURCE)) {

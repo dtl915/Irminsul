@@ -37,6 +37,14 @@ public class TopicDao {
             ORDER BY updated_at DESC, rowid DESC
             """;
 
+    /**
+     * Inserts the topic, or updates its name, root and time if it already exists.
+     *
+     * @param conn      an open connection
+     * @param topic     the topic to store
+     * @param updatedAt when the topic last changed
+     * @throws SQLException if the statement fails
+     */
     public void upsertTopic(Connection conn, Topic topic, Instant updatedAt) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(UPSERT_TOPIC)) {
             s.setString(1, topic.getId());
@@ -47,6 +55,14 @@ public class TopicDao {
         }
     }
 
+    /**
+     * Reads one topic's row, without its nodes or edges.
+     *
+     * @param conn    an open connection
+     * @param topicId the topic's id
+     * @return the row, or empty if there is no such topic
+     * @throws SQLException if the query fails
+     */
     public Optional<TopicRow> getTopic(Connection conn, String topicId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(GET_TOPIC)) {
             s.setString(1, topicId);
@@ -79,6 +95,14 @@ public class TopicDao {
         return topics;
     }
 
+    /**
+     * Deletes a topic. Its nodes, edges and messages are removed by the database's
+     * foreign keys.
+     *
+     * @param conn    an open connection
+     * @param topicId the topic's id
+     * @throws SQLException if the statement fails
+     */
     public void deleteTopic(Connection conn, String topicId) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(DELETE_TOPIC)) {
             s.setString(1, topicId);

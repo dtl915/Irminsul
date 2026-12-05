@@ -8,6 +8,11 @@ public class SettingsPresenter implements SettingsOutputBoundary {
 
     private final SettingsViewModel vm;
 
+    /**
+     * Creates the presenter.
+     *
+     * @param vm the settings' view model
+     */
     public SettingsPresenter(SettingsViewModel vm) {
         this.vm = vm;
     }

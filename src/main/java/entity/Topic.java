@@ -130,6 +130,11 @@ public class Topic {
         return new ArrayList<>(nodes.values());
     }
 
+    /**
+     * Stores a node in the topic, replacing any node with the same id.
+     *
+     * @param node the node to store
+     */
     private void addNode(ConceptNode node) {
         nodes.put(node.getId(), node);
     }
@@ -143,6 +148,13 @@ public class Topic {
         return List.copyOf(edges);
     }
 
+    /**
+     * Adds an edge from a prerequisite to the concept that builds on it.
+     *
+     * @param parentId the id of the node the edge starts at
+     * @param childId  the id of the node the edge points to
+     * @throws IllegalArgumentException if the edge would create a cycle
+     */
     private void addEdge(String parentId, String childId) {
         if (isCyclic(parentId, childId)) {
             throw new IllegalArgumentException("adding this edge would create a cycle");
@@ -296,6 +308,14 @@ public class Topic {
         return removed;
     }
 
+    /**
+     * Finds the nodes still connected to the root by the given edges, following
+     * each edge in either direction.
+     *
+     * @param rootNodeId the id of the root node
+     * @param edges      the edges to follow
+     * @return the ids of the root and every node connected to it
+     */
     private static Set<String> reachableFromRoot(String rootNodeId, Collection<Edge> edges) {
         Set<String> visited = new HashSet<>();
         visited.add(rootNodeId);

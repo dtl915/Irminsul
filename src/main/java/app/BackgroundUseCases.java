@@ -92,6 +92,12 @@ public final class BackgroundUseCases {
         worker.shutdownNow();
     }
 
+    /**
+     * Queues a task on the worker. Drops it silently if the worker has already been
+     * shut down, since the app is closing.
+     *
+     * @param task what to run, on the worker thread
+     */
     private void submit(Runnable task) {
         try {
             worker.execute(task);
@@ -100,6 +106,12 @@ public final class BackgroundUseCases {
         }
     }
 
+    /**
+     * Logs a failure a use case let escape and passes it to the handler given to the
+     * constructor. A failure in the handler itself is only printed.
+     *
+     * @param e what the use case threw
+     */
     private void report(Throwable e) {
         System.err.println("A use case failed unexpectedly:");
         e.printStackTrace();

@@ -12,6 +12,12 @@ public class RepositoryException extends RuntimeException {
         super(message);
     }
 
+    /**
+     * Creates the exception with the failure that caused it.
+     *
+     * @param message a description of the failure
+     * @param cause   what went wrong underneath, or null
+     */
     public RepositoryException(String message, Throwable cause) {
         super(message, cause);
     }

@@ -13,6 +13,12 @@ public class AddChildNodeInteractor implements AddChildNodeInputBoundary {
     private final TopicRepository repository;
     private final AddChildNodeOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param repository the topic storage
+     * @param presenter  told the outcome
+     */
     public AddChildNodeInteractor(TopicRepository repository, AddChildNodeOutputBoundary presenter) {
         this.repository = repository;
         this.presenter = presenter;

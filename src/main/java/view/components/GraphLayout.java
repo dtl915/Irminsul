@@ -137,6 +137,13 @@ public final class GraphLayout {
         return new Result(points, bends);
     }
 
+    /**
+     * Builds a node's position from its row and horizontal placement.
+     *
+     * @param id        the node's id
+     * @param rowHeight the vertical distance between rows
+     * @return the node's position
+     */
     private Point point(String id, double rowHeight) {
         int row = rowOf.get(id);
         return new Point(xOf.get(id), row * rowHeight, row);
@@ -239,10 +246,23 @@ public final class GraphLayout {
         }
     }
 
+    /**
+     * Tells whether a node is a starting prerequisite: not the root, with no
+     * predecessors, and with something that builds on it.
+     *
+     * @param id the node's id
+     * @return true if it is
+     */
     private boolean isPrerequisite(String id) {
         return !id.equals(rootId) && predecessors.get(id).isEmpty() && !successors.get(id).isEmpty();
     }
 
+    /**
+     * Finds every node that can be reached from a node by following edges forward.
+     *
+     * @param start the node to start at, which is not included unless a cycle leads back
+     * @return the reachable nodes
+     */
     private Set<String> reachableFrom(String start) {
         Set<String> seen = new LinkedHashSet<>();
         Deque<String> todo = new ArrayDeque<>(List.of(start));
@@ -299,6 +319,14 @@ public final class GraphLayout {
         }
     }
 
+    /**
+     * Orders a row by the average position of each node's neighbours in the
+     * adjacent row, to reduce crossing edges. A node without neighbours keeps its
+     * current position.
+     *
+     * @param row        the row to sort, changed in place
+     * @param neighbours each node's neighbours in the adjacent row
+     */
     private void sortByNeighbours(List<String> row, Map<String, List<String>> neighbours) {
         Map<String, Double> key = new HashMap<>();
         for (String id : row) {
@@ -386,6 +414,12 @@ public final class GraphLayout {
         }
     }
 
+    /**
+     * Returns a node's width, or the small width kept free for an edge passing through the row.
+     *
+     * @param id the node's id
+     * @return the width
+     */
     private double width(String id) {
         return predecessors.containsKey(id) ? widthOf.applyAsDouble(id) : EDGE_WIDTH;
     }

@@ -140,6 +140,11 @@ public class StartupView extends VBox {
         }
     }
 
+    /**
+     * Switches the topic input and loading card between waiting and ready.
+     *
+     * @param loading true while a topic is being created
+     */
     private void showLoading(boolean loading) {
         creating = loading;
         input.setDisable(loading);

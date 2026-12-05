@@ -13,6 +13,12 @@ public class SettingsInteractor implements SettingsInputBoundary {
     private final SettingsGateway settingsGateway;
     private final SettingsOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param settingsGateway where the settings are saved
+     * @param presenter       told the outcome
+     */
     public SettingsInteractor(SettingsGateway settingsGateway, SettingsOutputBoundary presenter) {
         this.settingsGateway = settingsGateway;
         this.presenter = presenter;

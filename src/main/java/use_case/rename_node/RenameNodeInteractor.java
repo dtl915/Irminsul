@@ -11,6 +11,12 @@ public class RenameNodeInteractor implements RenameNodeInputBoundary {
     private final TopicRepository repository;
     private final RenameNodeOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param repository the topic storage
+     * @param presenter  told the outcome
+     */
     public RenameNodeInteractor(TopicRepository repository, RenameNodeOutputBoundary presenter) {
         this.repository = repository;
         this.presenter = presenter;
