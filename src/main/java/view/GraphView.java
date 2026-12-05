@@ -11,6 +11,10 @@ import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
 import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -83,6 +87,8 @@ public class GraphView extends BorderPane {
     private static final double MIN_SCALE = 0.25;
     /** Fitting on its own never shrinks the cards below this, so they stay readable. */
     private static final double AUTO_FIT_MIN_SCALE = 0.75;
+    /** How long a card takes to grow or shrink when the mouse enters or leaves it. */
+    private static final Duration GROW_TIME = Duration.millis(120);
     private static final double MAX_SCALE = 2.0;
     private static final double ZOOM_STEP = 1.2;
     private static final double ARROW_LENGTH = 9;
@@ -352,7 +358,8 @@ public class GraphView extends BorderPane {
         name.setWrapText(true);
         name.setPrefWidth(textWidth);
         name.setMaxWidth(textWidth);
-        name.setMaxHeight(isRoot ? 50 : 40);
+        double titleMaxHeight = isRoot ? 50 : 40;
+        name.setMaxHeight(titleMaxHeight);
         Label status = new Label(expanding ? "Expanding…" : regenerating ? "Regenerating…" : stateName(node));
         status.getStyleClass().add("card-status");
         VBox text = new VBox(1, name, status);
@@ -377,6 +384,7 @@ public class GraphView extends BorderPane {
         card.setMinSize(w, h);
         card.setPrefSize(w, h);
         card.setMaxSize(w, h);
+        growOnHover(card, name, status, textWidth, h, titleMaxHeight);
 
         Tooltip tip = new Tooltip(node.expanded() ? "Click to open" : "Click to expand");
         tip.setShowDelay(Duration.millis(400));
@@ -400,6 +408,61 @@ public class GraphView extends BorderPane {
             event.consume();
         });
         return card;
+    }
+
+    /**
+     * Lets a card whose title is cut short grow while the mouse is over it, so
+     * the whole title shows. The card grows about its centre and is brought to
+     * the front, over its neighbours; the layout does not change. It shrinks
+     * back when the mouse leaves.
+     *
+     * @param card           the card
+     * @param name           its title label
+     * @param status         its status label
+     * @param textWidth      the width the title wraps at
+     * @param height         the card's usual height
+     * @param titleMaxHeight the title's usual maximum height
+     */
+    private static void growOnHover(Region card, Label name, Label status, double textWidth, double height,
+            double titleMaxHeight) {
+        Timeline[] running = new Timeline[1];
+        card.setOnMouseEntered(event -> {
+            name.setMaxHeight(Region.USE_PREF_SIZE);
+            double full = card.snappedTopInset() + card.snappedBottomInset() + name.prefHeight(textWidth) + 1
+                    + status.prefHeight(-1);
+            if (full <= height) {
+                name.setMaxHeight(titleMaxHeight);
+                return;
+            }
+            card.toFront();
+            resizeCard(card, running, full, null);
+        });
+        card.setOnMouseExited(event -> resizeCard(card, running, height, () -> name.setMaxHeight(titleMaxHeight)));
+    }
+
+    /**
+     * Animates a card to a new height, keeping its centre where it is.
+     *
+     * @param card    the card
+     * @param running the animation now running on this card, replaced by the new one
+     * @param height  the height to reach
+     * @param after   what to do once it is reached, or null
+     */
+    private static void resizeCard(Region card, Timeline[] running, double height, Runnable after) {
+        if (running[0] != null) {
+            running[0].stop();
+        }
+        double centreY = card.getLayoutY() + card.getPrefHeight() / 2;
+        Timeline grow = new Timeline(new KeyFrame(GROW_TIME,
+                new KeyValue(card.minHeightProperty(), height, Interpolator.EASE_BOTH),
+                new KeyValue(card.prefHeightProperty(), height, Interpolator.EASE_BOTH),
+                new KeyValue(card.maxHeightProperty(), height, Interpolator.EASE_BOTH),
+                new KeyValue(card.layoutYProperty(), centreY - height / 2, Interpolator.EASE_BOTH)));
+        if (after != null) {
+            grow.setOnFinished(event -> after.run());
+        }
+        running[0] = grow;
+        grow.play();
     }
 
     /**
