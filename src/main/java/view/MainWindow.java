@@ -344,6 +344,12 @@ public class MainWindow extends StackPane implements DialogHost {
         loadTopicController.execute(topicId);
     }
 
+    /**
+     * Shows the startup result: refreshes the topic list, shows or hides the
+     * non-fatal error banner, and shows the fatal error dialog once.
+     *
+     * @param state the startup's new state
+     */
     private void onStartupChanged(StartupViewState state) {
         topics = state.topics();
         showTopics();
@@ -385,18 +391,36 @@ public class MainWindow extends StackPane implements DialogHost {
         }
     }
 
+    /**
+     * Returns to the graph when the node detail screen is showing but its node
+     * was closed or deleted, and no error is waiting to be shown.
+     *
+     * @param state the node detail's new state
+     */
     private void onNodeDetailChanged(NodeDetailViewState state) {
         if (current == Screen.NODE_DETAIL && state.openedNode() == null && state.errorMessage() == null) {
             show(Screen.GRAPH);
         }
     }
 
+    /**
+     * Returns to the graph when the conversation screen is showing but its
+     * conversation was closed, and no error is waiting to be shown.
+     *
+     * @param state the conversation's new state
+     */
     private void onConversationChanged(ConversationViewState state) {
         if (current == Screen.CONVERSATION && state.conversation() == null && state.errorMessage() == null) {
             show(Screen.GRAPH);
         }
     }
 
+    /**
+     * Shows the notice as an error banner, with an "Open Settings" action when
+     * it offers one, or hides the banner when there is no message.
+     *
+     * @param notice the notice's new state
+     */
     private void onNoticeChanged(NoticeViewState notice) {
         if (notice.message() == null) {
             hideBanner(noticeBanner);
