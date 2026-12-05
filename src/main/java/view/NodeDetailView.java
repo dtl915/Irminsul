@@ -76,6 +76,8 @@ public class NodeDetailView extends BorderPane {
     private Consumer<String> onOpenNode = nodeId -> { };
     private String nodeId;
     private String shownOverview;
+    /** The ⋯ menu now open, so pressing ⋯ again replaces it; null if none. */
+    private ContextMenu moreMenu;
 
     /**
      * Creates the screen and starts listening to its view models.
@@ -274,9 +276,12 @@ public class NodeDetailView extends BorderPane {
         MenuItem delete = GraphView.item("Delete", Icons.Shape.TRASH, () -> actions.delete(node.nodeId()));
         delete.getStyleClass().add("danger");
         delete.setDisable(isRoot);
-        ContextMenu menu = new ContextMenu(regenerate, rename, addChild, ask, new SeparatorMenuItem(), delete);
-        menu.getStyleClass().add("concept-menu");
-        menu.show(more, Side.BOTTOM, 0, 6);
+        if (moreMenu != null) {
+            moreMenu.hide();
+        }
+        moreMenu = new ContextMenu(regenerate, rename, addChild, ask, new SeparatorMenuItem(), delete);
+        moreMenu.getStyleClass().add("concept-menu");
+        moreMenu.show(more, Side.BOTTOM, 0, 6);
     }
 
     private void onNodeDetailChanged(NodeDetailViewState state) {

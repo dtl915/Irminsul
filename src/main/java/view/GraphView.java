@@ -101,6 +101,8 @@ public class GraphView extends BorderPane {
     private final FreshError topicError = new FreshError();
     private final FreshError detailError = new FreshError();
     private Consumer<String> onOpenNode = nodeId -> { };
+    /** The right-click menu now open, so a second right-click replaces it; null if none. */
+    private ContextMenu openMenu;
 
     /** The cards' world bounds, as minX, minY, maxX, maxY; null while empty. */
     private double[] bounds;
@@ -390,7 +392,11 @@ public class GraphView extends BorderPane {
             }
         });
         card.setOnContextMenuRequested(event -> {
-            contextMenu(node, isRoot).show(card, event.getScreenX(), event.getScreenY());
+            if (openMenu != null) {
+                openMenu.hide();
+            }
+            openMenu = contextMenu(node, isRoot);
+            openMenu.show(card, event.getScreenX(), event.getScreenY());
             event.consume();
         });
         return card;
