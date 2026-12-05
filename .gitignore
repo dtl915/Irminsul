@@ -39,3 +39,5 @@ target/
 
 # Databases
 *.db
+# Windows download markers (created when files are copied or unzipped from Windows)
+*:Zone.Identifier
