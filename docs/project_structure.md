@@ -1,6 +1,6 @@
 # Project Structure
 
-Generated from the files tracked by git (`.github`, `.vscode` and the Windows `:Zone.Identifier` files next to the storyboard frames omitted; the KaTeX font files are collapsed into one line, and test folders are shown without their files).
+Generated from the files tracked by git (`.github` and `.vscode` omitted; the KaTeX font files are collapsed into one line, and test folders are shown without their files).
 
 ```text
 Irminsul/
