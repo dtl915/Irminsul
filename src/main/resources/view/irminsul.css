@@ -244,6 +244,19 @@
     -fx-stroke: #16a34a;
 }
 
+.banner-warning {
+    -fx-background-color: #fffbeb;
+    -fx-border-color: #fde68a;
+}
+
+.banner-warning .banner-text {
+    -fx-text-fill: #b45309;
+}
+
+.banner-warning .icon {
+    -fx-stroke: #d97706;
+}
+
 .banner-close:hover {
     -fx-background-color: rgba(0, 0, 0, 0.05);
 }

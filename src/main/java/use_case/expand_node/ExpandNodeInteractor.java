@@ -59,8 +59,8 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
     /**
      * Expands a node of the current topic by one level. Fails if no topic is
      * open, or if the node doesn't exist or is already expanded. If no LLM
-     * provider is set, the settings screen is requested; if the LLM fails, an
-     * error is shown and the graph is left unchanged.
+     * provider is set, a notice offering to open the settings is shown; if the
+     * LLM fails, an error is shown and the graph is left unchanged.
      * With zero sub-concepts the node simply becomes a leaf (UC-2 3b).
      *
      * @param inputData the id of the node to expand
@@ -120,8 +120,9 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
     /**
      * Asks the LLM to expand the node. The gateway asks again if the result
      * is too long (UC-2 3a), cleans up the titles and fails if there is no
-     * overview. On failure the matching view is presented here: the settings
-     * screen if no provider is set, or an error if the service fails (UC-2 3c).
+     * overview. On failure the matching view is presented here: a notice with
+     * Open Settings if no provider is set, or an error if the service fails
+     * (UC-2 3c).
      *
      * @param topic the current topic
      * @param node  the node to expand
@@ -146,8 +147,8 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
      * the node visited and expanded, saves the topic and presents the result.
      *
      * <p>
-     * If only the save fails, the expansion is still shown and then a save
-     * error is shown on top (UC-12 3a).
+     * If only the save fails, the expansion is still shown, with a save
+     * warning instead of the success view (UC-12 3a).
      *
      * @param node      the node being expanded
      * @param expansion the LLM's result
@@ -173,12 +174,13 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
 
         markVisitedIfUnvisited(node);
         node.markExpanded();
-        boolean saved = save(topic);
+        ExpandNodeOutputData output = outputOf(node, prereqs, children);
 
-        presenter.prepareSuccessView(outputOf(node, prereqs, children));
-        if (!saved) {
-            presenter.prepareFailView(SAVE_FAILED);
+        if (!save(topic)) {
+            presenter.prepareSaveFailedView(output, SAVE_FAILED);
+            return;
         }
+        presenter.prepareSuccessView(output);
     }
 
     /**

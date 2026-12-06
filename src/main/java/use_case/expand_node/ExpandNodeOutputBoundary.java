@@ -19,6 +19,17 @@ public interface ExpandNodeOutputBoundary extends LLMOutputBoundary {
     void prepareSuccessView(ExpandNodeOutputData outputData);
 
     /**
+     * Presents an expansion that worked but couldn't be saved (UC-12 3a): the
+     * new nodes are shown as for a success, with a warning that the changes
+     * aren't saved. This is not an expansion failure, so nothing is retried.
+     *
+     * @param outputData the expanded node, plus the new nodes and new edges the
+     *                   expansion created
+     * @param message    a user-readable description of the save failure
+     */
+    void prepareSaveFailedView(ExpandNodeOutputData outputData, String message);
+
+    /**
      * Presents a failure.
      *
      * @param message a user-readable description of what went wrong

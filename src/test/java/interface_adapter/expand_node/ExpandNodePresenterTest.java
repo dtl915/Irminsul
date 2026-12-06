@@ -151,4 +151,28 @@ class ExpandNodePresenterTest {
         assertEquals(graphBefore, topicVm.getState());
         assertEquals(detailBefore, detailVm.getState());
     }
+
+    /**
+     * A save failure still shows the expansion, and puts the message in the
+     * graph's save warning, not its error: the expansion didn't fail.
+     */
+    @Test
+    void saveFailureShowsTheExpansionWithASaveWarning() {
+        presenter.prepareSaveFailedView(expansion(), "Couldn't save your changes");
+
+        TopicViewState graph = topicVm.getState();
+        assertEquals(List.of(ROOT, EXPANDED, PREREQ, CHILD), graph.topic().nodes());
+        assertEquals("n", graph.selectedNodeId());
+        assertEquals("Couldn't save your changes", graph.saveWarning());
+        assertNull(graph.errorMessage());
+        assertEquals(EXPANDED, detailVm.getState().openedNode());
+    }
+
+    /** A saved expansion has no save warning. */
+    @Test
+    void successHasNoSaveWarning() {
+        presenter.prepareSuccessView(expansion());
+
+        assertNull(topicVm.getState().saveWarning());
+    }
 }
