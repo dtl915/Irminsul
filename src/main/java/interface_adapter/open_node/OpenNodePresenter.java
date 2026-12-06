@@ -15,7 +15,9 @@ import use_case.share.NodeDto;
  */
 public class OpenNodePresenter implements OpenNodeOutputBoundary {
 
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm;
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
 
     /**

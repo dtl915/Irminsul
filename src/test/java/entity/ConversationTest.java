@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 
 class ConversationTest {
 
+    /** The user's question. */
     private static final Message M1 = new Message(Message.Role.USER, "q", Instant.EPOCH);
+    /** The assistant's answer, a second later. */
     private static final Message M2 = new Message(Message.Role.ASSISTANT, "a", Instant.EPOCH.plusSeconds(1));
 
     @Test

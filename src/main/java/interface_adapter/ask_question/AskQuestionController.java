@@ -5,6 +5,7 @@ import use_case.ask_question.AskQuestionInputData;
 
 /** Controller of use case UC-10: asks a follow-up question about a node. */
 public class AskQuestionController {
+    /** The use case this controller runs. */
     private final AskQuestionInputBoundary interactor;
 
     /**

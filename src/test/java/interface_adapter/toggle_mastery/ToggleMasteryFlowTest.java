@@ -1,7 +1,8 @@
 package interface_adapter.toggle_mastery;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -21,13 +22,20 @@ import use_case.toggle_mastery.ToggleMasteryInteractor;
 /** Controller -> interactor -> presenter -> view models, with an in-memory repository. */
 class ToggleMasteryFlowTest {
 
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository repository;
+    /** The topic graph's view model. */
     private TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel nodeDetailViewModel;
+    /** Starts the use case, as the view would. */
     private ToggleMasteryController controller;
 
+    /** The topic used in the test. */
     private Topic topic;
+    /** The topic's root. */
     private ConceptNode root;
+    /** The root's child. */
     private ConceptNode child;
 
     @BeforeEach
@@ -40,7 +48,7 @@ class ToggleMasteryFlowTest {
         repository.save(topic);
 
         topicViewModel = new TopicViewModel();
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t",
                 root.getId(), List.of(NodeDto.from(root), NodeDto.from(child)), List.of())));
         nodeDetailViewModel = new NodeDetailViewModel();
         nodeDetailViewModel.setState(NodeDetailViewState.empty().withNewOpenedNode(

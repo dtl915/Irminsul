@@ -1,7 +1,11 @@
 package interface_adapter.add_child_node;   // match presenter's package
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 
 import entity.Edge;
@@ -19,12 +23,18 @@ import java.util.List;
 
 class AddChildNodePresenterTest {
 
+    /** The topic graph's view model. */
     private TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel nodeDetailViewModel;
+    /** The presenter under test. */
     private AddChildNodePresenter presenter;
 
+    /** The root, on the graph. */
     private final NodeDto root = node("r", "Recursion");
+    /** The root's child, on the graph. */
     private final NodeDto child = node("c", "Base case");
+    /** The node the use case adds. */
     private final NodeDto added = node("n", "Tail recursion");
 
     @BeforeEach

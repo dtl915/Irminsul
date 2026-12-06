@@ -18,8 +18,24 @@ import javafx.scene.layout.VBox;
  */
 public class ConfirmDialog extends VBox {
 
+    /** The space between the dialog's parts. */
+    private static final double SPACING = 16;
+    /** The dialog's width. */
+    private static final double DIALOG_WIDTH = 520;
+    /** The space between the warning icon and the heading. */
+    private static final double HEADER_SPACING = 12;
+    /** The size of the warning icon, in pixels. */
+    private static final double ICON_SIZE = 24;
+    /** The space between the listed items. */
+    private static final double LIST_SPACING = 4;
+    /** The space between the buttons. */
+    private static final double BUTTON_SPACING = 12;
+
+    /** A short note under the items. */
     private final Label footnote = new Label();
+    /** Called when the user confirms. */
     private Runnable onConfirm = () -> { };
+    /** Called when the user cancels. */
     private Runnable onCancel = () -> { };
 
     /**
@@ -35,15 +51,15 @@ public class ConfirmDialog extends VBox {
     public ConfirmDialog(String title, String message, List<String> items, String confirmLabel,
             String cancelLabel, boolean danger) {
         getStyleClass().addAll("dialog", "confirm-dialog");
-        setSpacing(16);
+        setSpacing(SPACING);
         setMaxWidth(Region.USE_PREF_SIZE);
         setMaxHeight(Region.USE_PREF_SIZE);
-        setPrefWidth(520);
+        setPrefWidth(DIALOG_WIDTH);
 
         Label heading = new Label(title);
         heading.getStyleClass().add("dialog-title");
         heading.setWrapText(true);
-        HBox header = new HBox(12, Icons.icon(Icons.Shape.WARNING, 24), heading);
+        HBox header = new HBox(HEADER_SPACING, Icons.icon(Icons.Shape.WARNING, ICON_SIZE), heading);
         header.getStyleClass().add("dialog-warning");
         header.setAlignment(Pos.CENTER_LEFT);
 
@@ -53,7 +69,7 @@ public class ConfirmDialog extends VBox {
         getChildren().addAll(header, body);
 
         if (!items.isEmpty()) {
-            VBox list = new VBox(4);
+            VBox list = new VBox(LIST_SPACING);
             list.getStyleClass().add("dialog-items");
             for (String item : items) {
                 Label entry = new Label("•  " + item);
@@ -73,7 +89,7 @@ public class ConfirmDialog extends VBox {
         confirm.getStyleClass().add(danger ? "button-danger" : "button-primary");
         confirm.setDefaultButton(true);
         confirm.setOnAction(event -> onConfirm.run());
-        HBox buttons = new HBox(12);
+        HBox buttons = new HBox(BUTTON_SPACING);
         buttons.setAlignment(Pos.CENTER_RIGHT);
         if (cancelLabel != null) {
             Button cancel = new Button(cancelLabel);
@@ -96,7 +112,7 @@ public class ConfirmDialog extends VBox {
     }
 
     /**
-     * Shows a short note under the items, such as "This can't be undone."
+     * Shows a short note under the items. For example: "This can't be undone."
      *
      * @param text the note
      */

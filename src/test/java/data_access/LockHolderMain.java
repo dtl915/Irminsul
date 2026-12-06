@@ -8,6 +8,12 @@ public final class LockHolderMain {
     private LockHolderMain() {
     }
 
+    /**
+     * Takes the lock and holds it until stdin closes.
+     *
+     * @param args the storage directory, as the only argument
+     * @throws Exception if the lock can't be taken
+     */
     public static void main(String[] args) throws Exception {
         FileStorageSession session = new FileStorageSession(Path.of(args[0]));
         System.out.println(session.acquireInstanceLock() ? "LOCKED" : "DENIED");

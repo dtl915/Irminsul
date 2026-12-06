@@ -24,11 +24,16 @@ import use_case.share.TopicDto;
 /** Tests for {@link CreateTopicInteractor}, use case UC-1. */
 class CreateTopicInteractorTest {
 
+    /** The root's overview in the LLM's answer. */
     private static final String OVERVIEW = "A group is a set with an associative operation.";
 
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Stands in for the LLM. */
     private FakeLLMGateway llm;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private CreateTopicInteractor interactor;
 
     /** Creates the interactor with an empty repository and an LLM with no canned answers yet. */
@@ -59,7 +64,7 @@ class CreateTopicInteractorTest {
      */
     private void answerWith(String overview, List<String> prereqs, List<String> children) {
         ExpansionResult result = new ExpansionResult(overview, prereqs, children);
-        llm.expansions.add(result);
+        llm.expansions().add(result);
     }
 
     /**
@@ -118,9 +123,9 @@ class CreateTopicInteractorTest {
 
         interactor.execute(new CreateTopicInputData("Groups"));
 
-        assertEquals(List.of("expand"), llm.calls);
+        assertEquals(List.of("expand"), llm.calls());
         String rootId = repo.saved.getRootNodeId();
-        assertEquals(List.of(rootId), llm.expandedNodeIds);
+        assertEquals(List.of(rootId), llm.expandedNodeIds());
         assertEquals("Groups", repo.saved.getName());
         assertEquals("Groups", presentedRoot().title());
     }
@@ -188,7 +193,7 @@ class CreateTopicInteractorTest {
 
         assertEquals(List.of("fail"), presenter.calls);
         assertEquals("Title cannot be empty", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
         assertEquals(0, repo.saves);
     }
 
@@ -198,7 +203,7 @@ class CreateTopicInteractorTest {
         interactor.execute(new CreateTopicInputData(null));
 
         assertEquals("Title cannot be empty", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
     }
 
     /** With no prerequisites and no children, the root is still expanded and has its overview (4b). */
@@ -254,8 +259,11 @@ class CreateTopicInteractorTest {
 
     /** Repository that records saves and can be made to fail. */
     private static final class FakeRepo implements TopicRepository {
+        /** The topic last saved. */
         private Topic saved;
+        /** How many times the topic was saved. */
         private int saves;
+        /** Thrown when saving, if set. */
         private RepositoryException saveFailure;
 
         @Override
@@ -290,8 +298,11 @@ class CreateTopicInteractorTest {
 
     /** Presenter that records which views were prepared and with what. */
     private static final class FakePresenter implements CreateTopicOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private CreateTopicOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

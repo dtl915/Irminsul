@@ -38,11 +38,17 @@ public class AskQuestionInteractor implements AskQuestionInputBoundary {
     /** Shown when the conversation can't be saved. */
     static final String SAVE_FAILED = "Couldn't save the conversation";
 
+    /** Where the topic is read from. */
     private final TopicRepository topicRepo;
+    /** Where the conversation is read from and the new messages saved to. */
     private final ConversationRepository conversationRepo;
+    /** Answers the question. */
     private final LLMGateway llm;
+    /** Builds the concept's context for the prompt. */
     private final ContextBuilder contextBuilder;
+    /** Where the results are sent. */
     private final AskQuestionOutputBoundary presenter;
+    /** Gives the time stamped on each message. */
     private final Clock clock;
 
     /**

@@ -20,8 +20,11 @@ import use_case.share.NodeDto;
 /** Tests for {@link OpenNodeInteractor}, use case UC-3. */
 class OpenNodeInteractorTest {
 
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private OpenNodeInteractor interactor;
 
     /** Builds a topic where n has prerequisite pre and children c1, c2 and leaf; n is expanded but unvisited. */
@@ -165,8 +168,11 @@ class OpenNodeInteractorTest {
 
     /** Repository holding one topic in memory; it counts saves and can be made to fail them. */
     private static final class FakeRepo implements TopicRepository {
+        /** The topic used in the test. */
         private Topic topic;
+        /** How many times the topic was saved. */
         private int saves;
+        /** Thrown when saving, if set. */
         private RepositoryException saveFailure;
 
         FakeRepo(Topic topic) {
@@ -207,8 +213,11 @@ class OpenNodeInteractorTest {
 
     /** Presenter that records which views were prepared and with what. */
     private static final class FakePresenter implements OpenNodeOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private OpenNodeOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

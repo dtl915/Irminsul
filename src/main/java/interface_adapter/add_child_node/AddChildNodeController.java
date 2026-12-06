@@ -4,6 +4,7 @@ import use_case.add_child_node.AddChildNodeInputBoundary;
 import use_case.add_child_node.AddChildNodeInputData;
 
 public class AddChildNodeController {
+    /** The use case this controller runs. */
     private final AddChildNodeInputBoundary interactor;
 
     /**

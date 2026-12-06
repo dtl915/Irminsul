@@ -12,12 +12,17 @@ import use_case.gateway.SettingsGateway;
 import com.github.javakeyring.Keyring;
 import com.github.javakeyring.PasswordAccessException;
 
-public class LocalSettingsGateway implements SettingsGateway {
+public final class LocalSettingsGateway implements SettingsGateway {
 
+    /** The keyring service the API key is stored under. */
     private static final String KEYRING_SERVICE = "irminsul";
+    /** The keyring account the API key is stored under. */
     private static final String ACCOUNT = "provider-settings";
+    /** The key of the base URL in the settings file. */
     private static final String BASE_URL = "BASE_URL";
+    /** The key of the model name in the settings file. */
     private static final String MODEL_NAME = "MODEL_NAME";
+    /** The key of the API key in the keyring entry. */
     private static final String API_KEY = "API_KEY";
 
     @Override

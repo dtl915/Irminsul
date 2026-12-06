@@ -21,15 +21,24 @@ import use_case.share.ContextBuilder;
  */
 public class RegenerateOverviewInteractor implements RegenerateOverviewInputBoundary {
 
+    /** Shown when no topic is open. */
     static final String NO_TOPIC_MESSAGE = "No topic is open";
+    /** Shown when the node has been deleted. */
     static final String NODE_NOT_FOUND_MESSAGE = "This concept no longer exists";
+    /** Shown when the node has no overview to regenerate yet. */
     static final String NOT_EXPANDED_MESSAGE = "Only an expanded concept's overview can be regenerated";
+    /** Shown when the LLM call fails. */
     static final String LLM_FAILED_MESSAGE = "Couldn't regenerate the overview. Please try again.";
+    /** Shown when the new overview can't be saved. */
     static final String SAVE_FAILED_MESSAGE = "Couldn't save your changes";
 
+    /** Where the topic is read from and saved to. */
     private final TopicRepository topicRepo;
+    /** Writes the new overview. */
     private final LLMGateway llm;
+    /** Builds the concept's context for the prompt. */
     private final ContextBuilder contextBuilder;
+    /** Where the results are sent. */
     private final RegenerateOverviewOutputBoundary presenter;
 
     /**

@@ -20,9 +20,13 @@ import java.util.regex.Pattern;
  */
 final class MarkdownCleaner {
 
+    /** Opens and closes a Markdown code block. */
     private static final String FENCE = "```";
+    /** Inline LaTeX maths, \( ... \). */
     private static final Pattern INLINE_MATH = Pattern.compile("\\\\\\((.+?)\\\\\\)", Pattern.DOTALL);
+    /** Display LaTeX maths, \[ ... \]. */
     private static final Pattern DISPLAY_MATH = Pattern.compile("\\\\\\[(.+?)\\\\\\]", Pattern.DOTALL);
+    /** An ATX Markdown heading, with its text as group 1. */
     private static final Pattern HEADING = Pattern.compile("^\\s{0,3}#{1,6}\\s+(.*?)\\s*#*\\s*$");
 
     private MarkdownCleaner() {

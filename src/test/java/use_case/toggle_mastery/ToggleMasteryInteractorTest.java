@@ -1,7 +1,9 @@
 package use_case.toggle_mastery;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
@@ -13,12 +15,18 @@ import use_case.exceptions.RepositoryException;
 /** Tests for {@link ToggleMasteryInteractor}. */
 class ToggleMasteryInteractorTest {
 
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository repository;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private ToggleMasteryInteractor interactor;
 
+    /** The topic used in the test. */
     private Topic topic;
+    /** The topic's root. */
     private ConceptNode root;
+    /** The root's child. */
     private ConceptNode child;
 
     @BeforeEach
@@ -34,7 +42,11 @@ class ToggleMasteryInteractorTest {
         repository.save(topic);
     }
 
-    /** The child's state as stored in the repository, not in memory. */
+    /**
+     * Reads the child's state as stored in the repository, not in memory.
+     *
+     * @return the stored state
+     */
     private States storedChildState() {
         return repository.loadTopic(topic.getId()).getNode(child.getId()).getState();
     }
@@ -128,8 +140,10 @@ class ToggleMasteryInteractorTest {
 
     /** Records what the interactor reported. */
     private static final class FakePresenter implements ToggleMasteryOutputBoundary {
-        ToggleMasteryOutputData success;
-        String failMessage;
+        /** The success output reported, or null. */
+        private ToggleMasteryOutputData success;
+        /** The failure message reported, or null. */
+        private String failMessage;
 
         @Override
         public void prepareSuccessView(ToggleMasteryOutputData outputData) {
@@ -144,7 +158,8 @@ class ToggleMasteryInteractorTest {
 
     /** An in-memory repository whose save can be made to fail. */
     private static final class FailingSaveRepository extends InMemoryTopicRepository {
-        boolean failNext;
+        /** Whether the next save throws. */
+        private boolean failNext;
 
         FailingSaveRepository() {
             super(new InMemoryConversationRepository());

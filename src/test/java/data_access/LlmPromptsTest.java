@@ -16,6 +16,7 @@ import use_case.gateway.ExpansionResult;
 /** Tests for {@link LlmPrompts}: each request tells the model what the design docs say it should. */
 class LlmPromptsTest {
 
+    /** A node to build prompts for. */
     private static final ExpansionContext NODE = new ExpansionContext(
             "Abstract algebra", "Subgroups", List.of("Groups"), List.of("Cosets"), List.of("Rings"));
 
@@ -93,7 +94,8 @@ class LlmPromptsTest {
     /** Asking again shows the model its own answer as JSON and says how many it gave (UC-1 4a). */
     @Test
     void reExpansionShowsThePreviousAnswer() {
-        ExpansionResult tooLong = new ExpansionResult("An overview", List.of("A"), List.of("1", "2", "3", "4", "5", "6"));
+        List<String> sixChildren = List.of("1", "2", "3", "4", "5", "6");
+        ExpansionResult tooLong = new ExpansionResult("An overview", List.of("A"), sixChildren);
 
         List<ChatMessage> messages = LlmPrompts.reExpansion(NODE, tooLong);
 

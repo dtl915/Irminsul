@@ -1,7 +1,8 @@
 package use_case.startup;
 
 /**
- * Output boundary of use case UC-14, "Initialize Application Workspace &amp; Manage Storage Locks", implemented by the presenter.
+ * Output boundary of use case UC-14, "Initialize Application Workspace &amp; Manage Storage Locks",
+ * implemented by the presenter.
  * The use case starts the application: takes the single-instance lock and lists the saved topics.
  */
 public interface StartupOutputBoundary {

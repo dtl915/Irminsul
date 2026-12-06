@@ -1,8 +1,12 @@
 package data_access;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import data_access.dao.TopicDao;
 import data_access.dao.TopicRow;
@@ -15,13 +19,18 @@ import use_case.gateway.TopicRepository;
 import use_case.gateway.TopicSummary;
 import use_case.exceptions.RepositoryException;
 
-public class JdbcTopicRepository implements TopicRepository {
+public final class JdbcTopicRepository implements TopicRepository {
 
+    /** The database the topics are stored in. */
     private final SqliteDatabase database;
+    /** Reads and writes the topics table. */
     private final TopicDao topicDao = new TopicDao();
+    /** Reads and writes the nodes table. */
     private final NodeDao nodeDao = new NodeDao();
+    /** Reads and writes the edges table. */
     private final EdgeDao edgeDao = new EdgeDao();
 
+    /** The topic loaded or saved last, or null if there is none. */
     private Topic currentTopic;
 
     /**
@@ -98,8 +107,8 @@ public class JdbcTopicRepository implements TopicRepository {
             try {
                 String anyId = nodeIds.iterator().next();
                 String topicId = nodeDao.getTopicIdByNode(conn, anyId)
-                    .orElseThrow(() -> new RepositoryException("No saved node with ID: " + anyId, null));   
-                
+                    .orElseThrow(() -> new RepositoryException("No saved node with ID: " + anyId, null));
+
                 for (String nodeId : nodeIds) {
                     nodeDao.deleteNode(conn, nodeId);
                 }

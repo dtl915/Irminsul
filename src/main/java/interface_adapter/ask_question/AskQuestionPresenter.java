@@ -16,7 +16,9 @@ import use_case.share.ConversationDto;
  */
 public class AskQuestionPresenter implements AskQuestionOutputBoundary {
 
+    /** The conversation panel's view model. */
     private final ConversationViewModel conversationVm;
+    /** The notice banner's view model. */
     private final NoticeViewModel noticeVm;
 
     /**

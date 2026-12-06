@@ -27,10 +27,15 @@ import use_case.share.TopicDto;
  */
 public class CreateTopicPresenter implements CreateTopicOutputBoundary {
 
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm;
+    /** The conversation panel's view model. */
     private final ConversationViewModel conversationVm;
+    /** The startup screen's view model. */
     private final StartupViewModel startupVm;
+    /** The notice banner's view model. */
     private final NoticeViewModel noticeVm;
 
     /**
@@ -55,7 +60,8 @@ public class CreateTopicPresenter implements CreateTopicOutputBoundary {
     /**
      * Shows the new topic. First empties the node and conversation panels (a
      * node opens there only through UC-3), clears the launcher's error and
-     * puts the new topic at the top of the saved-topics list, then sets the graph to the new topic with the root selected. The graph
+     * puts the new topic at the top of the saved-topics list, then sets the
+     * graph to the new topic with the root selected. The graph
      * is set last because listeners are told at once, and the panels must
      * already be reset when they hear of the new topic.
      *

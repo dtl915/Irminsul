@@ -1,17 +1,23 @@
 package data_access.dao;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import entity.Edge;
 
 public class EdgeDao {
 
+    /** Adds an edge, unless the topic already has it. */
     private static final String ADD_EDGE = """
             INSERT INTO edges (topic_id, from_node_id, to_node_id)
             VALUES (?, ?, ?)
             ON CONFLICT (from_node_id, to_node_id) DO NOTHING
             """;
-    
+
+    /** Reads every edge of a topic. */
     private static final String GET_EDGES_BY_TOPIC = """
             SELECT from_node_id, to_node_id
             FROM edges
@@ -19,12 +25,20 @@ public class EdgeDao {
             ORDER BY rowid
             """;
 
-    /** add edge if absent in database */
+    /**
+     * Adds the edge, unless the database already has it.
+     *
+     * @param conn    the connection to write through
+     * @param topicId the topic the edge belongs to
+     * @param edge    the edge to add
+     * @throws SQLException if the insert fails
+     */
     public void addEdge(Connection conn, String topicId, Edge edge) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(ADD_EDGE)) {
-            s.setString(1, topicId);
-            s.setString(2, edge.fromNodeId());
-            s.setString(3, edge.toNodeId());
+            int param = 1;
+            s.setString(param++, topicId);
+            s.setString(param++, edge.fromNodeId());
+            s.setString(param++, edge.toNodeId());
             s.executeUpdate();
         }
     }

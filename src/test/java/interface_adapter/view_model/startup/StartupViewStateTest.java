@@ -14,6 +14,7 @@ import use_case.gateway.TopicSummary;
 
 class StartupViewStateTest {
 
+    /** A saved topic. */
     private static final TopicSummary T = new TopicSummary("1", "A", Instant.EPOCH);
 
     @Test
@@ -44,7 +45,8 @@ class StartupViewStateTest {
 
     @Test
     void withNonFatalErrorMessageKeepsTopicsAndStartupError() {
-        StartupViewState s = StartupViewState.empty().withTopics(List.of(T)).withError("fatal").withNonFatalErrorMessage("soft");
+        StartupViewState withError = StartupViewState.empty().withTopics(List.of(T)).withError("fatal");
+        StartupViewState s = withError.withNonFatalErrorMessage("soft");
         assertEquals(List.of(T), s.topics());
         assertEquals("fatal", s.errorMessage());
         assertEquals("soft", s.nonFatalErrorMessage());

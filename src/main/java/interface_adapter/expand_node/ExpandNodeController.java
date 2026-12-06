@@ -5,6 +5,7 @@ import use_case.expand_node.ExpandNodeInputData;
 
 /** Controller of use case UC-2: expands an unexpanded node by one level. */
 public class ExpandNodeController {
+    /** The use case this controller runs. */
     private final ExpandNodeInputBoundary interactor;
 
     /**

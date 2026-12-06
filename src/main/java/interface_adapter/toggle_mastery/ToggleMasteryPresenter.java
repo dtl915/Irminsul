@@ -13,7 +13,9 @@ import use_case.toggle_mastery.ToggleMasteryOutputData;
  */
 public class ToggleMasteryPresenter implements ToggleMasteryOutputBoundary {
 
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm;
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
 
     /**

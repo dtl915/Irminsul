@@ -25,8 +25,11 @@ import use_case.share.TopicDto;
  */
 public class ExpandNodePresenter implements ExpandNodeOutputBoundary {
 
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm;
+    /** The notice banner's view model. */
     private final NoticeViewModel noticeVm;
 
     /**

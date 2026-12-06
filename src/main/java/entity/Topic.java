@@ -16,10 +16,15 @@ import java.util.UUID;
  */
 public class Topic {
 
+    /** The topic's id. */
     private final String id;
+    /** The topic's name, which is its root concept's title. */
     private String name;
+    /** The id of the concept the topic started from. */
     private String rootNodeId;
+    /** The topic's concepts, by id, in the order they were added. */
     private Map<String, ConceptNode> nodes = new LinkedHashMap<>();
+    /** The prerequisite links between the concepts. */
     private List<Edge> edges = new ArrayList<>();
 
     /**
@@ -346,8 +351,8 @@ public class Topic {
         for (ConceptNode node : getDeleteNodeImpact(nodeId)) {
             removedIds.add(node.getId());
         }
-        for (String id : removedIds) {
-            nodes.remove(id);
+        for (String removedId : removedIds) {
+            nodes.remove(removedId);
         }
         edges.removeIf(edge -> removedIds.contains(edge.fromNodeId()) || removedIds.contains(edge.toNodeId()));
     }

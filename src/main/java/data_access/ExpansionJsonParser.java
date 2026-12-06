@@ -45,6 +45,7 @@ final class ExpansionJsonParser {
     /** Keys under which an entry written as an object may hold its title. */
     private static final List<String> TITLE_KEYS = List.of("title", "name");
 
+    /** Reads the LLM's JSON answers. */
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private ExpansionJsonParser() {

@@ -34,15 +34,24 @@ import use_case.share.TitleOverviewContextBuilder;
 /** Tests for {@link AskQuestionInteractor}, use case UC-10. */
 class AskQuestionInteractorTest {
 
+    /** The root's overview. */
     private static final String OVERVIEW = "A group is a set with an associative operation.";
+    /** The time of the first message. */
     private static final Instant T0 = Instant.parse("2026-11-29T10:00:00Z");
+    /** The time of the second message. */
     private static final Instant T1 = Instant.parse("2026-11-29T10:00:01Z");
+    /** The time of the third message. */
     private static final Instant T2 = Instant.parse("2026-11-29T10:00:02Z");
 
+    /** The topic repository the interactor uses. */
     private FakeTopicRepo topicRepo;
+    /** The conversation repository the interactor uses. */
     private FakeConversationRepo conversationRepo;
+    /** Stands in for the LLM and records the history it gets. */
     private RecordingLlm llm;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private AskQuestionInteractor interactor;
 
     /** Builds a topic where n (Groups) has a prerequisite and a child; n already has one earlier exchange. */
@@ -70,7 +79,7 @@ class AskQuestionInteractorTest {
     /** The question and the answer are presented, with the node id and their timestamps. */
     @Test
     void presentsQuestionAndAnswer() {
-        llm.answer = "The identity is unique.";
+        llm.setAnswer("The identity is unique.");
 
         interactor.execute(new AskQuestionInputData("n", "Why is the identity unique?"));
 
@@ -83,7 +92,7 @@ class AskQuestionInteractorTest {
     /** The question and then the answer are appended after the earlier messages. */
     @Test
     void appendsQuestionThenAnswer() {
-        llm.answer = "The identity is unique.";
+        llm.setAnswer("The identity is unique.");
 
         interactor.execute(new AskQuestionInputData("n", "Why is the identity unique?"));
 
@@ -99,10 +108,10 @@ class AskQuestionInteractorTest {
     void sendsTitleOverviewHistoryAndQuestionToLlm() {
         interactor.execute(new AskQuestionInputData("n", "Why is the identity unique?"));
 
-        assertEquals(List.of("askQuestion"), llm.calls);
+        assertEquals(List.of("askQuestion"), llm.calls());
         ConceptContext expected = new ConceptContext("Groups", OVERVIEW, List.of());
-        assertEquals(List.of(expected), llm.contexts);
-        assertEquals(List.of("Why is the identity unique?"), llm.questions);
+        assertEquals(List.of(expected), llm.contexts());
+        assertEquals(List.of("Why is the identity unique?"), llm.questions());
         assertEquals(List.of(2), llm.historySizes);
     }
 
@@ -121,7 +130,7 @@ class AskQuestionInteractorTest {
     void stripsTheQuestion() {
         interactor.execute(new AskQuestionInputData("n", "  Why?\n"));
 
-        assertEquals(List.of("Why?"), llm.questions);
+        assertEquals(List.of("Why?"), llm.questions());
         assertEquals("Why?", presenter.success.question().content());
     }
 
@@ -132,7 +141,7 @@ class AskQuestionInteractorTest {
 
         assertEquals(List.of("fail"), presenter.calls);
         assertEquals("Question can't be empty", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
         assertEquals(0, conversationRepo.appends);
     }
 
@@ -142,7 +151,7 @@ class AskQuestionInteractorTest {
         interactor.execute(new AskQuestionInputData("n", null));
 
         assertEquals("Question can't be empty", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
     }
 
     /** If the LLM fails, an error is shown and nothing is added to the conversation (3a). */
@@ -161,7 +170,7 @@ class AskQuestionInteractorTest {
     /** A blank answer counts as a failed request (3a: empty content). */
     @Test
     void recordsNothingWhenAnswerIsBlank() {
-        llm.answer = " ";
+        llm.setAnswer(" ");
 
         interactor.execute(new AskQuestionInputData("n", "Why?"));
 
@@ -173,7 +182,7 @@ class AskQuestionInteractorTest {
     /** No answer at all also counts as a failed request. */
     @Test
     void recordsNothingWhenAnswerIsNull() {
-        llm.answer = null;
+        llm.setAnswer(null);
 
         interactor.execute(new AskQuestionInputData("n", "Why?"));
 
@@ -226,7 +235,7 @@ class AskQuestionInteractorTest {
         interactor.execute(new AskQuestionInputData("n", "Why?"));
 
         assertEquals("Couldn't load the conversation", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
     }
 
     /** A node that is not in the topic is reported before the LLM is called. */
@@ -236,7 +245,7 @@ class AskQuestionInteractorTest {
 
         assertEquals(List.of("fail"), presenter.calls);
         assertEquals("Concept not found", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
     }
 
     /** With no open topic an error is shown instead of crashing. */
@@ -247,11 +256,12 @@ class AskQuestionInteractorTest {
         interactor.execute(new AskQuestionInputData("n", "Why?"));
 
         assertEquals("No topic is open", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
     }
 
     /** Clock that starts at a given instant and moves one second forward each time it is read. */
     private static final class TickingClock extends Clock {
+        /** The time the fake clock gives next. */
         private Instant next;
 
         TickingClock(Instant start) {
@@ -278,6 +288,7 @@ class AskQuestionInteractorTest {
 
     /** {@link FakeLLMGateway} that also records how many earlier messages each question came with. */
     private static final class RecordingLlm extends FakeLLMGateway {
+        /** The size of each history passed to the LLM. */
         private final List<Integer> historySizes = new ArrayList<>();
 
         @Override
@@ -289,6 +300,7 @@ class AskQuestionInteractorTest {
 
     /** Topic repository holding one current topic, or none. */
     private static final class FakeTopicRepo implements TopicRepository {
+        /** The topic used in the test. */
         private Topic topic;
 
         FakeTopicRepo(Topic topic) {
@@ -326,8 +338,11 @@ class AskQuestionInteractorTest {
 
     /** Conversation repository that stores the messages and can be made to fail. */
     private static final class FakeConversationRepo implements ConversationRepository {
+        /** Each node's stored messages, by id. */
         private final Map<String, List<Message>> stored = new HashMap<>();
+        /** How many messages were appended. */
         private int appends;
+        /** Thrown when loading the conversation, if set. */
         private RepositoryException loadFailure;
         /** Which append (1 for the first) throws; 0 means none does. */
         private int failAtAppend;
@@ -356,8 +371,11 @@ class AskQuestionInteractorTest {
 
     /** Presenter that records which views were prepared and with what. */
     private static final class FakePresenter implements AskQuestionOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private AskQuestionOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

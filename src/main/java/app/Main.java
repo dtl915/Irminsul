@@ -3,7 +3,11 @@ package app;
 import javafx.application.Application;
 
 /** Launches the Irminsul application. */
-public class Main {
+public final class Main {
+
+    private Main() {
+    }
+
     /**
      * Starts the JavaFX runtime.
      *

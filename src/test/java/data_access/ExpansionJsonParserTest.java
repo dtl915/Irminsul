@@ -47,7 +47,8 @@ class ExpansionJsonParserTest {
     /** Entries that aren't titles are skipped. */
     @Test
     void skipsEntriesThatAreNotTitles() throws InvalidAnswerException {
-        ExpansionResult result = ExpansionJsonParser.parse("{\"overview\": \"O\", \"children\": [\"A\", 3, {}, \"B\"]}");
+        String json = "{\"overview\": \"O\", \"children\": [\"A\", 3, {}, \"B\"]}";
+        ExpansionResult result = ExpansionJsonParser.parse(json);
 
         assertEquals(List.of("A", "B"), result.children());
     }
@@ -121,7 +122,8 @@ class ExpansionJsonParserTest {
     /** An explicit empty list is fine: a leaf has no children. */
     @Test
     void acceptsExplicitEmptyLists() throws InvalidAnswerException {
-        ExpansionResult result = ExpansionJsonParser.parse("{\"overview\": \"O\", \"prerequisites\": [], \"children\": []}");
+        String json = "{\"overview\": \"O\", \"prerequisites\": [], \"children\": []}";
+        ExpansionResult result = ExpansionJsonParser.parse(json);
 
         assertEquals(List.of(), result.children());
     }

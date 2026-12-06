@@ -11,9 +11,11 @@ import use_case.share.NodeDto;
  * Shows the renamed node on the graph and in the node detail panel, or shows
  * the error.
  */
-public class RenameNodePresenter implements RenameNodeOutputBoundary {
+public final class RenameNodePresenter implements RenameNodeOutputBoundary {
 
+    /** The topic graph's view model. */
     private final TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailViewModel;
 
     /**

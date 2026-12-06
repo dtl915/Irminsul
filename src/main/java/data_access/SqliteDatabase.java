@@ -4,8 +4,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.InputStream;
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 import use_case.exceptions.RepositoryException;
 import java.io.IOException;
@@ -16,11 +21,14 @@ import java.io.IOException;
  */
 public class SqliteDatabase {
 
-    // The schema version this code expects. Must match the last line of schema.sql. 
+    // The schema version this code expects. Must match the last line of schema.sql.
+    /** The schema version this code expects. */
     private static final int SCHEMA_VERSION = 1;
+    /** The SQL that creates the schema. */
     private static final String SCHEMA_RESOURCE = "/db/schema.sql";
 
-    // The JDBC URL, e.g. "jdbc:sqlite:/home/me/.irminsul/irminsul.db". 
+    // The JDBC URL, e.g. "jdbc:sqlite:/home/me/.irminsul/irminsul.db".
+    /** The JDBC URL of the database file. */
     private final String url;
 
 

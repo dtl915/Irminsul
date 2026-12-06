@@ -11,11 +11,13 @@ import java.nio.file.StandardOpenOption;
 import use_case.exceptions.RepositoryException;
 import use_case.gateway.StorageSession;
 
-// Opens a small lock file next to the database (e.g. ~/.irminsul/irminsul.lock) 
-// and asks the operating system for an exclusive lock on it. Returns true if 
+// Opens a small lock file next to the database (e.g. ~/.irminsul/irminsul.lock)
+// and asks the operating system for an exclusive lock on it. Returns true if
 // it got the lock, false if another running Irminsul already holds it.
 public class FileStorageSession implements StorageSession {
+    /** The lock held on the lock file, or null when none is held. */
     private FileLock lock;
+    /** The lock file. */
     private final Path path;
 
     /**

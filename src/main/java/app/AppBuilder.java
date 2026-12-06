@@ -100,9 +100,11 @@ import view.StartupView;
  */
 public class AppBuilder {
 
+    /** The folder that holds the user's data. */
     private static final Path HOME = Path.of(System.getProperty("user.home"), ".irminsul");
     /** The SQLite database holding every topic and conversation. */
     private static final Path DATABASE_FILE = HOME.resolve("irminsul.db");
+    /** The lock file that stops two instances from using the data at once. */
     private static final Path LOCK_FILE = HOME.resolve("irminsul.lock");
     /** Shown as a fatal error when the database can't be opened. */
     static final String DATABASE_FAILED = "Irminsul couldn't open your saved topics";
@@ -115,46 +117,77 @@ public class AppBuilder {
      * never used.
      */
     private final SqliteDatabase database = openDatabase();
+    /** Where topics are stored. */
     private final TopicRepository topicRepo = new JdbcTopicRepository(database);
+    /** Where node conversations are stored. */
     private final ConversationRepository conversationRepo = new JdbcConversationRepository(database);
+    /** Holds the lock on the data folder. */
     private final StorageSession storageSession = new FileStorageSession(LOCK_FILE);
+    /** Where the provider settings and API key are stored. */
     private final SettingsGateway settingsGateway = new LocalSettingsGateway();
     /** Reads the provider settings from the settings gateway on each request. */
     private final LLMGateway llm = new OpenAiLlmGateway(settingsGateway);
 
+    /** The startup screen's view model. */
     private final StartupViewModel startupVm = new StartupViewModel();
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm = new TopicViewModel();
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm = new NodeDetailViewModel();
+    /** The conversation panel's view model. */
     private final ConversationViewModel conversationVm = new ConversationViewModel();
+    /** The settings dialog's view model. */
     private final SettingsViewModel settingsVm = new SettingsViewModel();
     /** Shared by every LLM presenter: Create Topic, Expand, Regenerate and Ask Question. */
     private final NoticeViewModel noticeVm = new NoticeViewModel();
+    /** Shows and hides the notice banner. */
     private final NoticeController noticeController = new NoticeController(noticeVm);
     /** Runs every use case but UC-14 off the JavaFX thread; see {@link BackgroundUseCases}. */
     private final BackgroundUseCases background =
             new BackgroundUseCases(error -> noticeController.report(UNEXPECTED_ERROR));
 
+    /** The startup presenter, kept for the settings use case to report through. */
     private StartupPresenter startupPresenter;
+    /** Runs UC-14, startup. */
     private StartupController startupController;
+    /** Runs UC-11, the settings. */
     private SettingsController settingsController;
+    /** Runs UC-1, creating a topic. */
     private CreateTopicController createTopicController;
+    /** Runs UC-2, expanding a node. */
     private ExpandNodeController expandNodeController;
+    /** Runs UC-3, opening a node. */
     private OpenNodeController openNodeController;
+    /** Runs UC-4, regenerating an overview. */
     private RegenerateOverviewController regenerateOverviewController;
+    /** Runs UC-5, renaming a node. */
     private RenameNodeController renameNodeController;
+    /** Runs UC-6, adding a child. */
     private AddChildNodeController addChildNodeController;
+    /** Runs UC-7, deleting a node. */
     private DeleteNodeController deleteNodeController;
+    /** Runs UC-8, toggling mastery. */
     private ToggleMasteryController toggleMasteryController;
+    /** Runs UC-9, opening a conversation. */
     private OpenConversationController openConversationController;
+    /** Runs UC-10, asking a question. */
     private AskQuestionController askQuestionController;
+    /** Runs UC-13, loading a saved topic. */
     private LoadTopicController loadTopicController;
 
+    /** The startup screen. */
     private StartupView startupView;
+    /** The settings dialog. */
     private SettingsDialog settingsDialog;
+    /** The conversation panel. */
     private ConversationView conversationView;
+    /** The node actions shared by the graph and the node detail panel. */
     private ConceptActions conceptActions;
+    /** The topic graph. */
     private GraphView graphView;
+    /** The node detail panel. */
     private NodeDetailView nodeDetailView;
+    /** The window that holds every view. */
     private MainWindow mainWindow;
 
     /**
@@ -228,7 +261,9 @@ public class AppBuilder {
         RegenerateOverviewPresenter presenter = new RegenerateOverviewPresenter(nodeDetailVm, topicVm, noticeVm);
         RegenerateOverviewInteractor interactor = new RegenerateOverviewInteractor(topicRepo, llm,
                 new ChildTitlesContextBuilder(), presenter);
-        regenerateOverviewController = new RegenerateOverviewController(background.wrap(RegenerateOverviewInputBoundary.class, interactor));
+        RegenerateOverviewInputBoundary inBackground =
+                background.wrap(RegenerateOverviewInputBoundary.class, interactor);
+        regenerateOverviewController = new RegenerateOverviewController(inBackground);
         return this;
     }
 
@@ -252,7 +287,8 @@ public class AppBuilder {
     public AppBuilder addAddChildNodeUseCase() {
         AddChildNodePresenter presenter = new AddChildNodePresenter(topicVm, nodeDetailVm);
         AddChildNodeInteractor interactor = new AddChildNodeInteractor(topicRepo, presenter);
-        addChildNodeController = new AddChildNodeController(background.wrap(AddChildNodeInputBoundary.class, interactor));
+        AddChildNodeInputBoundary inBackground = background.wrap(AddChildNodeInputBoundary.class, interactor);
+        addChildNodeController = new AddChildNodeController(inBackground);
         return this;
     }
 
@@ -276,7 +312,8 @@ public class AppBuilder {
     public AppBuilder addToggleMasteryUseCase() {
         ToggleMasteryPresenter presenter = new ToggleMasteryPresenter(nodeDetailVm, topicVm);
         ToggleMasteryInteractor interactor = new ToggleMasteryInteractor(topicRepo, presenter);
-        toggleMasteryController = new ToggleMasteryController(background.wrap(ToggleMasteryInputBoundary.class, interactor));
+        ToggleMasteryInputBoundary inBackground = background.wrap(ToggleMasteryInputBoundary.class, interactor);
+        toggleMasteryController = new ToggleMasteryController(inBackground);
         return this;
     }
 
@@ -288,7 +325,9 @@ public class AppBuilder {
     public AppBuilder addOpenConversationUseCase() {
         OpenConversationPresenter presenter = new OpenConversationPresenter(conversationVm);
         OpenConversationInteractor interactor = new OpenConversationInteractor(conversationRepo, presenter);
-        openConversationController = new OpenConversationController(background.wrap(OpenConversationInputBoundary.class, interactor));
+        OpenConversationInputBoundary inBackground =
+                background.wrap(OpenConversationInputBoundary.class, interactor);
+        openConversationController = new OpenConversationController(inBackground);
         return this;
     }
 

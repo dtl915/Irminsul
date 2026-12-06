@@ -1,21 +1,31 @@
 package use_case.rename_node;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import data_access.*;
+import data_access.InMemoryConversationRepository;
+import data_access.InMemoryTopicRepository;
 import entity.ConceptNode;
 import entity.Topic;
 import use_case.exceptions.RepositoryException;
 
 class RenameNodeInteractorTest {
 
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository repository;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private RenameNodeInteractor interactor;
 
+    /** The topic used in the test. */
     private Topic topic;
+    /** The topic's root. */
     private ConceptNode root;
+    /** The root's child. */
     private ConceptNode child;
 
     @BeforeEach
@@ -118,8 +128,10 @@ class RenameNodeInteractorTest {
 
     /** Records what the interactor reported. */
     private static final class FakePresenter implements RenameNodeOutputBoundary {
-        RenameNodeOutputData success;
-        String failMessage;
+        /** The success output reported, or null. */
+        private RenameNodeOutputData success;
+        /** The failure message reported, or null. */
+        private String failMessage;
 
         @Override
         public void prepareSuccessView(RenameNodeOutputData outputData) {
@@ -134,7 +146,8 @@ class RenameNodeInteractorTest {
 
     /** An in-memory repository whose save can be made to fail. */
     private static final class FailingSaveRepository extends InMemoryTopicRepository {
-        boolean failNext;
+        /** Whether the next save throws. */
+        private boolean failNext;
 
         FailingSaveRepository() {
             super(new InMemoryConversationRepository());

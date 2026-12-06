@@ -1,13 +1,19 @@
 package data_access.dao;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import entity.ConceptNode;
 import entity.ConceptNode.States;
 
 public class NodeDao {
 
+    /** Adds a node, or updates it if its id is already stored. */
     private static final String UPSERT_NODE = """
             INSERT INTO nodes (id, topic_id, title, overview, node_state, expanded)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -18,16 +24,19 @@ public class NodeDao {
                 expanded = excluded.expanded
             """;
 
+    /** Reads one node by its id. */
     private static final String FIND_BY_NODE_ID = """
             SELECT title, overview, node_state, expanded
             FROM nodes
             WHERE id = ?
             """;
 
+    /** Reads the id of the topic a node belongs to. */
     private static final String GET_TOPIC_ID_BY_NODE = """
             SELECT topic_id FROM nodes WHERE id = ?
             """;
 
+    /** Reads every node of a topic. */
     private static final String GET_NODES_BY_TOPIC = """
             SELECT id, title, overview, node_state, expanded
             FROM nodes
@@ -35,6 +44,7 @@ public class NodeDao {
             ORDER BY rowid
             """;
 
+    /** Deletes one node. */
     private static final String DELETE_NODE = """
             DELETE FROM nodes WHERE id = ?
             """;
@@ -51,12 +61,13 @@ public class NodeDao {
      */
     public void upsertNode(Connection conn, String topicId, ConceptNode node) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(UPSERT_NODE)) {
-            s.setString(1, node.getId());
-            s.setString(2, topicId);
-            s.setString(3, node.getTitle());
-            s.setString(4, node.getOverview());
-            s.setString(5, node.getState().name());
-            s.setBoolean(6, node.isExpanded());
+            int param = 1;
+            s.setString(param++, node.getId());
+            s.setString(param++, topicId);
+            s.setString(param++, node.getTitle());
+            s.setString(param++, node.getOverview());
+            s.setString(param++, node.getState().name());
+            s.setBoolean(param++, node.isExpanded());
             s.executeUpdate();
         }
     }

@@ -35,12 +35,16 @@ import use_case.startup.StartupInteractor;
  */
 class StartupFileStorageIntegrationTest {
 
+    /** The message shown when another instance holds the lock. */
     private static final String ALREADY_RUNNING = "Irminsul is already running";
 
+    /** A folder for this test's lock file. */
     @TempDir
-    Path dir;
+    private Path dir;
 
+    /** The lock file the instances share. */
     private Path lockFile;
+    /** The other process, while it holds the lock. */
     private Process holder;
 
     @BeforeEach
@@ -57,9 +61,12 @@ class StartupFileStorageIntegrationTest {
 
     /** One complete startup stack over the shared lock file. */
     private final class App {
-        final StartupViewModel vm = new StartupViewModel();
-        final FakeRepo repo = new FakeRepo();
-        final StartupController controller = new StartupController(
+        /** The startup screen's view model. */
+        private final StartupViewModel vm = new StartupViewModel();
+        /** The topics this instance lists. */
+        private final FakeRepo repo = new FakeRepo();
+        /** Starts this instance. */
+        private final StartupController controller = new StartupController(
                 new StartupInteractor(new FileStorageSession(lockFile), new StartupPresenter(vm), repo));
     }
 
@@ -193,7 +200,9 @@ class StartupFileStorageIntegrationTest {
     }
 
     private static final class FakeRepo implements TopicRepository {
+        /** The topics listTopics returns. */
         private List<TopicSummary> topics = List.of();
+        /** How many times listTopics was called. */
         private int listCalls;
 
         @Override

@@ -16,8 +16,11 @@ import use_case.share.MessageDto;
 
 class OpenConversationPresenterTest {
 
+    /** The conversation panel's view model. */
     private ConversationViewModel vm;
+    /** The presenter under test. */
     private OpenConversationPresenter presenter;
+    /** How many change events the view model fired. */
     private int events;
 
     @BeforeEach

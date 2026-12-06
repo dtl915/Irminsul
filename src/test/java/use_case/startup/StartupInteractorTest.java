@@ -20,9 +20,13 @@ import use_case.gateway.TopicSummary;
 
 class StartupInteractorTest {
 
+    /** The storage session the interactor uses. */
     private FakeSession session;
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private StartupInteractor interactor;
 
     @BeforeEach
@@ -99,9 +103,13 @@ class StartupInteractorTest {
     }
 
     private static final class FakeSession implements StorageSession {
+        /** Whether the lock can be taken. */
         private boolean acquired = true;
+        /** Thrown when taking the lock, if set. */
         private RepositoryException acquireFailure;
+        /** Thrown when releasing the lock, if set. */
         private RepositoryException releaseFailure;
+        /** How many times the lock was released. */
         private int releaseCalls;
 
         @Override
@@ -122,8 +130,11 @@ class StartupInteractorTest {
     }
 
     private static final class FakeRepo implements TopicRepository {
+        /** The saved topics. */
         private List<TopicSummary> topics = List.of();
+        /** Thrown when listing the topics, if set. */
         private RepositoryException failure;
+        /** How many times the topics were listed. */
         private int listCalls;
 
         @Override
@@ -157,8 +168,11 @@ class StartupInteractorTest {
     }
 
     private static final class FakePresenter implements StartupOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private StartupOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

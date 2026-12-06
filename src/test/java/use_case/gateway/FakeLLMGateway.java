@@ -18,27 +18,91 @@ import use_case.exceptions.MissingSettingsException;
  *
  * <p>Usage: set the canned result(s), or call {@link #failWithLlmError()} or
  * {@link #failWithMissingSettings()}, then run the interactor and inspect
- * {@link #calls} and the recorded contexts.
+ * {@link #calls()} and the recorded contexts.
  */
 public class FakeLLMGateway implements LLMGateway {
 
     /** Names of the methods called, in order ("expand", "regenerate", "askQuestion"). */
-    public final List<String> calls = new ArrayList<>();
+    private final List<String> calls = new ArrayList<>();
     /** Every context passed to {@link #regenerate} or {@link #askQuestion}, in order. */
-    public final List<ConceptContext> contexts = new ArrayList<>();
+    private final List<ConceptContext> contexts = new ArrayList<>();
     /** The ids of the nodes passed to {@link #expand}, in order. */
-    public final List<String> expandedNodeIds = new ArrayList<>();
+    private final List<String> expandedNodeIds = new ArrayList<>();
     /** The questions passed to {@link #askQuestion}. */
-    public final List<String> questions = new ArrayList<>();
+    private final List<String> questions = new ArrayList<>();
 
     /** Results returned by {@link #expand}, in order. */
-    public final Deque<ExpansionResult> expansions = new ArrayDeque<>();
+    private final Deque<ExpansionResult> expansions = new ArrayDeque<>();
     /** Returned by {@link #regenerate}. */
-    public String overview = "A regenerated overview.";
+    private String overview = "A regenerated overview.";
     /** Returned by {@link #askQuestion}. */
-    public String answer = "An answer.";
+    private String answer = "An answer.";
 
+    /** Thrown by every call, if set. */
     private RuntimeException failure;
+
+    /**
+     * Returns the names of the methods called, in order.
+     *
+     * @return the live list of calls
+     */
+    public List<String> calls() {
+        return calls;
+    }
+
+    /**
+     * Returns every context passed to {@link #regenerate} or {@link #askQuestion}, in order.
+     *
+     * @return the live list of contexts
+     */
+    public List<ConceptContext> contexts() {
+        return contexts;
+    }
+
+    /**
+     * Returns the ids of the nodes passed to {@link #expand}, in order.
+     *
+     * @return the live list of ids
+     */
+    public List<String> expandedNodeIds() {
+        return expandedNodeIds;
+    }
+
+    /**
+     * Returns the questions passed to {@link #askQuestion}.
+     *
+     * @return the live list of questions
+     */
+    public List<String> questions() {
+        return questions;
+    }
+
+    /**
+     * Returns the queue of results {@link #expand} returns, in order; add to it to queue more.
+     *
+     * @return the live queue
+     */
+    public Deque<ExpansionResult> expansions() {
+        return expansions;
+    }
+
+    /**
+     * Sets what {@link #regenerate} returns.
+     *
+     * @param overview the overview to return
+     */
+    public void setOverview(String overview) {
+        this.overview = overview;
+    }
+
+    /**
+     * Sets what {@link #askQuestion} returns.
+     *
+     * @param answer the answer to return
+     */
+    public void setAnswer(String answer) {
+        this.answer = answer;
+    }
 
     /** Makes every call throw {@link LLMException}, as if the service still failed after retries. */
     public void failWithLlmError() {
@@ -62,6 +126,7 @@ public class FakeLLMGateway implements LLMGateway {
         }
     }
 
+    /** Records the call and returns the next queued expansion; subclasses may override. */
     @Override
     public ExpansionResult expand(Topic topic, String nodeId) {
         expandedNodeIds.add(nodeId);
@@ -69,12 +134,14 @@ public class FakeLLMGateway implements LLMGateway {
         return nextExpansion();
     }
 
+    /** Records the call and returns the configured overview; subclasses may override. */
     @Override
     public String regenerate(ConceptContext context) {
         record("regenerate", context);
         return overview;
     }
 
+    /** Records the question and returns the configured answer; subclasses may override. */
     @Override
     public String askQuestion(ConceptContext context, Conversation conversation, String question) {
         questions.add(question);

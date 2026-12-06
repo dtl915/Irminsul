@@ -8,9 +8,11 @@ import use_case.exceptions.RepositoryException;
 import use_case.share.NodeDto;
 import use_case.share.EdgeDto;
 
-public class AddChildNodeInteractor implements AddChildNodeInputBoundary {
+public final class AddChildNodeInteractor implements AddChildNodeInputBoundary {
 
+    /** Where the topic is loaded from and saved to. */
     private final TopicRepository repository;
+    /** Where the results are sent. */
     private final AddChildNodeOutputBoundary presenter;
 
     /**

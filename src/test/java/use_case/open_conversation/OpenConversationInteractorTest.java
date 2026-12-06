@@ -19,11 +19,16 @@ import use_case.share.MessageDto;
 
 class OpenConversationInteractorTest {
 
+    /** The time of the first message. */
     private static final Instant T1 = Instant.parse("2026-01-01T00:00:00Z");
+    /** The time of the second message. */
     private static final Instant T2 = Instant.parse("2026-01-01T00:01:00Z");
 
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private OpenConversationInteractor interactor;
 
     @BeforeEach
@@ -79,8 +84,11 @@ class OpenConversationInteractorTest {
     }
 
     private static final class FakeRepo implements ConversationRepository {
+        /** The conversation the repository returns. */
         private Conversation conversation;
+        /** Thrown by the fake, if set. */
         private RepositoryException failure;
+        /** The id of the node asked for. */
         private String requestedNodeId;
 
         @Override
@@ -99,8 +107,11 @@ class OpenConversationInteractorTest {
     }
 
     private static final class FakePresenter implements OpenConversationOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private OpenConversationOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

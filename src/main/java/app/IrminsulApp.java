@@ -9,10 +9,21 @@ import javafx.stage.Stage;
 /** JavaFX application entry point. Builds the app, starts it and shuts it down on close. */
 public class IrminsulApp extends Application {
 
+    /** The window's width when the application starts, in pixels. */
+    private static final double START_WIDTH = 1280;
+    /** The window's height when the application starts, in pixels. */
+    private static final double START_HEIGHT = 800;
+    /** The narrowest the window can be made, in pixels. */
+    private static final double MIN_WIDTH = 960;
+    /** The shortest the window can be made, in pixels. */
+    private static final double MIN_HEIGHT = 640;
+
     /** The app's stylesheet, on the classpath. */
     private static final String STYLESHEET = "/view/irminsul.css";
 
+    /** Everything the application is made of, built in start. */
     private AppBuilder app;
+    /** Runs startup once the window is showing. */
     private StartupController startupController;
 
     /**
@@ -46,12 +57,12 @@ public class IrminsulApp extends Application {
                 .build();
         startupController = app.getStartupController();
 
-        Scene scene = new Scene(app.getMainWindow(), 1280, 800);
+        Scene scene = new Scene(app.getMainWindow(), START_WIDTH, START_HEIGHT);
         scene.getStylesheets().add(IrminsulApp.class.getResource(STYLESHEET).toExternalForm());
         stage.setScene(scene);
         stage.setTitle("Irminsul");
-        stage.setMinWidth(960);
-        stage.setMinHeight(640);
+        stage.setMinWidth(MIN_WIDTH);
+        stage.setMinHeight(MIN_HEIGHT);
         stage.setOnCloseRequest(event -> shutdown());
         stage.show();
 

@@ -27,7 +27,8 @@ public interface DeleteNodeOutputBoundary {
     /**
      * Present the nodes that will be deleted for the user to confirm.
      *
-     * @param titlesToRemove the nodes that would be removed
+     * @param targetNodeId  the node the user asked to delete
+     * @param nodesToRemove the nodes that would be removed
      */
     void prepareConfirmationView(String targetNodeId, List<DeleteConfirmationData> nodesToRemove);
 }

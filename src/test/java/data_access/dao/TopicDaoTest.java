@@ -1,6 +1,7 @@
 package data_access.dao;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import entity.ConceptNode;
@@ -8,7 +9,7 @@ import entity.Message;
 import entity.Topic;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
 
 
 class TopicDaoTest extends DaoTestBase {
@@ -18,7 +19,7 @@ class TopicDaoTest extends DaoTestBase {
         Topic topic = new Topic("Recursion", new ConceptNode("Recursion"));
         insertTopic(topic, 100);
 
-        TopicRow row = topicDao.getTopic(conn, topic.getId()).orElseThrow();
+        TopicRow row = topicDao().getTopic(conn(), topic.getId()).orElseThrow();
         assertEquals("Recursion", row.name());                          // CHECK TopicRow accessors
         assertEquals(topic.getRootNodeId(), row.rootNodeId());
         assertEquals(Instant.ofEpochMilli(100), row.updatedAt());
@@ -30,15 +31,15 @@ class TopicDaoTest extends DaoTestBase {
         insertTopic(topic, 100);
         topic.setName("Recursion basics");
 
-        topicDao.upsertTopic(conn, topic, Instant.ofEpochMilli(200));
+        topicDao().upsertTopic(conn(), topic, Instant.ofEpochMilli(200));
 
         assertEquals(1, count("SELECT COUNT(*) FROM topics"));
-        assertEquals("Recursion basics", topicDao.getTopic(conn, topic.getId()).orElseThrow().name());
+        assertEquals("Recursion basics", topicDao().getTopic(conn(), topic.getId()).orElseThrow().name());
     }
 
     @Test
     void unknownTopicReturnsEmpty() throws SQLException {
-        assertTrue(topicDao.getTopic(conn, "no-such-topic").isEmpty());
+        assertTrue(topicDao().getTopic(conn(), "no-such-topic").isEmpty());
     }
 
     @Test
@@ -48,7 +49,7 @@ class TopicDaoTest extends DaoTestBase {
         insertTopic(older, 100);
         insertTopic(newer, 200);
 
-        List<TopicRow> rows = topicDao.getTopics(conn);
+        List<TopicRow> rows = topicDao().getTopics(conn());
         assertEquals(List.of(newer.getId(), older.getId()), rows.stream().map(TopicRow::id).toList());
     }
 
@@ -57,9 +58,9 @@ class TopicDaoTest extends DaoTestBase {
         Topic topic = new Topic("Recursion", new ConceptNode("Recursion"));
         insertTopic(topic, 100);
 
-        topicDao.touch(conn, topic.getId(), Instant.ofEpochMilli(500));
+        topicDao().touch(conn(), topic.getId(), Instant.ofEpochMilli(500));
 
-        TopicRow row = topicDao.getTopic(conn, topic.getId()).orElseThrow();
+        TopicRow row = topicDao().getTopic(conn(), topic.getId()).orElseThrow();
         assertEquals(Instant.ofEpochMilli(500), row.updatedAt());
         assertEquals("Recursion", row.name());
     }
@@ -72,15 +73,15 @@ class TopicDaoTest extends DaoTestBase {
         Topic b = new Topic("B", new ConceptNode("Linear algebra"));
         insertTopic(a, 100);
         insertTopic(b, 200);
-        messageDao.appendMessage(conn, root.getId(),
+        messageDao().appendMessage(conn(), root.getId(),
                 new Message(Message.Role.USER, "hi", Instant.ofEpochMilli(1)));
 
-        topicDao.deleteTopic(conn, a.getId());
+        topicDao().deleteTopic(conn(), a.getId());
 
-        assertTrue(topicDao.getTopic(conn, a.getId()).isEmpty());
+        assertTrue(topicDao().getTopic(conn(), a.getId()).isEmpty());
         assertEquals(1, count("SELECT COUNT(*) FROM nodes"));      // only B's root
         assertEquals(0, count("SELECT COUNT(*) FROM edges"));
         assertEquals(0, count("SELECT COUNT(*) FROM messages"));
-        assertTrue(topicDao.getTopic(conn, b.getId()).isPresent());
+        assertTrue(topicDao().getTopic(conn(), b.getId()).isPresent());
     }
 }

@@ -3,7 +3,7 @@ package use_case.gateway;
 import java.time.Instant;
 
 /**
- * Information about a topic provide for the startup view
+ * Information about a topic, provided for the startup view.
  *
  * @param id        the topic's id
  * @param name      the topic's name

@@ -137,11 +137,11 @@ public record TopicViewState(
     /**
      * Returns this state with a node selected.
      *
-     * @param selectedNodeId the id of the node being selected
+     * @param nodeId the id of the node being selected
      * @return the new state
      */
-    public TopicViewState withSelection(String selectedNodeId) {
-        return new TopicViewState(topic, selectedNodeId, null, List.of(), null);
+    public TopicViewState withSelection(String nodeId) {
+        return new TopicViewState(topic, nodeId, null, List.of(), null);
     }
 
     /**

@@ -16,8 +16,11 @@ import use_case.startup.StartupOutputData;
 
 class StartupPresenterTest {
 
+    /** The startup screen's view model. */
     private StartupViewModel vm;
+    /** The presenter under test. */
     private StartupPresenter presenter;
+    /** How many change events the view model fired. */
     private int events;
 
     @BeforeEach

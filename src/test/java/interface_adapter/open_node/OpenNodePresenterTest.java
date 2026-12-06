@@ -19,13 +19,20 @@ import use_case.share.TopicDto;
 /** Tests for {@link OpenNodePresenter}: what the detail panel and the graph show after UC-3. */
 class OpenNodePresenterTest {
 
+    /** The root, not yet visited. */
     private static final NodeDto ROOT_UNVISITED = new NodeDto("r", "Groups", "ov", "UNVISITED", true);
+    /** The root, visited. */
     private static final NodeDto ROOT_VISITED = new NodeDto("r", "Groups", "ov", "VISITED", true);
+    /** The root's child. */
     private static final NodeDto CHILD = new NodeDto("c", "Subgroups", "", "UNVISITED", false);
+    /** The root's prerequisite. */
     private static final NodeDto PRE = new NodeDto("p", "Sets", "", "UNVISITED", false);
 
+    /** The node detail panel's view model. */
     private NodeDetailViewModel detailVm;
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The presenter under test. */
     private OpenNodePresenter presenter;
 
     /** Opens a graph of three nodes (p -> r -> c) in which r is still unvisited. */

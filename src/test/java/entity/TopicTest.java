@@ -1,7 +1,14 @@
 package entity;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
@@ -10,11 +17,17 @@ import java.util.stream.Collectors;
 /** Tests for {@link Topic}. */
 class TopicTest {
 
+    /** The topic's root. */
     private ConceptNode root;
+    /** Sample node A. */
     private ConceptNode a;
+    /** Sample node B. */
     private ConceptNode b;
+    /** Sample node C. */
     private ConceptNode c;
+    /** Sample node D. */
     private ConceptNode d;
+    /** The topic under test. */
     private Topic topic;
 
     /** Builds root -> a, root -> b, b -> c, c -> d. */

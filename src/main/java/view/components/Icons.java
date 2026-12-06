@@ -66,6 +66,7 @@ public final class Icons {
                 + "a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25"
                 + "a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0");
 
+        /** The SVG path of the icon, on the 24×24 grid. */
         private final String path;
 
         Shape(String path) {
@@ -75,6 +76,24 @@ public final class Icons {
 
     /** The logo's branches, on the 24×24 grid. */
     private static final String LOGO_BRANCHES = "M12 20.5V9.5M12 13.5 7 8.5M12 13.5l5-5M8.5 20.5h7";
+    /** The logo's outer nodes, left to right, as {x, y, radius} on the grid. */
+    private static final double[][] LOGO_NODES = {{6.5, 7.5, 2}, {12, 6.5, 2}, {17.5, 7.5, 2}};
+    /** The logo's two lighter inner nodes, as {x, y, radius} on the grid. */
+    private static final double[][] LOGO_INNER_NODES = {{8.8, 11, 1.3}, {15.2, 11, 1.3}};
+    /** The width and height of the grid every icon is drawn on. */
+    private static final double GRID_SIZE = 24;
+    /** The centre of the grid, on both axes. */
+    private static final double GRID_CENTRE = GRID_SIZE / 2;
+    /** The stroke width of the logo's branches and the Mastered tick. */
+    private static final double BOLD_STROKE = 2.2;
+    /** The radius of the ring of a state icon. */
+    private static final double STATE_RING_RADIUS = 9;
+    /** The radius of the Visited icon's half-fill. */
+    private static final double VISITED_FILL_RADIUS = 6.5;
+    /** The Visited half-fill starts at the top of the circle and covers its left half. */
+    private static final double VISITED_START_ANGLE = 90;
+    /** How far the Visited half-fill goes round, in degrees. */
+    private static final double VISITED_EXTENT = 180;
 
     private Icons() {
     }
@@ -106,17 +125,17 @@ public final class Icons {
         SVGPath branches = new SVGPath();
         branches.setContent(LOGO_BRANCHES);
         branches.getStyleClass().add("logo-branches");
-        branches.setStrokeWidth(2.2);
+        branches.setStrokeWidth(BOLD_STROKE);
         branches.setStrokeLineCap(StrokeLineCap.ROUND);
         branches.setStrokeLineJoin(StrokeLineJoin.ROUND);
 
-        Circle left = node(6.5, 7.5, 2, "logo-node");
-        Circle middle = node(12, 6.5, 2, "logo-node");
-        Circle right = node(17.5, 7.5, 2, "logo-node");
-        Circle innerLeft = node(8.8, 11, 1.3, "logo-node-light");
-        Circle innerRight = node(15.2, 11, 1.3, "logo-node-light");
-
-        Group drawing = new Group(branches, left, middle, right, innerLeft, innerRight);
+        Group drawing = new Group(branches);
+        for (double[] outer : LOGO_NODES) {
+            drawing.getChildren().add(node(outer, "logo-node"));
+        }
+        for (double[] inner : LOGO_INNER_NODES) {
+            drawing.getChildren().add(node(inner, "logo-node-light"));
+        }
         drawing.getStyleClass().add("logo");
         return scaled(drawing, size);
     }
@@ -131,7 +150,7 @@ public final class Icons {
      *         {@code state-unvisited}, {@code state-visited}, {@code state-mastered}
      */
     public static Node state(String state, double size) {
-        Circle ring = new Circle(12, 12, 9);
+        Circle ring = new Circle(GRID_CENTRE, GRID_CENTRE, STATE_RING_RADIUS);
         ring.getStyleClass().add("state-ring");
         ring.setStrokeWidth(2);
         Group drawing = new Group(ring);
@@ -141,13 +160,14 @@ public final class Icons {
             SVGPath tick = new SVGPath();
             tick.setContent("M8 12.5l2.8 2.8L16.2 9.6");
             tick.getStyleClass().add("state-tick");
-            tick.setStrokeWidth(2.2);
+            tick.setStrokeWidth(BOLD_STROKE);
             tick.setStrokeLineCap(StrokeLineCap.ROUND);
             tick.setStrokeLineJoin(StrokeLineJoin.ROUND);
             drawing.getChildren().add(tick);
         } else if ("VISITED".equals(state)) {
             styleClass = "state-visited";
-            Arc half = new Arc(12, 12, 6.5, 6.5, 90, 180);
+            Arc half = new Arc(GRID_CENTRE, GRID_CENTRE, VISITED_FILL_RADIUS, VISITED_FILL_RADIUS,
+                    VISITED_START_ANGLE, VISITED_EXTENT);
             half.setType(ArcType.ROUND);
             half.getStyleClass().add("state-half");
             drawing.getChildren().add(half);
@@ -159,8 +179,8 @@ public final class Icons {
         return icon;
     }
 
-    private static Circle node(double x, double y, double radius, String styleClass) {
-        Circle circle = new Circle(x, y, radius);
+    private static Circle node(double[] xyRadius, String styleClass) {
+        Circle circle = new Circle(xyRadius[0], xyRadius[1], xyRadius[2]);
         circle.getStyleClass().add(styleClass);
         return circle;
     }
@@ -173,7 +193,7 @@ public final class Icons {
      * @return a group holding the scaled drawing
      */
     private static Node scaled(Node drawing, double size) {
-        double factor = size / 24;
+        double factor = size / GRID_SIZE;
         drawing.setScaleX(factor);
         drawing.setScaleY(factor);
         Group group = new Group(drawing);

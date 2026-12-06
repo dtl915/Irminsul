@@ -23,11 +23,16 @@ import use_case.share.ChildTitlesContextBuilder;
 /** Tests UC-4's interactor against a fake repository, LLM and presenter. */
 class RegenerateOverviewInteractorTest {
 
+    /** The overview before regenerating. */
     private static final String OLD = "A set with an operation.";
 
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Stands in for the LLM. */
     private FakeLLMGateway llm;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private RegenerateOverviewInteractor interactor;
 
     @BeforeEach
@@ -48,7 +53,7 @@ class RegenerateOverviewInteractorTest {
 
     @Test
     void replacesOverviewSavesAndPresents() {
-        llm.overview = "Groups are sets closed under an associative operation.";
+        llm.setOverview("Groups are sets closed under an associative operation.");
 
         interactor.execute(new RegenerateOverviewInputData("n"));
 
@@ -64,8 +69,8 @@ class RegenerateOverviewInteractorTest {
     void sendsTitleAndOnlyChildTitlesAsContext() {
         interactor.execute(new RegenerateOverviewInputData("n"));
 
-        assertEquals(List.of("regenerate"), llm.calls);
-        assertEquals(new ConceptContext("Groups", "", List.of("Subgroups", "Cosets")), llm.contexts.get(0));
+        assertEquals(List.of("regenerate"), llm.calls());
+        assertEquals(new ConceptContext("Groups", "", List.of("Subgroups", "Cosets")), llm.contexts().get(0));
     }
 
     @Test
@@ -93,7 +98,7 @@ class RegenerateOverviewInteractorTest {
 
     @Test
     void keepsOldOverviewWhenServiceReturnsBlank() {
-        llm.overview = "   ";
+        llm.setOverview("   ");
 
         interactor.execute(new RegenerateOverviewInputData("n"));
 
@@ -114,7 +119,7 @@ class RegenerateOverviewInteractorTest {
 
     @Test
     void keepsNewOverviewInMemoryAndAlertsWhenSaveFails() {
-        llm.overview = "New overview.";
+        llm.setOverview("New overview.");
         repo.saveFailure = new RepositoryException("disk full");
 
         interactor.execute(new RegenerateOverviewInputData("n"));
@@ -130,7 +135,7 @@ class RegenerateOverviewInteractorTest {
         interactor.execute(new RegenerateOverviewInputData("c1"));
 
         assertEquals(RegenerateOverviewInteractor.NOT_EXPANDED_MESSAGE, presenter.failMessage);
-        assertEquals(List.of(), llm.calls);
+        assertEquals(List.of(), llm.calls());
     }
 
     @Test
@@ -138,7 +143,7 @@ class RegenerateOverviewInteractorTest {
         interactor.execute(new RegenerateOverviewInputData("nope"));
 
         assertEquals(RegenerateOverviewInteractor.NODE_NOT_FOUND_MESSAGE, presenter.failMessage);
-        assertEquals(List.of(), llm.calls);
+        assertEquals(List.of(), llm.calls());
     }
 
     @Test
@@ -149,13 +154,17 @@ class RegenerateOverviewInteractorTest {
 
         assertEquals(List.of("fail"), presenter.calls);
         assertEquals(RegenerateOverviewInteractor.NO_TOPIC_MESSAGE, presenter.failMessage);
-        assertEquals(List.of(), llm.calls);
+        assertEquals(List.of(), llm.calls());
     }
 
     private static final class FakeRepo implements TopicRepository {
+        /** The topic the repository holds. */
         private final Topic topic;
+        /** How many times the topic was saved. */
         private int saves;
+        /** Thrown when saving, if set. */
         private RepositoryException saveFailure;
+        /** Whether no topic is open. */
         private boolean noTopicOpen;
 
         FakeRepo(Topic topic) {
@@ -195,8 +204,11 @@ class RegenerateOverviewInteractorTest {
     }
 
     private static final class FakePresenter implements RegenerateOverviewOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private RegenerateOverviewOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

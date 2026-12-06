@@ -8,6 +8,7 @@ import use_case.load_topic.LoadTopicInputData;
  * the chosen topic to the use case.
  */
 public class LoadTopicController {
+    /** The use case this controller runs. */
     private final LoadTopicInputBoundary interactor;
 
     /**

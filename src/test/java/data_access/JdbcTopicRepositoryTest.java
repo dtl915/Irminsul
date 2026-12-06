@@ -4,8 +4,9 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.io.TempDir;
 
 class JdbcTopicRepositoryTest extends TopicRepositoryContractTest {
+    /** A folder for this test's database. */
     @TempDir
-    Path tempDir;
+    private Path tempDir;
 
     @Override
     protected Repositories createRepositories() {

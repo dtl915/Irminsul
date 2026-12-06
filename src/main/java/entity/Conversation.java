@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Conversation {
+    /** The id of the node the conversation is about. */
     private final String nodeId;
+    /** The messages, oldest first. */
     private List<Message> messages;
 
     /**

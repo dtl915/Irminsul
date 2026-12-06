@@ -1,6 +1,9 @@
 package use_case.delete_node;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import entity.ConceptNode;
 import entity.Topic;
@@ -8,9 +11,11 @@ import use_case.exceptions.RepositoryException;
 import use_case.gateway.TopicRepository;
 
 
-public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
+public final class DeleteNodeInteractor implements DeleteNodeInputBoundary {
 
+    /** Where the topic is loaded from and saved to. */
     private final TopicRepository repository;
+    /** Where the results are sent. */
     private final DeleteNodeOutputBoundary presenter;
 
     /**
@@ -70,7 +75,12 @@ public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
         presenter.prepareSuccessView(new DeleteNodeOutputData(new ArrayList<>(ids)));
     }
 
-    /** One entry per node the warning should list. */
+    /**
+     * One entry per node the warning should list.
+     *
+     * @param nodes the nodes that would be removed
+     * @return the id and title of each
+     */
     private static List<DeleteConfirmationData> confirmationData(List<ConceptNode> nodes) {
         List<DeleteConfirmationData> data = new ArrayList<>();
         for (ConceptNode node : nodes) {
@@ -87,12 +97,12 @@ public class DeleteNodeInteractor implements DeleteNodeInputBoundary {
      * @return true if such a node exists
      */
     private static boolean containsNode(Topic topic, String nodeId) {
-    for (ConceptNode node : topic.getNodes()) {
-        if (node.getId().equals(nodeId)) {
-            return true;
+        for (ConceptNode node : topic.getNodes()) {
+            if (node.getId().equals(nodeId)) {
+                return true;
+            }
         }
-    }
-    return false;
+        return false;
     }
 
 }

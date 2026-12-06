@@ -32,15 +32,21 @@ import use_case.gateway.ExpansionResult;
  */
 class OpenAiLlmGatewayRequestTest {
 
+    /** A valid expansion answer. */
     private static final String EXPANSION_JSON = """
             {"overview": "A group is a set with an operation.",
              "prerequisites": ["Sets", "Binary operations"],
              "children": ["Subgroups"]}""";
+    /** The context passed to regenerate and askQuestion. */
     private static final ConceptContext CONTEXT = new ConceptContext("Groups", "An overview", List.of());
 
+    /** Stands in for the chat client and records its requests. */
     private FakeChatClient chat;
+    /** The gateway under test. */
     private OpenAiLlmGateway gateway;
+    /** A topic with a root and some neighbours. */
     private Topic topic;
+    /** The root's id. */
     private String rootId;
 
     /** Creates a topic with a single root, "Groups", and a gateway with no canned answers yet. */
@@ -355,9 +361,13 @@ class OpenAiLlmGatewayRequestTest {
 
     /** Chat client that records each request and returns canned answers in order. */
     private static final class FakeChatClient implements ChatClient {
+        /** The answers the fake chat client gives, in order. */
         private final Deque<String> answers = new ArrayDeque<>();
+        /** The messages of each request, in order. */
         private final List<List<ChatMessage>> requests = new ArrayList<>();
+        /** Whether each request asked for JSON. */
         private final List<Boolean> jsonFlags = new ArrayList<>();
+        /** Thrown by the fake chat client, if set. */
         private RuntimeException failure;
 
         @Override

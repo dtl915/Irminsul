@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+          "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+          "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<!-- Every suppression needs a reason. They are also listed in docs/code_quality.md. -->
+<suppressions>
+    <!-- Test data and expected values (node counts, timestamps, HTTP status codes, sizes) read best
+         as literals next to the assertion that uses them; naming each would hide what is checked. -->
+    <suppress checks="MagicNumber" files="[\\/]src[\\/]test[\\/]"/>
+
+    <!-- The main window and the concept actions are built once, in AppBuilder, from every view model
+         and controller they use. Fewer parameters would mean a new parameter object, which changes
+         these public constructors; left for a separate change. -->
+    <suppress checks="ParameterNumber" files="[\\/]view[\\/]MainWindow\.java$"/>
+    <suppress checks="ParameterNumber" files="[\\/]view[\\/]ConceptActions\.java$"/>
+</suppressions>

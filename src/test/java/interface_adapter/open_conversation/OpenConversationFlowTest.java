@@ -20,8 +20,11 @@ import use_case.share.MessageDto;
 /** Controller -> interactor -> presenter -> view model, with an in-memory repository. */
 class OpenConversationFlowTest {
 
+    /** The conversation repository the use case reads. */
     private Repo repo;
+    /** The conversation panel's view model. */
     private ConversationViewModel vm;
+    /** Starts the use case, as the view would. */
     private OpenConversationController controller;
 
     @BeforeEach
@@ -65,7 +68,9 @@ class OpenConversationFlowTest {
     }
 
     private static final class Repo implements ConversationRepository {
+        /** The conversation the repository returns. */
         private Conversation conversation;
+        /** Whether the repository fails. */
         private boolean fail;
 
         @Override

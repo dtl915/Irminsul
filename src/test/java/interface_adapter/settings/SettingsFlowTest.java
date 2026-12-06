@@ -17,8 +17,11 @@ import use_case.settings.SettingsInteractor;
 /** Whole use case wired together: controller -> interactor -> presenter -> view model. */
 class SettingsFlowTest {
 
+    /** The settings gateway the use case uses. */
     private Gateway gateway;
+    /** The settings dialog's view model. */
     private SettingsViewModel vm;
+    /** Starts the use case, as the view would. */
     private SettingsController controller;
 
     @BeforeEach
@@ -72,7 +75,9 @@ class SettingsFlowTest {
     }
 
     private static final class Gateway implements SettingsGateway {
+        /** The settings stored, if any. */
         private Optional<ProviderSettings> stored = Optional.empty();
+        /** Whether the gateway fails. */
         private boolean fail;
 
         @Override

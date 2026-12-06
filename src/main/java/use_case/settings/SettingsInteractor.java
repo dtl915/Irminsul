@@ -6,11 +6,14 @@ import use_case.exceptions.RepositoryException;
 import use_case.gateway.ProviderSettings;
 import use_case.gateway.SettingsGateway;
 
-public class SettingsInteractor implements SettingsInputBoundary {
+public final class SettingsInteractor implements SettingsInputBoundary {
 
+    /** Shown when the saved settings can't be read. */
     private static final String READ_FAILED = "Couldn't read the saved settings";
 
+    /** Where the settings are read from and saved to. */
     private final SettingsGateway settingsGateway;
+    /** Where the results are sent. */
     private final SettingsOutputBoundary presenter;
 
     /**

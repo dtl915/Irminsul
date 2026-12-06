@@ -4,6 +4,7 @@ import use_case.open_conversation.OpenConversationInputBoundary;
 import use_case.open_conversation.OpenConversationInputData;
 
 public class OpenConversationController {
+    /** The use case this controller runs. */
     private final OpenConversationInputBoundary interactor;
 
     /**

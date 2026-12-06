@@ -26,14 +26,22 @@ import use_case.share.NodeDto;
 /** Tests for {@link ExpandNodeInteractor}, use case UC-2. */
 class ExpandNodeInteractorTest {
 
+    /** The node's overview in the LLM's answer. */
     private static final String OVERVIEW = "A subgroup is a subset that is itself a group.";
 
+    /** The topic's root. */
     private ConceptNode root;
+    /** The node the test expands. */
     private ConceptNode subgroups;
+    /** The topic used in the test. */
     private Topic topic;
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Stands in for the LLM. */
     private FakeLLMGateway llm;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private ExpandNodeInteractor interactor;
 
     /**
@@ -75,7 +83,7 @@ class ExpandNodeInteractorTest {
      */
     private void answerWith(String overview, List<String> prereqs, List<String> children) {
         ExpansionResult result = new ExpansionResult(overview, prereqs, children);
-        llm.expansions.add(result);
+        llm.expansions().add(result);
     }
 
     /** Expands "Subgroups". */
@@ -192,8 +200,8 @@ class ExpandNodeInteractorTest {
 
         expandSubgroups();
 
-        assertEquals(List.of("expand"), llm.calls);
-        assertEquals(List.of(subgroups.getId()), llm.expandedNodeIds);
+        assertEquals(List.of("expand"), llm.calls());
+        assertEquals(List.of(subgroups.getId()), llm.expandedNodeIds());
     }
 
     /** The topic is saved once after the expansion. */
@@ -252,7 +260,7 @@ class ExpandNodeInteractorTest {
         expandSubgroups();
 
         assertEquals("No topic is open", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
     }
 
     /** An unknown node can't be expanded. */
@@ -261,7 +269,7 @@ class ExpandNodeInteractorTest {
         interactor.execute(new ExpandNodeInputData("no-such-node"));
 
         assertEquals("This concept can't be expanded", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
         assertEquals(0, repo.saves);
     }
 
@@ -271,7 +279,7 @@ class ExpandNodeInteractorTest {
         interactor.execute(new ExpandNodeInputData(root.getId()));
 
         assertEquals("This concept can't be expanded", presenter.failMessage);
-        assertTrue(llm.calls.isEmpty());
+        assertTrue(llm.calls().isEmpty());
         assertEquals(0, repo.saves);
     }
 
@@ -302,9 +310,13 @@ class ExpandNodeInteractorTest {
 
     /** Repository that holds a current topic, records saves and can be made to fail. */
     private static final class FakeRepo implements TopicRepository {
+        /** The topic the repository returns as current. */
         private Topic current;
+        /** The topic last saved. */
         private Topic saved;
+        /** How many times the topic was saved. */
         private int saves;
+        /** Thrown when saving, if set. */
         private RepositoryException saveFailure;
 
         /**
@@ -351,8 +363,11 @@ class ExpandNodeInteractorTest {
 
     /** Presenter that records which views were prepared and with what. */
     private static final class FakePresenter implements ExpandNodeOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private ExpandNodeOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

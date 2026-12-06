@@ -18,12 +18,18 @@ import use_case.gateway.SettingsGateway;
 
 class SettingsInteractorTest {
 
+    /** Shown when a field is missing. */
     private static final String REQUIRED = "Base URL, model name, and API key are required";
+    /** Shown when the saved settings can't be read. */
     private static final String READ_FAILED = "Couldn't read the saved settings";
+    /** Shown when the settings can't be saved. */
     private static final String SAVE_FAILED = "Couldn't save the settings";
 
+    /** The settings gateway the interactor uses. */
     private FakeGateway gateway;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private SettingsInteractor interactor;
 
     @BeforeEach
@@ -182,10 +188,15 @@ class SettingsInteractorTest {
     // ---- fakes ----
 
     private static final class FakeGateway implements SettingsGateway {
+        /** The settings stored, if any. */
         private Optional<ProviderSettings> stored = Optional.empty();
+        /** Thrown when loading, if set. */
         private RepositoryException loadFailure;
+        /** Thrown when saving, if set. */
         private RepositoryException saveFailure;
+        /** The settings last saved. */
         private ProviderSettings saved;
+        /** How many times the settings were loaded. */
         private int loadCalls;
 
         @Override
@@ -208,9 +219,13 @@ class SettingsInteractorTest {
     }
 
     private static final class FakePresenter implements SettingsOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private SettingsOutputData success;
+        /** The current settings reported, or null. */
         private SettingsOutputData current;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

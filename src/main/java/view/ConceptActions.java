@@ -51,16 +51,27 @@ public class ConceptActions {
         }
     }
 
+    /** Runs UC-2, expanding a node. */
     private final ExpandNodeController expandController;
+    /** Runs UC-4, regenerating an overview. */
     private final RegenerateOverviewController regenerateController;
+    /** Runs UC-5, renaming a node. */
     private final RenameNodeController renameController;
+    /** Runs UC-6, adding a child. */
     private final AddChildNodeController addChildController;
+    /** Runs UC-7, deleting a node. */
     private final DeleteNodeController deleteController;
+    /** Runs UC-8, toggling mastery. */
     private final ToggleMasteryController toggleController;
+    /** Runs a task after the use cases already queued have finished. */
     private final Consumer<Runnable> afterUseCases;
+    /** Told when the node being expanded or regenerated changes. */
     private final List<Listener> listeners = new ArrayList<>();
+    /** The ids of the nodes whose overview is being regenerated. */
     private final Set<String> regenerating = new HashSet<>();
+    /** Where dialogs are shown, set once the main window exists. */
     private DialogHost host;
+    /** The id of the node being expanded, or null if none is. */
     private String expandingNodeId;
     /** The deletion whose dialog was last shown, so it is shown once. */
     private List<DeleteConfirmationData> shownDeletion;

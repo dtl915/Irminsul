@@ -24,10 +24,14 @@ import use_case.gateway.ExpansionResult;
  */
 class OpenAiLlmGatewayTest {
 
+    /** The overview in the canned answers. */
     private static final String OVERVIEW = "A group is a set with an associative operation.";
 
+    /** The gateway under test, with canned expansions. */
     private CannedGateway gateway;
+    /** The topic used in the test. */
     private Topic topic;
+    /** The root's id. */
     private String rootId;
 
     /** Creates a topic with a single root, "Groups", and a gateway with no canned answers yet. */
@@ -311,11 +315,17 @@ class OpenAiLlmGatewayTest {
 
     /** Gateway whose requests to the model return canned answers instead of calling the service. */
     private static final class CannedGateway extends OpenAiLlmGateway {
+        /** The canned expansions, in order. */
         private final Deque<ExpansionResult> answers = new ArrayDeque<>();
+        /** The calls made, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The context of each expansion request. */
         private final List<ExpansionContext> contexts = new ArrayList<>();
+        /** Thrown by the first expansion, if set. */
         private RuntimeException expandFailure;
+        /** Thrown by the second expansion, if set. */
         private RuntimeException reExpandFailure;
+        /** Whether the expansion returns null. */
         private boolean answerNull;
 
         /** Creates the gateway with a chat client that must never be called. */
