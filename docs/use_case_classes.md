@@ -7,14 +7,14 @@ the gateways the interactor depends on, their implementations and DAOs (`data_ac
 the entities and DTOs involved. Use cases are numbered as in
 `irminsul_use_cases_specification.md`.
 
-Diagrams are Mermaid. Method bodies are still empty, so the arrows from controllers,
-presenters and interactors show the intended design (Clean Architecture): the controller calls
+Diagrams are Mermaid. The arrows from controllers, presenters and interactors follow the code
+(Clean Architecture): the controller calls
 the **input boundary**, the interactor implements it and reports to the **output boundary**,
 and the presenter implements that and updates **view models**. Which view models a presenter
 updates is derived from the `with…` methods on each `…ViewState`. Classes shared by several
 use cases (DTOs, gateways, `ViewModel`, exceptions) are described in the shared sections at
-the end, and are drawn in a use case diagram only by name. Views (`GraphView`, `StartupView`)
-are empty and not drawn.
+the end, and are drawn in a use case diagram only by name. Views (`MainWindow`, `GraphView`,
+`NodeDetailView`, `ConversationView`, `StartupView`, `SettingsDialog`) are not drawn.
 
 Layer packages: `use_case` (interactors, boundaries, data, gateways, `share`),
 `interface_adapter` (controllers, presenters, `view_model`), `data_access` (implementations,
@@ -35,7 +35,7 @@ classDiagram
     class StartupOutputData { <<record>> List~TopicSummary~ summaries }
     class StartupPresenter
     class StartupViewModel
-    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage }
+    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage; String nonFatalErrorMessage }
     class TopicSummary { <<record>> }
     class StorageSession { <<interface>> }
     class TopicRepository { <<interface>> }
@@ -81,18 +81,21 @@ classDiagram
     class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
     class TopicViewModel
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
-    class ViewManagerModel { <<screen name>> }
+    class StartupViewModel
+    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage; String nonFatalErrorMessage }
+    class NodeDetailViewModel
+    class ConversationViewModel
+    class NoticeViewModel
+    class NoticeViewState { <<record>> String message; boolean offerSettings }
     class TopicDto { <<record>> }
     class TopicRepository { <<interface>> }
     class LLMGateway { <<interface>> }
-    class ContextBuilder { <<interface>> }
     class JdbcTopicRepository
     class OpenAiLlmGateway
     class TopicDao
     class NodeDao
     class EdgeDao
     class Topic { <<entity>> }
-    class ConceptContext { <<record>> }
     class ExpansionResult { <<record>> }
 
     CreateTopicController ..> CreateTopicInputBoundary
@@ -105,20 +108,22 @@ classDiagram
     CreateTopicOutputData o-- TopicDto
     CreateTopicPresenter ..> TopicViewModel
     TopicViewModel o-- TopicViewState
-    CreateTopicPresenter ..> ViewManagerModel
+    CreateTopicPresenter ..> StartupViewModel
+    StartupViewModel o-- StartupViewState
+    CreateTopicPresenter ..> NodeDetailViewModel
+    CreateTopicPresenter ..> ConversationViewModel
+    CreateTopicPresenter ..> NoticeViewModel
+    NoticeViewModel o-- NoticeViewState
     CreateTopicInteractor ..> TopicRepository
     CreateTopicInteractor ..> LLMGateway
-    CreateTopicInteractor ..> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     OpenAiLlmGateway ..|> LLMGateway
     JdbcTopicRepository *-- TopicDao
     JdbcTopicRepository *-- NodeDao
     JdbcTopicRepository *-- EdgeDao
-    ContextBuilder ..> Topic
     TopicRepository ..> Topic
-    LLMGateway ..> ConceptContext
+    LLMGateway ..> Topic
     LLMGateway ..> ExpansionResult
-    ContextBuilder ..> ConceptContext
 ```
 
 ### UC-13 Load a Saved Topic (Resume) (`load_topic`)
@@ -136,12 +141,11 @@ classDiagram
     class TopicViewModel
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
     class StartupViewModel
-    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage }
+    class StartupViewState { <<record>> List~TopicSummary~ topics; String errorMessage; String nonFatalErrorMessage }
     class NodeDetailViewModel
     class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
     class ConversationViewModel
     class ConversationViewState { <<record>> ConversationDto conversation; String errorMessage }
-    class ViewManagerModel { <<screen name>> }
     class TopicDto { <<record>> }
     class TopicRepository { <<interface>> }
     class JdbcTopicRepository
@@ -165,7 +169,6 @@ classDiagram
     NodeDetailViewModel o-- NodeDetailViewState
     LoadTopicPresenter ..> ConversationViewModel
     ConversationViewModel o-- ConversationViewState
-    LoadTopicPresenter ..> ViewManagerModel
     LoadTopicInteractor ..> TopicRepository
     JdbcTopicRepository ..|> TopicRepository
     JdbcTopicRepository *-- TopicDao
@@ -234,18 +237,18 @@ classDiagram
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
     class NodeDetailViewModel
     class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
+    class NoticeViewModel
+    class NoticeViewState { <<record>> String message; boolean offerSettings }
     class NodeDto { <<record>> }
     class EdgeDto { <<record>> }
     class TopicRepository { <<interface>> }
     class LLMGateway { <<interface>> }
-    class ContextBuilder { <<interface>> }
     class JdbcTopicRepository
     class OpenAiLlmGateway
     class TopicDao
     class NodeDao
     class EdgeDao
     class Topic { <<entity>> }
-    class ConceptContext { <<record>> }
     class ExpansionResult { <<record>> }
 
     ExpandNodeController ..> ExpandNodeInputBoundary
@@ -261,19 +264,18 @@ classDiagram
     TopicViewModel o-- TopicViewState
     ExpandNodePresenter ..> NodeDetailViewModel
     NodeDetailViewModel o-- NodeDetailViewState
+    ExpandNodePresenter ..> NoticeViewModel
+    NoticeViewModel o-- NoticeViewState
     ExpandNodeInteractor ..> TopicRepository
     ExpandNodeInteractor ..> LLMGateway
-    ExpandNodeInteractor ..> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     OpenAiLlmGateway ..|> LLMGateway
     JdbcTopicRepository *-- TopicDao
     JdbcTopicRepository *-- NodeDao
     JdbcTopicRepository *-- EdgeDao
-    ContextBuilder ..> Topic
     TopicRepository ..> Topic
-    LLMGateway ..> ConceptContext
+    LLMGateway ..> Topic
     LLMGateway ..> ExpansionResult
-    ContextBuilder ..> ConceptContext
 ```
 
 ### UC-6 Manually Add a Child Concept (`add_child_node`)
@@ -378,7 +380,7 @@ classDiagram
     class RenameNodeInteractor
     class RenameNodeInputData { <<record>> String nodeId; String newTitle }
     class RenameNodeOutputBoundary { <<interface>> +prepareSuccessView(RenameNodeOutputData) +prepareFailView(String) }
-    class RenameNodeOutputData { <<record>> String nodeId; String newTitle }
+    class RenameNodeOutputData { <<record>> NodeDto node }
     class RenameNodePresenter
     class TopicViewModel
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
@@ -467,9 +469,12 @@ classDiagram
     class NodeDetailViewState { <<record>> NodeDto openedNode; List~NodeDto~ openedPrereqs; List~NodeDto~ openedChildren; String errorMessage }
     class TopicViewModel
     class TopicViewState { <<record>> TopicDto topic; String selectedNodeId; String errorMessage; List~DeleteConfirmationData~ pendingDelete; String pendingDeleteTargetId }
+    class NoticeViewModel
+    class NoticeViewState { <<record>> String message; boolean offerSettings }
     class TopicRepository { <<interface>> }
     class LLMGateway { <<interface>> }
     class ContextBuilder { <<interface>> }
+    class ChildTitlesContextBuilder
     class JdbcTopicRepository
     class OpenAiLlmGateway
     class TopicDao
@@ -491,7 +496,10 @@ classDiagram
     TopicViewModel o-- TopicViewState
     RegenerateOverviewInteractor ..> TopicRepository
     RegenerateOverviewInteractor ..> LLMGateway
+    RegenerateOverviewPresenter ..> NoticeViewModel
+    NoticeViewModel o-- NoticeViewState
     RegenerateOverviewInteractor ..> ContextBuilder
+    ChildTitlesContextBuilder ..|> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     OpenAiLlmGateway ..|> LLMGateway
     JdbcTopicRepository *-- TopicDao
@@ -518,11 +526,14 @@ classDiagram
     class LLMOutputBoundary { <<interface>> +prepareMissingSettingsView() }
     class ConversationViewModel
     class ConversationViewState { <<record>> ConversationDto conversation; String errorMessage }
+    class NoticeViewModel
+    class NoticeViewState { <<record>> String message; boolean offerSettings }
     class MessageDto { <<record>> }
     class TopicRepository { <<interface>> }
     class ConversationRepository { <<interface>> }
     class LLMGateway { <<interface>> }
     class ContextBuilder { <<interface>> }
+    class TitleOverviewContextBuilder
     class JdbcTopicRepository
     class JdbcConversationRepository
     class OpenAiLlmGateway
@@ -548,7 +559,10 @@ classDiagram
     AskQuestionInteractor ..> TopicRepository
     AskQuestionInteractor ..> ConversationRepository
     AskQuestionInteractor ..> LLMGateway
+    AskQuestionPresenter ..> NoticeViewModel
+    NoticeViewModel o-- NoticeViewState
     AskQuestionInteractor ..> ContextBuilder
+    TitleOverviewContextBuilder ..|> ContextBuilder
     JdbcTopicRepository ..|> TopicRepository
     JdbcConversationRepository ..|> ConversationRepository
     OpenAiLlmGateway ..|> LLMGateway
@@ -640,10 +654,13 @@ classDiagram
 Notes:
 
 - Presenters of the four LLM use cases (UC-1, UC-2, UC-4, UC-10) also implement
-  `prepareMissingSettingsView()` from `LLMOutputBoundary`.
+  `prepareMissingSettingsView()` from `LLMOutputBoundary`; it sets the missing-settings notice
+  in `NoticeViewModel`, which the main window shows as a banner with "Open Settings".
+- Presenters never switch screens: the main window decides which screen is shown from the
+  view models it observes. `AppBuilder` wraps every input boundary except UC-14's in a proxy
+  (`app/BackgroundUseCases`) that runs the interactor on one background thread.
 - `SettingsPresenter` handles `prepareCurrentSettingsView(...)` in addition to success and fail.
 - `StartupPresenter` handles `prepareInstanceExistView()` for the already-running case.
-- Data-access implementations are stubs that throw `UnsupportedOperationException`.
 
 ## Shared: DTOs and strategy (`use_case.share`)
 
@@ -658,6 +675,8 @@ classDiagram
         <<interface>>
         +build(Topic, String nodeId) ConceptContext
     }
+    class ChildTitlesContextBuilder
+    class TitleOverviewContextBuilder
     class NodeDto {
         <<record>>
         String nodeId
@@ -673,6 +692,7 @@ classDiagram
     }
     class TopicDto {
         <<record>>
+        String topicId
         String rootNodeId
         List~NodeDto~ nodes
         List~EdgeDto~ edges
@@ -681,7 +701,7 @@ classDiagram
         <<record>>
         String role
         String content
-        long time
+        Instant timeStamp
     }
     class ConversationDto {
         <<record>>
@@ -691,6 +711,8 @@ classDiagram
     TopicDto o-- NodeDto
     TopicDto o-- EdgeDto
     ConversationDto o-- MessageDto
+    ChildTitlesContextBuilder ..|> ContextBuilder
+    TitleOverviewContextBuilder ..|> ContextBuilder
     ContextBuilder ..> ConceptContext
     ContextBuilder ..> Topic
 ```
@@ -702,8 +724,7 @@ classDiagram
     direction LR
     class LLMGateway {
         <<interface>>
-        +expand(ConceptContext) ExpansionResult
-        +reExpand(ConceptContext, ExpansionResult) ExpansionResult
+        +expand(Topic, String nodeId) ExpansionResult
         +regenerate(ConceptContext) String
         +askQuestion(ConceptContext, Conversation, String) String
     }
@@ -718,7 +739,7 @@ classDiagram
     class ConversationRepository {
         <<interface>>
         +loadConversation(String nodeId) Conversation
-        +saveConversation(Conversation)
+        +appendMessage(String nodeId, Message)
     }
     class SettingsGateway {
         <<interface>>
@@ -752,7 +773,7 @@ classDiagram
         <<record>>
         String id
         String name
-        long updatedAt
+        Instant updatedAt
     }
     class RepositoryException
     class LLMException
@@ -761,6 +782,7 @@ classDiagram
     LLMException --|> RuntimeException
     MissingSettingsException --|> RuntimeException
 
+    LLMGateway ..> Topic
     LLMGateway ..> ConceptContext
     LLMGateway ..> ExpansionResult
     LLMGateway ..> Conversation
@@ -800,18 +822,16 @@ classDiagram
     class NodeDetailViewModel
     class ConversationViewModel
     class SettingsViewModel
-    class ViewManagerModel {
-        +String LAUNCHER$
-        +String GRAPH$
-        +String SETTINGS$
-    }
+    class NoticeViewModel
     class StartupViewState {
         <<record>>
         List~TopicSummary~ topics
         String errorMessage
+        String nonFatalErrorMessage
         +empty()$ StartupViewState
         +withTopics(List~TopicSummary~)
         +withError(String)
+        +withNonFatalErrorMessage(String)
     }
     class TopicViewState {
         <<record>>
@@ -827,6 +847,7 @@ classDiagram
         +withNode(NodeDto)
         +withoutNodes(Set~String~)
         +withPendingDelete(String, List~DeleteConfirmationData~)
+        +withoutPendingDelete()
         +withSelection(String)
     }
     class NodeDetailViewState {
@@ -867,18 +888,32 @@ classDiagram
         +withSaved(String, String, boolean)
         +withError(String)
     }
+    class NoticeViewState {
+        <<record>>
+        String message
+        boolean offerSettings
+        +empty()$ NoticeViewState
+        +withMissingSettings()
+        +withMessage(String)
+        +cleared()
+    }
     StartupViewModel --|> ViewModel
     TopicViewModel --|> ViewModel
     NodeDetailViewModel --|> ViewModel
     ConversationViewModel --|> ViewModel
     SettingsViewModel --|> ViewModel
-    ViewManagerModel --|> ViewModel
+    NoticeViewModel --|> ViewModel
     StartupViewModel o-- StartupViewState
     TopicViewModel o-- TopicViewState
     NodeDetailViewModel o-- NodeDetailViewState
     ConversationViewModel o-- ConversationViewState
     SettingsViewModel o-- SettingsViewState
+    NoticeViewModel o-- NoticeViewState
 ```
+
+`NoticeController` (`interface_adapter/notice`) dismisses the notice, and lets a view report
+an error of its own through it. `ViewManagerModel` is still in the package but is no longer
+used: the main window decides which screen is shown.
 
 ## Shared: data access (`data_access`)
 
@@ -892,36 +927,43 @@ classDiagram
     class StorageSession { <<interface>> }
     class JdbcTopicRepository
     class JdbcConversationRepository
+    class SqliteDatabase {
+        +openConnection() Connection
+    }
     class OpenAiLlmGateway
+    class ChatClient { <<interface>> +complete(List~ChatMessage~, boolean jsonOutput) String }
+    class OpenAiChatClient
+    class LlmPrompts
+    class ExpansionJsonParser
     class LocalSettingsGateway
     class FileStorageSession {
         +acquireInstanceLock() boolean
         +releaseInstanceLock()
     }
     class TopicDao {
-        +upsertTopic(Topic, long updatedAt)
-        +getTopic(String) Optional~TopicRow~
-        +getTopics() List~TopicRow~
-        +deleteTopic(String)
-        +touch(String, long)
+        +upsertTopic(Connection, Topic, Instant updatedAt)
+        +getTopic(Connection, String) Optional~TopicRow~
+        +getTopics(Connection) List~TopicRow~
+        +deleteTopic(Connection, String)
+        +touch(Connection, String, Instant)
     }
     class NodeDao {
-        +upsertNode(String topicId, ConceptNode)
-        +getNode(String) Optional~ConceptNode~
-        +getTopicIdByNode(String) Optional~String~
-        +getNodesByTopic(String) List~ConceptNode~
-        +deleteNode(String)
+        +upsertNode(Connection, String topicId, ConceptNode)
+        +getNode(Connection, String) Optional~ConceptNode~
+        +getTopicIdByNode(Connection, String) Optional~String~
+        +getNodesByTopic(Connection, String) List~ConceptNode~
+        +deleteNode(Connection, String)
     }
     class EdgeDao {
-        +addEdge(String topicId, Edge)
-        +getEdgesByTopic(String) List~Edge~
+        +addEdge(Connection, String topicId, Edge)
+        +getEdgesByTopic(Connection, String) List~Edge~
     }
     class MessageDao {
-        +addMessages(String nodeId, List~Message~)
-        +getMessagesByNode(String) List~Message~
-        +countMessagesByNode(String) int
+        +appendMessage(Connection, String nodeId, Message)
+        +getMessagesByNode(Connection, String) List~Message~
+        +countMessagesByNode(Connection, String) int
     }
-    class TopicRow { <<record>> String id; String name; String rootNodeId; long updatedAt }
+    class TopicRow { <<record>> String id; String name; String rootNodeId; Instant updatedAt }
     JdbcTopicRepository ..|> TopicRepository
     JdbcConversationRepository ..|> ConversationRepository
     OpenAiLlmGateway ..|> LLMGateway
@@ -933,6 +975,13 @@ classDiagram
     JdbcConversationRepository *-- TopicDao
     JdbcConversationRepository *-- NodeDao
     JdbcConversationRepository *-- MessageDao
+    JdbcTopicRepository ..> SqliteDatabase
+    JdbcConversationRepository ..> SqliteDatabase
+    OpenAiLlmGateway ..> ChatClient
+    OpenAiChatClient ..|> ChatClient
+    OpenAiChatClient ..> SettingsGateway
+    OpenAiLlmGateway ..> LlmPrompts
+    OpenAiLlmGateway ..> ExpansionJsonParser
     TopicDao ..> TopicRow
     TopicDao ..> Topic
     NodeDao ..> ConceptNode
@@ -940,8 +989,9 @@ classDiagram
     MessageDao ..> Message
 ```
 
-Each DAO receives its `Connection` through its constructor; each repository creates the DAOs it
-needs from the `Connection` it is given, so the repository owns them (composition).
+Each repository creates the DAOs it needs and owns them (composition). For every operation it
+opens a `Connection` from `SqliteDatabase` and passes it to each DAO method, so the statements of
+one operation run in one transaction.
 `EdgeDao.addEdge` skips an edge that is already stored (`ON CONFLICT DO NOTHING`).
 
 
@@ -953,13 +1003,13 @@ Each interactor also receives its own output boundary.
 | Interactor | Depends on |
 | --- | --- |
 | Startup | StorageSession, TopicRepository |
-| CreateTopic | TopicRepository, LLMGateway, a ContextBuilder |
+| CreateTopic | TopicRepository, LLMGateway |
 | LoadTopic | TopicRepository |
 | OpenNode | TopicRepository |
-| ExpandNode | TopicRepository, LLMGateway, a ContextBuilder |
+| ExpandNode | TopicRepository, LLMGateway |
 | AddChildNode, RenameNode, ToggleMastery | TopicRepository |
 | DeleteNode | TopicRepository |
-| RegenerateOverview | TopicRepository, LLMGateway, a ContextBuilder |
+| RegenerateOverview | TopicRepository, LLMGateway, ChildTitlesContextBuilder |
 | OpenConversation | ConversationRepository |
-| AskQuestion | TopicRepository, ConversationRepository, LLMGateway, a ContextBuilder |
+| AskQuestion | TopicRepository, ConversationRepository, LLMGateway, TitleOverviewContextBuilder |
 | Settings | SettingsGateway |
