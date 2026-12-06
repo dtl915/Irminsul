@@ -1,0 +1,96 @@
+---
+title: Irminsul entities (package entity)
+---
+classDiagram
+    direction LR
+
+    class Topic {
+        -String id
+        -String name
+        -String rootNodeId
+        -Map~String, ConceptNode~ nodes
+        -List~Edge~ edges
+        +Topic(String name, ConceptNode root)
+        +Topic(String id, String name, String rootNodeId, Collection~ConceptNode~ nodes, Collection~Edge~ edges)
+        +getId() String
+        +getName() String
+        +setName(String name) void
+        +getRootNodeId() String
+        +getNode(String nodeId) ConceptNode
+        +getNodes() List~ConceptNode~
+        +getEdges() List~Edge~
+        +addPrereq(String childId, ConceptNode prereq) void
+        +addChild(String parentId, ConceptNode child) void
+        +getPrereqs(String nodeId) List~ConceptNode~
+        +getChildren(String nodeId) List~ConceptNode~
+        +isCyclic(String parentId, String childId) boolean
+        +isConnected(String rootNodeId, Collection~ConceptNode~ nodes, Collection~Edge~ edges)$ boolean
+        +getDeleteNodeImpact(String nodeId) List~ConceptNode~
+        +removeNode(String nodeId) void
+    }
+
+    class ConceptNode {
+        -String id
+        -String title
+        -String overview
+        -States state
+        -boolean expanded
+        +ConceptNode(String title)
+        +ConceptNode(String id, String title, String overview, States state, boolean expanded)
+        +getId() String
+        +getTitle() String
+        +setTitle(String title) void
+        +getOverview() String
+        +setOverview(String overview) void
+        +getState() States
+        +setState(States state) void
+        +markVisited() void
+        +markMastered() void
+        +isExpanded() boolean
+        +markExpanded() void
+    }
+
+    class States["ConceptNode.States"] {
+        <<enumeration>>
+        UNVISITED
+        VISITED
+        MASTERED
+    }
+
+    class Edge {
+        <<record>>
+        +String fromNodeId
+        +String toNodeId
+    }
+
+    class Conversation {
+        -String nodeId
+        -List~Message~ messages
+        +Conversation(String nodeId)
+        +Conversation(String nodeId, List~Message~ messages)
+        +getNodeId() String
+        +getMessages() List~Message~
+        +isEmpty() boolean
+        +addMessage(Role role, String content, Instant timestamp) void
+    }
+
+    class Message {
+        <<record>>
+        +Role role
+        +String content
+        +Instant timestamp
+    }
+
+    class Role["Message.Role"] {
+        <<enumeration>>
+        USER
+        ASSISTANT
+    }
+
+    Topic "1" *-- "1..*" ConceptNode : nodes
+    Topic "1" *-- "0..*" Edge : edges
+    ConceptNode --> States : state
+    Edge ..> ConceptNode : fromNodeId / toNodeId
+    Conversation "1" *-- "0..*" Message : messages
+    Conversation ..> ConceptNode : nodeId
+    Message --> Role : role

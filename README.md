@@ -4,9 +4,9 @@ Irminsul
 ## Team Information
 
 ### Team Members
-- Tianle Duan
-- Claire Xiang
-- Kehan Li
+- Tianle Duan ([@dtl915](https://github.com/dtl915))
+- Claire Xiang ([@Rubynight-X](https://github.com/Rubynight-X))
+- Kehan Li ([@FWLightless](https://github.com/FWLightless))
 ---
 
 ## Project Description
@@ -86,21 +86,73 @@ The full use cases are in [`docs/irminsul_use_cases_specification.md`](docs/irmi
 
 ## Entities
 
-### Entity 1
+The entities are in `src/main/java/entity`. They import only `java.util` and `java.time`, so they don't depend on any other layer. The full design, with every method and invariant, is in [`docs/data_structure.md`](docs/data_structure.md); the class diagram is under [Design Diagrams](#uml-class-diagram).
 
-### Entity 2
+### Entity 1 — `Topic`
 
-(Add additional entities as needed.)
+One subject the student is learning: a graph of concepts. It owns all its nodes and the edges between them.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `String` | UUID, never changes |
+| `name` | `String` | Topic name, never blank |
+| `rootNodeId` | `String` | The concept the student started from; the root can't be deleted |
+| `nodes` | `Map<String, ConceptNode>` | Every concept in the topic, by ID |
+| `edges` | `List<Edge>` | Every "builds on" link; kept here, not in the nodes, so a concept can have several parents |
+
+Main methods: `addPrereq` and `addChild` (add a concept with its edge), `getPrereqs` and `getChildren`, `isCyclic` (an edge that would make a cycle is rejected), `getDeleteNodeImpact` (the concepts a delete would remove: the node and everything no longer connected to the root) and `removeNode`.
+
+### Entity 2 — `ConceptNode`
+
+One concept in the graph. It knows only about itself; its links to other concepts are edges in `Topic`.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `String` | UUID, never changes |
+| `title` | `String` | The concept's name, never blank |
+| `overview` | `String` | Markdown overview from the LLM; `""` until the first expansion |
+| `state` | `ConceptNode.States` | `UNVISITED` → `VISITED` (automatic) → `MASTERED` (toggled by the student) |
+| `expanded` | `boolean` | `true` once its prerequisites and children have been generated; never goes back to `false` |
+
+Main methods: `markVisited`, `markMastered`, `markExpanded`, `setTitle`, `setOverview`.
+
+### Entity 3 — `Edge`
+
+A record `(fromNodeId, toNodeId)` meaning "*to* builds on *from*": `from` is a prerequisite of `to`, and `to` is a child of `from`. It is a value object with no ID of its own, and an edge from a node to itself is rejected.
+
+### Entity 4 — `Conversation`
+
+The follow-up questions and answers for one concept (`nodeId`), as a list of `Message`s, oldest first. Main methods: `getMessages`, `isEmpty`, `addMessage`.
+
+### Entity 5 — `Message`
+
+A record `(role, content, timestamp)`. `role` is `USER` or `ASSISTANT`, matching the chat API's role names; `content` can't be blank.
 
 ---
 
 ## API Usage
 
-**API Name:**
+**API Name:** OpenAI Chat Completions API, through any OpenAI-compatible provider. The team develops and tests with [DeepSeek](https://api-docs.deepseek.com/) (base URL `https://api.deepseek.com`, model `deepseek-chat`).
 
-**Documentation:** [Link]
+**Documentation:**
+- OpenAI Chat Completions: <https://platform.openai.com/docs/api-reference/chat>
+- OpenAI Java SDK (`com.openai:openai-java` 4.117.0): <https://github.com/openai/openai-java>
+- DeepSeek API: <https://api-docs.deepseek.com/>
 
 **How it is used in the program:**
+
+The use cases only see the `LLMGateway` interface (`use_case/gateway`). Its implementation, `OpenAiLlmGateway` in `data_access`, builds the prompts (`LlmPrompts`) and sends them through `OpenAiChatClient`, which calls the API with the OpenAI Java SDK using the base URL, model and key from Settings.
+
+| Request | Use case | What is sent | What comes back |
+|---------|----------|--------------|-----------------|
+| Expand | UC-1, UC-2 | The topic name, the concept's title, its current prerequisites and children, and the other titles already in the topic | JSON (JSON mode): `{"overview", "prerequisites", "children"}`, with 3–5 of each |
+| Regenerate | UC-4 | The concept's title and its children's titles | A new markdown overview |
+| Ask | UC-10 | The concept's title and overview, recent questions and answers (up to 24,000 characters), and the new question | A markdown answer |
+
+- **Checks on the answer:** an empty or unreadable answer is asked for once more. If an expansion has more than 5 prerequisites or children, the model is asked once to shorten it. Titles that are blank or already in the topic (ignoring case) are dropped.
+- **Timeouts:** 60 seconds per request, with up to 2 retries by the SDK. Requests run on a background thread, so the window stays responsive.
+- **Errors:** if no provider is set, a red banner says so and offers **Open Settings**; other failures show a banner with the reason, and the graph doesn't change.
+- **The API key** is entered in Settings and stored in the operating system's keyring (`java-keyring`), never in the database or a file. It is never shown again or logged.
 
 ---
 
@@ -108,17 +160,89 @@ The full use cases are in [`docs/irminsul_use_cases_specification.md`](docs/irmi
 
 ### UML Class Diagram
 
+Generated from the code. The Mermaid sources are in [`docs/uml/`](docs/uml/).
+
+**Entities**
+
+![Entity class diagram](docs/uml/entities.svg)
+
+**Clean Architecture layers**, shown with UC-2 (Expand a Concept Node). Every other use case has the same shape: a controller calls an input boundary, the interactor works on the entities through gateway interfaces, and a presenter updates the view models that the JavaFX views observe.
+
+![Architecture class diagram](docs/uml/architecture.svg)
+
+The dependency rule holds throughout: `entity` imports only the JDK, `use_case` imports only `entity`, and no inner layer imports an outer one. `app/AppBuilder` is the only class that knows every layer; it wires the use cases together and wraps each input boundary in `BackgroundUseCases`, a proxy that runs the use case on one background thread.
 
 ### Sequence Diagrams
+
+One per use case, in [`docs/sequence_diagrams/`](docs/sequence_diagrams/):
+
+| Use Case | Diagram |
+|----------|---------|
+| UC-1 Create a New Topic | [SequenceDiagramUC1.svg](docs/sequence_diagrams/SequenceDiagramUC1.svg) |
+| UC-2 Expand a Concept Node | [SequenceDiagramUC2.svg](docs/sequence_diagrams/SequenceDiagramUC2.svg) |
+| UC-3 Open an Expanded Concept Node | [SequenceDiagramUC3.svg](docs/sequence_diagrams/SequenceDiagramUC3.svg) |
+| UC-4 Regenerate a Concept's Overview | [SequenceDiagramUC4.svg](docs/sequence_diagrams/SequenceDiagramUC4.svg) |
+| UC-5 Rename a Concept Node | [SequenceDiagramUC5.svg](docs/sequence_diagrams/SequenceDiagramUC5.svg) |
+| UC-6 Manually Add a Child Concept | [SequenceDiagramUC6.svg](docs/sequence_diagrams/SequenceDiagramUC6.svg) |
+| UC-7 Delete a Concept Node | [SequenceDiagramUC7.svg](docs/sequence_diagrams/SequenceDiagramUC7.svg) |
+| UC-8 Toggle Mastery | [SequenceDiagramUC8.svg](docs/sequence_diagrams/SequenceDiagramUC8.svg) |
+| UC-9 Open a Node Conversation | [SequenceDiagramUC9.svg](docs/sequence_diagrams/SequenceDiagramUC9.svg) |
+| UC-10 Ask a Follow-up Question | [SequenceDiagramUC10.svg](docs/sequence_diagrams/SequenceDiagramUC10.svg) |
+| UC-11 Configure API Settings | [SequenceDiagramUC11.svg](docs/sequence_diagrams/SequenceDiagramUC11.svg) |
+| UC-12 Persist the Topic Graph | [SequenceDiagramUC12.svg](docs/sequence_diagrams/SequenceDiagramUC12.svg) |
+| UC-13 Load a Saved Topic | [SequenceDiagramUC13.svg](docs/sequence_diagrams/SequenceDiagramUC13.svg) |
+| UC-14 Initialize Workspace & Storage Lock | [SequenceDiagramUC14.svg](docs/sequence_diagrams/SequenceDiagramUC14.svg) |
 
 ---
 
 ## How to Run
 
-[Instructions for running the program.]
+**You need:** JDK 21 and an API key for an OpenAI-compatible provider (for example DeepSeek). Maven is not needed: the project includes the Maven Wrapper.
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/dtl915/Irminsul.git
+   cd Irminsul
+   ```
+2. Start the app:
+   ```bash
+   ./mvnw javafx:run        # macOS / Linux
+   mvnw.cmd javafx:run      # Windows
+   ```
+   In IntelliJ IDEA you can instead run `app.Main`, or the Maven goal `javafx:run`.
+3. Open **Settings** and enter the provider's base URL, model name and API key, then **Save**. For DeepSeek:
+   - Base URL: `https://api.deepseek.com`
+   - Model: `deepseek-chat`
+4. Type a concept you want to learn and create the topic.
+
+To build and run all the tests (the same command CI runs):
+
+```bash
+./mvnw verify
+```
+
+Where the app keeps its data:
+- Topics, concepts and questions: `~/.irminsul/irminsul.db` (SQLite).
+- Single-instance lock: `~/.irminsul/irminsul.lock`. A second copy of the app says "Irminsul is already running" and closes.
+- Provider settings and API key: the operating system's keyring (Windows Credential Manager, macOS Keychain, or the Secret Service on Linux).
 
 ---
 
 ## Notes
 
-[Any additional project information.]
+### Documentation
+
+| Document | Contents |
+|----------|----------|
+| [MVP Spec](docs/Concept-Graph%20Study%20Assistant%20%E2%80%94%20MVP%20Spec.md) | Scope, requirements, technical stack and change log |
+| [Use Case Specification](docs/irminsul_use_cases_specification.md) | UC-1 to UC-14: main flows and alternative flows |
+| [Use Case Classes](docs/use_case_classes.md) | The classes each use case uses, by layer |
+| [Data Structure](docs/data_structure.md) | Entities: fields, methods and invariants |
+| [Database Design](docs/database_design.md) | SQLite tables, keys and rules |
+| [Project Structure](docs/project_structure.md) | Every package and file |
+| [GUI Interaction Flow](docs/Irminsul_GUI_Interaction_Flow.docx) and [storyboard](docs/GUI_design/GUI.pdf) | Screens and how the user moves between them; screenshots in [`docs/GUI_design/Irminsul_storyboard_v2/`](docs/GUI_design/Irminsul_storyboard_v2/) |
+| [Sequence diagrams](docs/sequence_diagrams/) and [class diagrams](docs/uml/) | Design diagrams |
+
+### Third-party libraries
+
+JavaFX 21 (GUI), OpenAI Java SDK (LLM requests), sqlite-jdbc (storage), java-keyring (API key storage), commonmark-java (markdown to HTML), KaTeX (math in overviews and answers, bundled with the app) and JUnit 5 (tests).

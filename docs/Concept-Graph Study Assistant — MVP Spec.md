@@ -47,7 +47,7 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 
 | Area | Decision | ID |
 | --- | --- | --- |
-| GUI | JavaFX (approved by course staff); mostly AI-generated, which the syllabus allows | — |
+| GUI | JavaFX (approved by course staff) | — |
 | Build | JDK 21; Maven with the Maven Wrapper, so no Maven install is needed to build or run | — |
 | LLM access | OpenAI Java SDK with a configurable base URL, model and key; any OpenAI-compatible provider with JSON mode; the team tests with DeepSeek | N10 |
 | API key | Entered by the user in settings; stored, with the base URL and model, in the operating system's keyring (java-keyring); never shown again or logged | N1, N2 |
@@ -60,8 +60,8 @@ Every confirmed requirement is below, grouped by area; IDs in parentheses match 
 ### Engineering rules
 
 - The `LLMGateway` and `TopicRepository` sit behind interfaces, so JUnit tests use fakes and never call a real model.
-- Before GUI code is generated, the team writes the layer contracts (view models, controller methods) by hand. Generated views only read view models and call controllers.
-- Review checklist for generated views: no LLM, file or graph logic in the view; slow work off the JavaFX Application Thread; UI updates on the JavaFX Application Thread (`Platform.runLater`).
+- Before GUI code is written, the team writes the layer contracts (view models, controller methods) first. Views only read view models and call controllers.
+- Review checklist for views: no LLM, file or graph logic in the view; slow work off the JavaFX Application Thread; UI updates on the JavaFX Application Thread (`Platform.runLater`).
 
 ## Out of scope and future extensions
 

@@ -45,6 +45,11 @@ Irminsul/
 │   │   ├── SequenceDiagramUC7.svg
 │   │   ├── SequenceDiagramUC8.svg
 │   │   └── SequenceDiagramUC9.svg
+│   ├── uml/
+│   │   ├── architecture.mmd
+│   │   ├── architecture.svg
+│   │   ├── entities.mmd
+│   │   └── entities.svg
 │   ├── Concept-Graph Study Assistant — MVP Spec.md
 │   ├── data_structure.md
 │   ├── database_design.md
