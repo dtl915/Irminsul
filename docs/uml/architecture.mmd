@@ -1,0 +1,158 @@
+---
+title: Irminsul Clean Architecture, shown with UC-2 (Expand a Concept Node). The other use cases follow the same pattern.
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class ConceptActions {
+            <<JavaFX>>
+        }
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class ExpandNodeController {
+            -ExpandNodeInputBoundary interactor
+            +execute(String nodeId) void
+        }
+        class ExpandNodePresenter {
+            -TopicViewModel topicVm
+            -NodeDetailViewModel nodeDetailVm
+            -NoticeViewModel noticeVm
+            +prepareSuccessView(ExpandNodeOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareMissingSettingsView() void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class TopicViewModel
+        class NodeDetailViewModel
+        class NoticeViewModel
+    }
+
+    namespace use_case {
+        class ExpandNodeInputBoundary {
+            <<interface>>
+            +execute(ExpandNodeInputData inputData) void
+        }
+        class ExpandNodeInputData {
+            <<record>>
+            +String nodeId
+        }
+        class ExpandNodeInteractor {
+            -TopicRepository topicRepo
+            -LLMGateway llm
+            -ExpandNodeOutputBoundary presenter
+            +execute(ExpandNodeInputData inputData) void
+        }
+        class ExpandNodeOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(ExpandNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class LLMOutputBoundary {
+            <<interface>>
+            +prepareMissingSettingsView() void
+        }
+        class ExpandNodeOutputData {
+            <<record>>
+            +NodeDto node
+            +List~NodeDto~ newNodes
+            +List~EdgeDto~ newEdges
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class LLMGateway {
+            <<interface>>
+            +expand(Topic topic, String nodeId) ExpansionResult
+            +regenerate(ConceptContext context) String
+            +askQuestion(ConceptContext context, Conversation conversation, String question) String
+        }
+        class SettingsGateway {
+            <<interface>>
+            +saveSettings(ProviderSettings settings) void
+            +loadSettings() Optional~ProviderSettings~
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase sqliteDatabase
+        }
+        class OpenAiLlmGateway {
+            -ChatClient chat
+        }
+        class OpenAiChatClient {
+            -SettingsGateway settingsGateway
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class LocalSettingsGateway {
+            <<OS keyring>>
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addExpandNodeUseCase() AppBuilder
+            +addCreateTopicUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    ConceptActions --> ExpandNodeController : click on an unexpanded node
+    GraphView ..> TopicViewModel : observes
+    NodeDetailView ..> NodeDetailViewModel : observes
+
+    ExpandNodeController --> ExpandNodeInputBoundary
+    ExpandNodeController ..> ExpandNodeInputData : creates
+    ExpandNodeInteractor ..|> ExpandNodeInputBoundary
+    ExpandNodeInteractor --> ExpandNodeOutputBoundary
+    ExpandNodeInteractor --> TopicRepository
+    ExpandNodeInteractor --> LLMGateway
+    ExpandNodeInteractor ..> Topic : uses
+    ExpandNodeInteractor ..> ConceptNode : uses
+    ExpandNodeInteractor ..> ExpandNodeOutputData : creates
+    ExpandNodeOutputBoundary --|> LLMOutputBoundary
+    ExpandNodePresenter ..|> ExpandNodeOutputBoundary
+    ExpandNodePresenter --> TopicViewModel
+    ExpandNodePresenter --> NodeDetailViewModel
+    ExpandNodePresenter --> NoticeViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    NoticeViewModel --|> ViewModel
+
+    JdbcTopicRepository ..|> TopicRepository
+    OpenAiLlmGateway ..|> LLMGateway
+    OpenAiLlmGateway --> OpenAiChatClient
+    OpenAiChatClient --> SettingsGateway
+    LocalSettingsGateway ..|> SettingsGateway
+
+    AppBuilder ..> BackgroundUseCases : wraps each input boundary
+    AppBuilder ..> ExpandNodeInteractor : creates
+    AppBuilder ..> JdbcTopicRepository : creates
+    AppBuilder ..> OpenAiLlmGateway : creates
