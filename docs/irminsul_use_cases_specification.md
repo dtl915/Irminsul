@@ -539,7 +539,7 @@
 
 | Member | Assigned Use Cases | Count | Focus Area |
 | --- | --- | --- | --- |
-| **Member 1 (Kehan Li) — Concept Construction & Expansion** | UC-1, UC-2, UC-3, UC-4, UC-10 | 5 | Topic creation, one-level expansion (prerequisites + sub-concepts), viewing expanded nodes, overview regeneration, follow-up Q&A; `OpenAiLlmGateway` |
-| **Member 2 (Claire Xiang) — Curation & Storage** | UC-5, UC-6, UC-7, UC-12 | 4 | Renaming, manually adding children, connectivity-based deletion; the SQLite repositories and DAOs |
-| **Member 3 (Tianle Duan) — Progress, Conversation, Settings & Startup** | UC-8, UC-9, UC-11, UC-13, UC-14 | 5 | Mastery state toggling, node conversations, API settings, resuming saved topics, startup & single-instance lock; `AppBuilder` and the JavaFX views |
+| **Member 1 (Kehan Li) — Concept Construction & Expansion** | UC-1, UC-2, UC-3, UC-4, UC-10 | 5 | Topic creation, one-level expansion (prerequisites + sub-concepts), viewing expanded nodes, overview regeneration, follow-up Q&A; `OpenAiLlmGateway`; the node detail and conversation screens (`NodeDetailView`, `ConversationView`) |
+| **Member 2 (Claire Xiang) — Curation & Storage** | UC-5, UC-6, UC-7, UC-12 | 4 | Renaming, manually adding children, connectivity-based deletion; the SQLite repositories and DAOs; the graph screen (`GraphView`) |
+| **Member 3 (Tianle Duan) — Progress, Conversation, Settings & Startup** | UC-8, UC-9, UC-11, UC-13, UC-14 | 5 | Mastery state toggling, node conversations, API settings, resuming saved topics, startup & single-instance lock; `AppBuilder`, the main window, the launcher and the settings dialog |
 | **Shared / Co-led by all** | Entities + Segregated Gateway Interfaces + DTOs | — | Core domain model & autosave persistence foundation (UC-12) |
