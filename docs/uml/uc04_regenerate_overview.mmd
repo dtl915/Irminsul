@@ -1,0 +1,183 @@
+---
+title: UC-4 Regenerate a Concept's Overview (regenerate_overview), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            +regenerate(String nodeId) void
+            +isRegenerating(String nodeId) boolean
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class RegenerateOverviewController {
+            -RegenerateOverviewInputBoundary interactor
+            +execute(String nodeId) void
+        }
+        class RegenerateOverviewPresenter {
+            -NodeDetailViewModel nodeDetailVm
+            -TopicViewModel topicVm
+            -NoticeViewModel noticeVm
+            +prepareSuccessView(RegenerateOverviewOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareMissingSettingsView() void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class NodeDetailViewModel
+        class TopicViewModel
+        class NoticeViewModel
+    }
+
+    namespace use_case {
+        class RegenerateOverviewInputBoundary {
+            <<interface>>
+            +execute(RegenerateOverviewInputData inputData) void
+        }
+        class RegenerateOverviewInputData {
+            <<record>>
+            +String nodeId
+        }
+        class RegenerateOverviewInteractor {
+            -TopicRepository topicRepo
+            -LLMGateway llm
+            -ContextBuilder contextBuilder
+            -RegenerateOverviewOutputBoundary presenter
+            +execute(RegenerateOverviewInputData inputData) void
+        }
+        class RegenerateOverviewOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(RegenerateOverviewOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class LLMOutputBoundary {
+            <<interface>>
+            +prepareMissingSettingsView() void
+        }
+        class RegenerateOverviewOutputData {
+            <<record>>
+            +String nodeId
+            +String overview
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class LLMGateway {
+            <<interface>>
+            +expand(Topic topic, String nodeId) ExpansionResult
+            +regenerate(ConceptContext context) String
+            +askQuestion(ConceptContext context, Conversation conversation, String question) String
+        }
+        class ContextBuilder {
+            <<interface>>
+            +build(Topic topic, String nodeId) ConceptContext
+        }
+        class ChildTitlesContextBuilder
+        class ConceptContext {
+            <<record>>
+            +String title
+            +String overview
+            +List~String~ relatedTitles
+        }
+        class SettingsGateway {
+            <<interface>>
+            +saveSettings(ProviderSettings settings) void
+            +loadSettings() Optional~ProviderSettings~
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+        class OpenAiLlmGateway {
+            -ChatClient chat
+        }
+        class OpenAiChatClient {
+            -SettingsGateway settingsGateway
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class ChatClient {
+            <<interface>>
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class LocalSettingsGateway {
+            <<OS keyring>>
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addRegenerateOverviewUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> ConceptActions : menu item Regenerate Overview
+    NodeDetailView --> ConceptActions : menu item Regenerate Overview
+    ConceptActions --> RegenerateOverviewController
+    NodeDetailView ..> NodeDetailViewModel : observes
+    MainWindow ..> NoticeViewModel : observes, Open Settings banner
+    RegenerateOverviewController --> RegenerateOverviewInputBoundary
+    RegenerateOverviewController ..> RegenerateOverviewInputData : creates
+    RegenerateOverviewInteractor ..|> RegenerateOverviewInputBoundary
+    RegenerateOverviewInputBoundary ..> RegenerateOverviewInputData
+    RegenerateOverviewInteractor --> RegenerateOverviewOutputBoundary
+    RegenerateOverviewInteractor ..> RegenerateOverviewOutputData : creates
+    RegenerateOverviewOutputBoundary ..> RegenerateOverviewOutputData
+    RegenerateOverviewPresenter ..|> RegenerateOverviewOutputBoundary
+    RegenerateOverviewOutputBoundary --|> LLMOutputBoundary
+    RegenerateOverviewPresenter --> NodeDetailViewModel
+    RegenerateOverviewPresenter --> TopicViewModel
+    RegenerateOverviewPresenter --> NoticeViewModel
+    NodeDetailViewModel --|> ViewModel
+    TopicViewModel --|> ViewModel
+    NoticeViewModel --|> ViewModel
+    RegenerateOverviewInteractor --> TopicRepository
+    RegenerateOverviewInteractor --> LLMGateway
+    RegenerateOverviewInteractor --> ContextBuilder
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    OpenAiLlmGateway ..|> LLMGateway
+    OpenAiLlmGateway --> OpenAiChatClient
+    OpenAiChatClient ..|> ChatClient
+    OpenAiChatClient --> SettingsGateway
+    LocalSettingsGateway ..|> SettingsGateway
+    ChildTitlesContextBuilder ..|> ContextBuilder
+    ContextBuilder ..> Topic
+    ContextBuilder ..> ConceptContext
+    LLMGateway ..> ConceptContext
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> RegenerateOverviewInteractor : creates
+    AppBuilder ..> RegenerateOverviewController : creates
+    AppBuilder ..> RegenerateOverviewPresenter : creates

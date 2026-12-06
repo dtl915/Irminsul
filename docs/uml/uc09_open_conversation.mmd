@@ -1,0 +1,132 @@
+---
+title: UC-9 Open a Node Conversation (open_conversation), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            +openConversation(String nodeId) void
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+        class ConversationView {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class OpenConversationController {
+            -OpenConversationInputBoundary interactor
+            +execute(String nodeId) void
+        }
+        class OpenConversationPresenter {
+            -ConversationViewModel vm
+            +prepareSuccessView(OpenConversationOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class ConversationViewModel
+    }
+
+    namespace use_case {
+        class OpenConversationInputBoundary {
+            <<interface>>
+            +execute(OpenConversationInputData inputData) void
+        }
+        class OpenConversationInputData {
+            <<record>>
+            +String nodeId
+        }
+        class OpenConversationInteractor {
+            -ConversationRepository conversationRepo
+            -OpenConversationOutputBoundary presenter
+            +execute(OpenConversationInputData inputData) void
+        }
+        class OpenConversationOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(OpenConversationOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class OpenConversationOutputData {
+            <<record>>
+            +ConversationDto conversation
+        }
+        class ConversationRepository {
+            <<interface>>
+            +loadConversation(String nodeId) Conversation
+            +appendMessage(String nodeId, Message message) void
+        }
+        class ConversationDto {
+            <<record>>
+            +String nodeId
+            +List~MessageDto~ messages
+        }
+        class MessageDto {
+            <<record>>
+            +String role
+            +String content
+            +Instant timeStamp
+        }
+    }
+
+    namespace entity {
+        class Conversation
+        class Message
+    }
+
+    namespace data_access {
+        class JdbcConversationRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addOpenConversationUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> ConceptActions : menu item Ask a Question
+    NodeDetailView --> ConceptActions : menu item Ask a Question
+    ConceptActions --> MainWindow : openConversation(nodeId), through DialogHost
+    MainWindow --> OpenConversationController : shows the screen, then starts the use case
+    ConversationView ..> ConversationViewModel : observes
+    OpenConversationController --> OpenConversationInputBoundary
+    OpenConversationController ..> OpenConversationInputData : creates
+    OpenConversationInteractor ..|> OpenConversationInputBoundary
+    OpenConversationInputBoundary ..> OpenConversationInputData
+    OpenConversationInteractor --> OpenConversationOutputBoundary
+    OpenConversationInteractor ..> OpenConversationOutputData : creates
+    OpenConversationOutputBoundary ..> OpenConversationOutputData
+    OpenConversationPresenter ..|> OpenConversationOutputBoundary
+    OpenConversationPresenter --> ConversationViewModel
+    ConversationViewModel --|> ViewModel
+    OpenConversationInteractor --> ConversationRepository
+    JdbcConversationRepository ..|> ConversationRepository
+    ConversationRepository ..> Conversation
+    OpenConversationOutputData o-- ConversationDto
+    ConversationDto o-- MessageDto
+    Conversation o-- Message
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> OpenConversationInteractor : creates
+    AppBuilder ..> OpenConversationController : creates
+    AppBuilder ..> OpenConversationPresenter : creates

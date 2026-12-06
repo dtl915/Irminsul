@@ -1,0 +1,117 @@
+---
+title: UC-11 Configure API Settings (settings), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class SettingsDialog {
+            <<JavaFX>>
+            +open() void
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class SettingsController {
+            -SettingsInputBoundary interactor
+            +loadCurrent() void
+            +execute(String baseUrl, String modelName, String apiKey) void
+        }
+        class SettingsPresenter {
+            -SettingsViewModel vm
+            +prepareSuccessView(SettingsOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareCurrentSettingsView(SettingsOutputData outputData) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class SettingsViewModel
+    }
+
+    namespace use_case {
+        class SettingsInputBoundary {
+            <<interface>>
+            +execute(SettingsInputData inputData) void
+            +loadSettings() void
+        }
+        class SettingsInputData {
+            <<record>>
+            +String baseUrl
+            +String modelName
+            +String apiKey
+        }
+        class SettingsInteractor {
+            -SettingsGateway settingsGateway
+            -SettingsOutputBoundary presenter
+            +execute(SettingsInputData inputData) void
+            +loadSettings() void
+        }
+        class SettingsOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(SettingsOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareCurrentSettingsView(SettingsOutputData outputData) void
+        }
+        class SettingsOutputData {
+            <<record>>
+            +String baseUrl
+            +String modelName
+            +boolean hasApiKey
+        }
+        class SettingsGateway {
+            <<interface>>
+            +saveSettings(ProviderSettings settings) void
+            +loadSettings() Optional~ProviderSettings~
+        }
+        class ProviderSettings {
+            <<record>>
+            +String baseUrl
+            +String modelName
+            +String apiKey
+        }
+    }
+
+    namespace data_access {
+        class LocalSettingsGateway {
+            <<OS keyring>>
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addSettingsUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    MainWindow --> SettingsDialog : Settings button, or Open Settings on a notice, via DialogHost
+    SettingsDialog --> SettingsController : loadCurrent() on open, execute(...) on Save
+    SettingsDialog ..> SettingsViewModel : observes
+    SettingsController --> SettingsInputBoundary
+    SettingsController ..> SettingsInputData : creates
+    SettingsInteractor ..|> SettingsInputBoundary
+    SettingsInputBoundary ..> SettingsInputData
+    SettingsInteractor --> SettingsOutputBoundary
+    SettingsInteractor ..> SettingsOutputData : creates
+    SettingsOutputBoundary ..> SettingsOutputData
+    SettingsPresenter ..|> SettingsOutputBoundary
+    SettingsPresenter --> SettingsViewModel
+    SettingsViewModel --|> ViewModel
+    SettingsInteractor --> SettingsGateway
+    LocalSettingsGateway ..|> SettingsGateway
+    SettingsGateway ..> ProviderSettings
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> SettingsInteractor : creates
+    AppBuilder ..> SettingsController : creates
+    AppBuilder ..> SettingsPresenter : creates

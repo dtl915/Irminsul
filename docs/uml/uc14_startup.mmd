@@ -1,0 +1,136 @@
+---
+title: UC-14 Initialize Application Workspace & Manage Storage Locks (startup), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class IrminsulApp {
+            <<JavaFX>>
+            -StartupController startupController
+            +start(Stage stage) void
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+        class StartupView {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class StartupController {
+            -StartupInputBoundary interactor
+            +start() void
+            +shutdown() void
+        }
+        class StartupPresenter {
+            -StartupViewModel vm
+            +prepareSuccessView(StartupOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareInstanceExistView() void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class StartupViewModel
+    }
+
+    namespace use_case {
+        class StartupInputBoundary {
+            <<interface>>
+            +execute(StartupInputData inputData) void
+            +shutdown() void
+        }
+        class StartupInputData {
+            <<record>>
+        }
+        class StartupInteractor {
+            -StorageSession session
+            -TopicRepository topicRepo
+            -StartupOutputBoundary presenter
+            +execute(StartupInputData inputData) void
+            +shutdown() void
+        }
+        class StartupOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(StartupOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareInstanceExistView() void
+        }
+        class StartupOutputData {
+            <<record>>
+            +List~TopicSummary~ summaries
+        }
+        class StorageSession {
+            <<interface>>
+            +acquireInstanceLock() boolean
+            +releaseInstanceLock() void
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class TopicSummary {
+            <<record>>
+            +String id
+            +String name
+            +Instant updatedAt
+        }
+    }
+
+    namespace entity {
+        class Topic
+    }
+
+    namespace data_access {
+        class FileStorageSession {
+            -Path path
+        }
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addStartupUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    IrminsulApp --> StartupController : start() after the window is shown, shutdown() on close
+    MainWindow ..> StartupViewModel : observes, fatal error or instance-exists dialog
+    StartupView ..> StartupViewModel : observes, the topic list
+    StartupController --> StartupInputBoundary
+    StartupController ..> StartupInputData : creates
+    StartupInteractor ..|> StartupInputBoundary
+    StartupInputBoundary ..> StartupInputData
+    StartupInteractor --> StartupOutputBoundary
+    StartupInteractor ..> StartupOutputData : creates
+    StartupOutputBoundary ..> StartupOutputData
+    StartupPresenter ..|> StartupOutputBoundary
+    StartupPresenter --> StartupViewModel
+    StartupViewModel --|> ViewModel
+    StartupInteractor --> StorageSession
+    StartupInteractor --> TopicRepository
+    FileStorageSession ..|> StorageSession
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> TopicSummary
+    TopicRepository ..> Topic
+    StartupOutputData o-- TopicSummary
+    AppBuilder ..> BackgroundUseCases : does not wrap this input boundary
+    AppBuilder ..> StartupInteractor : creates
+    AppBuilder ..> StartupController : creates
+    AppBuilder ..> StartupPresenter : creates

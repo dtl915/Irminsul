@@ -1,0 +1,137 @@
+---
+title: UC-7 Delete a Concept Node (delete_node), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            +delete(String nodeId) void
+        }
+        class ConfirmDialog {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class DeleteNodeController {
+            -DeleteNodeInputBoundary interactor
+            +execute(String nodeId, Boolean confirmed) void
+        }
+        class DeleteNodePresenter {
+            -TopicViewModel topicViewModel
+            -NodeDetailViewModel nodeDetailViewModel
+            -ConversationViewModel conversationViewModel
+            +prepareSuccessView(DeleteNodeOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareConfirmationView(String targetNodeId, List~DeleteConfirmationData~ titlesToRemove) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class TopicViewModel
+        class NodeDetailViewModel
+        class ConversationViewModel
+    }
+
+    namespace use_case {
+        class DeleteNodeInputBoundary {
+            <<interface>>
+            +execute(DeleteNodeInputData inputData) void
+        }
+        class DeleteNodeInputData {
+            <<record>>
+            +String nodeId
+            +boolean confirmed
+        }
+        class DeleteNodeInteractor {
+            -TopicRepository repository
+            -DeleteNodeOutputBoundary presenter
+            +execute(DeleteNodeInputData inputData) void
+        }
+        class DeleteNodeOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(DeleteNodeOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareConfirmationView(String targetNodeId, List~DeleteConfirmationData~ nodesToRemove) void
+        }
+        class DeleteNodeOutputData {
+            <<record>>
+            +List~String~ removedNodeIds
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class DeleteConfirmationData {
+            <<record>>
+            +String nodeId
+            +String title
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addDeleteNodeUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> ConceptActions : menu item Delete
+    NodeDetailView --> ConceptActions : menu item Delete
+    ConceptActions --> DeleteNodeController : first with confirmed = false
+    ConceptActions ..> TopicViewModel : observes pendingDelete
+    ConceptActions --> ConfirmDialog : lists the nodes to remove, via DialogHost
+    ConfirmDialog ..> ConceptActions : Delete, so a second call with confirmed = true
+    GraphView ..> TopicViewModel : observes
+    DeleteNodeController --> DeleteNodeInputBoundary
+    DeleteNodeController ..> DeleteNodeInputData : creates
+    DeleteNodeInteractor ..|> DeleteNodeInputBoundary
+    DeleteNodeInputBoundary ..> DeleteNodeInputData
+    DeleteNodeInteractor --> DeleteNodeOutputBoundary
+    DeleteNodeInteractor ..> DeleteNodeOutputData : creates
+    DeleteNodeOutputBoundary ..> DeleteNodeOutputData
+    DeleteNodePresenter ..|> DeleteNodeOutputBoundary
+    DeleteNodePresenter --> TopicViewModel
+    DeleteNodePresenter --> NodeDetailViewModel
+    DeleteNodePresenter --> ConversationViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    ConversationViewModel --|> ViewModel
+    DeleteNodeInteractor --> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    DeleteNodeOutputBoundary ..> DeleteConfirmationData
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> DeleteNodeInteractor : creates
+    AppBuilder ..> DeleteNodeController : creates
+    AppBuilder ..> DeleteNodePresenter : creates

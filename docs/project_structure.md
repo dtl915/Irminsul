@@ -46,8 +46,9 @@ Irminsul/
 │   │   ├── SequenceDiagramUC8.svg
 │   │   └── SequenceDiagramUC9.svg
 │   ├── uml/
-│   │   ├── architecture.mmd
-│   │   ├── architecture.svg
+│   │   ├── uc01_create_topic.mmd … uc14_startup.mmd   (one .mmd and one .svg per use case)
+│   │   ├── gui.mmd, gui.svg
+│   │   ├── gui_navigation.mmd, gui_navigation.svg
 │   │   ├── entities.mmd
 │   │   └── entities.svg
 │   ├── Concept-Graph Study Assistant — MVP Spec.md

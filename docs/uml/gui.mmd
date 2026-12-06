@@ -1,0 +1,192 @@
+---
+title: Irminsul GUI (package view), with the controllers each view calls and the view models it observes
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class MainWindow {
+            <<JavaFX>>
+            -Screen current
+            +openNode(String nodeId) void
+            +openConversation(String nodeId) void
+            +askQuestion(String nodeId, String question) void
+            +showGraph() void
+            +openSettings() void
+            +showDialog(Region dialog) void
+            +closeDialog() void
+        }
+        class Screen {
+            <<enumeration>>
+            LAUNCHER
+            GRAPH
+            NODE_DETAIL
+            CONVERSATION
+        }
+        class DialogHost {
+            <<interface>>
+            +showDialog(Region dialog) void
+            +closeDialog() void
+            +openConversation(String nodeId) void
+            +askQuestion(String nodeId, String question) void
+        }
+        class StartupView {
+            <<JavaFX>>
+            +focusInput() void
+        }
+        class GraphView {
+            <<JavaFX>>
+            +setOnOpenNode(Consumer~String~ onOpenNode) void
+            +fit() void
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+            +setNode(String nodeId) void
+            +setOnBack(Runnable onBack) void
+            +setOnOpenNode(Consumer~String~ onOpenNode) void
+        }
+        class ConversationView {
+            <<JavaFX>>
+            +setNode(String nodeId) void
+            +setOnBack(Runnable onBack) void
+            +ask(String question) void
+            +focusInput() void
+        }
+        class SettingsDialog {
+            <<JavaFX>>
+            +open() void
+            +setOnSaved(Runnable onSaved) void
+            +setOnClose(Runnable onClose) void
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            -String expandingNodeId
+            -Set~String~ regenerating
+            +setHost(DialogHost host) void
+            +addListener(Listener listener) void
+            +expand(String nodeId) boolean
+            +regenerate(String nodeId) void
+            +toggleMastery(String nodeId) void
+            +rename(NodeDto node) void
+            +addChild(NodeDto parent) void
+            +delete(String nodeId) void
+            +openConversation(String nodeId) void
+            +askQuestion(String nodeId, String question) void
+        }
+        class Listener {
+            <<interface>>
+            +actionStarted() void
+            +busyChanged() void
+        }
+        class FreshError {
+            +isNew(Object state, String error) boolean
+            +forget() void
+        }
+    }
+
+    namespace view_components {
+        class MessageBanner
+        class ConfirmDialog
+        class TextInputDialog
+        class LoadingIndicator
+        class MarkdownView
+        class MarkdownRenderer
+        class GraphLayout
+        class Icons
+    }
+
+    namespace interface_adapter {
+        class StartupController
+        class CreateTopicController
+        class LoadTopicController
+        class OpenNodeController
+        class ExpandNodeController
+        class RegenerateOverviewController
+        class RenameNodeController
+        class AddChildNodeController
+        class DeleteNodeController
+        class ToggleMasteryController
+        class OpenConversationController
+        class AskQuestionController
+        class SettingsController
+        class NoticeController
+        class StartupViewModel
+        class TopicViewModel
+        class NodeDetailViewModel
+        class ConversationViewModel
+        class SettingsViewModel
+        class NoticeViewModel
+    }
+
+    namespace app {
+        class IrminsulApp
+        class AppBuilder
+    }
+
+    IrminsulApp --> AppBuilder : builds the app
+    IrminsulApp --> StartupController : start() and shutdown()
+    AppBuilder ..> MainWindow : creates and wires the views
+    MainWindow ..|> DialogHost
+    ConceptActions --> DialogHost : host
+    Listener ..> ConceptActions : nested in
+    MainWindow *-- Screen
+    MainWindow *-- StartupView : screen LAUNCHER
+    MainWindow *-- GraphView : screen GRAPH
+    MainWindow *-- NodeDetailView : screen NODE_DETAIL
+    MainWindow *-- ConversationView : screen CONVERSATION
+    MainWindow *-- SettingsDialog
+    GraphView --> ConceptActions
+    NodeDetailView --> ConceptActions
+    GraphView ..> Listener
+    NodeDetailView ..> Listener
+    GraphView *-- FreshError
+    NodeDetailView *-- FreshError
+
+    MainWindow --> LoadTopicController : topic clicked in the sidebar (UC-13)
+    MainWindow --> OpenNodeController : openNode (UC-3)
+    MainWindow --> OpenConversationController : openConversation (UC-9)
+    MainWindow --> NoticeController : dismiss the notice
+    StartupView --> CreateTopicController : typed concept (UC-1)
+    ConceptActions --> ExpandNodeController : UC-2
+    ConceptActions --> RegenerateOverviewController : UC-4
+    ConceptActions --> RenameNodeController : UC-5
+    ConceptActions --> AddChildNodeController : UC-6
+    ConceptActions --> DeleteNodeController : UC-7
+    ConceptActions --> ToggleMasteryController : UC-8
+    ConversationView --> AskQuestionController : UC-10
+    SettingsDialog --> SettingsController : UC-11
+
+    MainWindow ..> StartupViewModel : observes
+    MainWindow ..> TopicViewModel : observes
+    MainWindow ..> NodeDetailViewModel : observes
+    MainWindow ..> ConversationViewModel : observes
+    MainWindow ..> NoticeViewModel : observes
+    StartupView ..> StartupViewModel : observes
+    StartupView ..> NoticeViewModel : observes
+    GraphView ..> TopicViewModel : observes
+    GraphView ..> NodeDetailViewModel : observes
+    NodeDetailView ..> NodeDetailViewModel : observes
+    NodeDetailView ..> TopicViewModel : observes
+    ConversationView ..> ConversationViewModel : observes
+    ConversationView ..> TopicViewModel : observes
+    ConversationView ..> NoticeViewModel : observes
+    SettingsDialog ..> SettingsViewModel : observes
+    ConceptActions ..> TopicViewModel : observes pendingDelete and errors
+    NoticeController --> NoticeViewModel
+
+    ConceptActions ..> ConfirmDialog : delete confirmation
+    ConceptActions ..> TextInputDialog : rename and add child
+    MainWindow ..> ConfirmDialog : fatal error
+    MainWindow ..> MessageBanner : notice, error and success banners
+    GraphView ..> MessageBanner
+    NodeDetailView ..> MessageBanner
+    ConversationView ..> MessageBanner
+    SettingsDialog ..> MessageBanner
+    GraphView ..> GraphLayout : places the cards
+    NodeDetailView ..> MarkdownView : overview
+    ConversationView ..> MarkdownView : thread
+    MarkdownView ..> MarkdownRenderer
+    StartupView ..> LoadingIndicator
+    NodeDetailView ..> LoadingIndicator
+    MainWindow ..> Icons
+    GraphView ..> Icons

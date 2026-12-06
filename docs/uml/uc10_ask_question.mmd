@@ -1,0 +1,202 @@
+---
+title: UC-10 Ask a Follow-up Question (ask_question), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+        class ConversationView {
+            <<JavaFX>>
+            +ask(String question) void
+        }
+    }
+
+    namespace interface_adapter {
+        class AskQuestionController {
+            -AskQuestionInputBoundary interactor
+            +execute(String nodeId, String questionText) void
+        }
+        class AskQuestionPresenter {
+            -ConversationViewModel conversationVm
+            -NoticeViewModel noticeVm
+            +prepareSuccessView(AskQuestionOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareMissingSettingsView() void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class ConversationViewModel
+        class NoticeViewModel
+    }
+
+    namespace use_case {
+        class AskQuestionInputBoundary {
+            <<interface>>
+            +execute(AskQuestionInputData inputData) void
+        }
+        class AskQuestionInputData {
+            <<record>>
+            +String nodeId
+            +String questionText
+        }
+        class AskQuestionInteractor {
+            -TopicRepository topicRepo
+            -ConversationRepository conversationRepo
+            -LLMGateway llm
+            -ContextBuilder contextBuilder
+            -AskQuestionOutputBoundary presenter
+            -Clock clock
+            +execute(AskQuestionInputData inputData) void
+        }
+        class AskQuestionOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(AskQuestionOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class LLMOutputBoundary {
+            <<interface>>
+            +prepareMissingSettingsView() void
+        }
+        class AskQuestionOutputData {
+            <<record>>
+            +String nodeId
+            +MessageDto question
+            +MessageDto answer
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class ConversationRepository {
+            <<interface>>
+            +loadConversation(String nodeId) Conversation
+            +appendMessage(String nodeId, Message message) void
+        }
+        class LLMGateway {
+            <<interface>>
+            +expand(Topic topic, String nodeId) ExpansionResult
+            +regenerate(ConceptContext context) String
+            +askQuestion(ConceptContext context, Conversation conversation, String question) String
+        }
+        class ContextBuilder {
+            <<interface>>
+            +build(Topic topic, String nodeId) ConceptContext
+        }
+        class TitleOverviewContextBuilder
+        class MessageDto {
+            <<record>>
+            +String role
+            +String content
+            +Instant timeStamp
+        }
+        class ConceptContext {
+            <<record>>
+            +String title
+            +String overview
+            +List~String~ relatedTitles
+        }
+        class SettingsGateway {
+            <<interface>>
+            +saveSettings(ProviderSettings settings) void
+            +loadSettings() Optional~ProviderSettings~
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+        class Conversation
+        class Message
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+        class JdbcConversationRepository {
+            -SqliteDatabase database
+        }
+        class OpenAiLlmGateway {
+            -ChatClient chat
+        }
+        class OpenAiChatClient {
+            -SettingsGateway settingsGateway
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class ChatClient {
+            <<interface>>
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class LocalSettingsGateway {
+            <<OS keyring>>
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addAskQuestionUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    NodeDetailView --> MainWindow : question typed in the ask box, askQuestion(nodeId, question)
+    MainWindow --> ConversationView : shows it, then ask(question)
+    ConversationView --> AskQuestionController : the question typed
+    ConversationView ..> ConversationViewModel : observes
+    MainWindow ..> NoticeViewModel : observes, Open Settings banner
+    AskQuestionController --> AskQuestionInputBoundary
+    AskQuestionController ..> AskQuestionInputData : creates
+    AskQuestionInteractor ..|> AskQuestionInputBoundary
+    AskQuestionInputBoundary ..> AskQuestionInputData
+    AskQuestionInteractor --> AskQuestionOutputBoundary
+    AskQuestionInteractor ..> AskQuestionOutputData : creates
+    AskQuestionOutputBoundary ..> AskQuestionOutputData
+    AskQuestionPresenter ..|> AskQuestionOutputBoundary
+    AskQuestionOutputBoundary --|> LLMOutputBoundary
+    AskQuestionPresenter --> ConversationViewModel
+    AskQuestionPresenter --> NoticeViewModel
+    ConversationViewModel --|> ViewModel
+    NoticeViewModel --|> ViewModel
+    AskQuestionInteractor --> TopicRepository
+    AskQuestionInteractor --> ConversationRepository
+    AskQuestionInteractor --> LLMGateway
+    AskQuestionInteractor --> ContextBuilder
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    JdbcConversationRepository ..|> ConversationRepository
+    ConversationRepository ..> Conversation
+    OpenAiLlmGateway ..|> LLMGateway
+    OpenAiLlmGateway --> OpenAiChatClient
+    OpenAiChatClient ..|> ChatClient
+    OpenAiChatClient --> SettingsGateway
+    LocalSettingsGateway ..|> SettingsGateway
+    TitleOverviewContextBuilder ..|> ContextBuilder
+    ContextBuilder ..> Topic
+    ContextBuilder ..> ConceptContext
+    LLMGateway ..> ConceptContext
+    LLMGateway ..> Conversation
+    AskQuestionOutputData o-- MessageDto
+    AskQuestionInteractor ..> Message : creates
+    Conversation o-- Message
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> AskQuestionInteractor : creates
+    AppBuilder ..> AskQuestionController : creates
+    AppBuilder ..> AskQuestionPresenter : creates
