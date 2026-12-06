@@ -28,15 +28,15 @@ Structure
 * addPrereq(String nodeId, ConceptNode prereq): registers prereq and adds the edge from prereq to nodeId. Throws if nodeId does not exist or prereq's ID is already present.
 * addChild(String nodeId, ConceptNode child): registers child and adds the edge node from nodeId to child. Same check as addPrereq.
 * addNode(ConceptNode node) becomes private helper
-* addEdge(String parentId, String childId): Verifies both nodes exist, rejects duplicates and self-edges, ensures no cycle is created, then adds the edge. Throws CycleException with a message (G4). This becomes private helper.
+* addEdge(String parentId, String childId): Verifies both nodes exist, rejects duplicates and self-edges, ensures no cycle is created, then adds the edge. Throws IllegalArgumentException with a message if it would create a cycle (G4). This becomes private helper.
 * isCyclic (String parentId, String childId): Adding parent child edge creates a cycle when parentId is reachable from childId following edges downward.  
 * getChildren(String nodeId): direct children in insertion order.  
-* getParents(String nodeId): direct parents for DAG-correct deletion.
+* getPrereqs(String nodeId): direct parents (prerequisites) in insertion order.
 
 Deletion
 
-* deleteNodeImpact(String nodeId): return the set of node IDs that would be removed if that node is deleted, including the node itself and every node that is no longer connected to the root once the node and its edges are removed. Connection is checked ignoring edge direction. Throw if node is the root or doesn’t exist.  
-* removeNode(String nodeId): call deleteNodeImpact and removes every returned node and every edge touching them. 
+* getDeleteNodeImpact(String nodeId): return the list of nodes that would be removed if that node is deleted, including the node itself and every node that is no longer connected to the root once the node and its edges are removed. Connection is checked ignoring edge direction. Throw if node is the root or doesn’t exist.  
+* removeNode(String nodeId): call getDeleteNodeImpact and removes every returned node and every edge touching them. 
 
 Other
 
@@ -65,7 +65,7 @@ Instance variables
 | id | final String | UUID string, generated at creation, never changes.  |
 | title  | String | The concept's name, never blank. |
 | overview  | String | Empty string "" until the first decomposition fills it, so it is never null.  |
-| state  | ProgressState (enum) | UNVISITED \-\> VISITED \-\> MASTERED, starting as UNVISITED, never null |
+| state  | States (nested enum) | UNVISITED \-\> VISITED \-\> MASTERED, starting as UNVISITED, never null |
 | expanded | boolean | True once LLM expansion completes. Only ever goes false to true. |
 
 Methods
@@ -73,7 +73,7 @@ Methods
 Construction
 
 * ConceptNode(String title): generates id, sets state \= UNVISITED, expanded \= false, overview \= ""  
-* ConceptNode(String id, String title, String overview, ProgressState state, boolean expanded): for reconstituting a node loaded from SQLite, keeping its saved ID and values.
+* ConceptNode(String id, String title, String overview, States state, boolean expanded): for reconstituting a node loaded from SQLite, keeping its saved ID and values.
 
 Getters
 
@@ -81,8 +81,9 @@ getId(), getTitle(), getOverview(), getState(), isExpanded()
 
 State progress
 
-* markVisited(): UNVISITED \-\> VISITED. Does nothing if already VISITED or MASTERED. Called automatically when a node is opened.  
-* markMastered(): MASTERED \-\> VISITED; otherwise \-\> MASTERED. Affects only this node. 
+* markVisited(): sets VISITED, even if the node was MASTERED. Called automatically when an UNVISITED node is opened or expanded, and to unmark a MASTERED node (UC-8).  
+* markMastered(): sets MASTERED, from UNVISITED or VISITED. Affects only this node. The toggle itself (MASTERED \-\> VISITED, otherwise \-\> MASTERED) is decided in ToggleMasteryInteractor.  
+* setState(States state): restores a saved state, e.g. when a save fails. 
 
 Content
 
@@ -217,9 +218,9 @@ Adding messages
 
 * addMessage(Role role, String content, Instant timestamp): rejects null or blank content, then appends new Message(role, content, timestamp). The entity stamps the time itself. 
 
-Context for the LLM (optional)
+Context for the LLM
 
-* getRecentMessages(int n): returns the last n messages. Handy later for context-window limits, so the interactor can send only recent history. 
+* The entity has no getRecentMessages: OpenAiLlmGateway keeps only the most recent messages, up to about 24,000 characters (N7), when it sends a question. 
 
 Invariants
 
