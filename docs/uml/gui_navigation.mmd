@@ -1,0 +1,23 @@
+---
+title: Irminsul screen navigation. MainWindow alone decides which screen is shown.
+---
+stateDiagram-v2
+    direction LR
+    [*] --> Launcher : app start (UC-14 lists the topics)
+    Launcher --> Graph : UC-1 create succeeds, or UC-13 load succeeds
+    Graph --> Graph : UC-2 expand, UC-4 to UC-8 on a concept
+    Graph --> NodeDetail : click an expanded concept (UC-3)
+    Graph --> Conversation : Ask a Question (UC-9)
+    NodeDetail --> NodeDetail : click a related concept (UC-3), UC-4 to UC-8
+    NodeDetail --> Graph : back, or the open concept is deleted
+    NodeDetail --> Conversation : Ask a Question (UC-9), or a question typed (UC-9, then UC-10)
+    Conversation --> Conversation : UC-10 asks a follow-up question
+    Conversation --> Graph : back, or its concept is deleted
+    Graph --> Launcher : New Topic in the sidebar
+    NodeDetail --> Launcher : New Topic in the sidebar
+    Conversation --> Launcher : New Topic in the sidebar
+    Graph --> Graph : topic clicked in the sidebar (UC-13)
+    note right of Launcher
+        Settings (UC-11) is a dialog over the current screen, not a screen.
+        A fatal startup error (UC-14) shows an OK dialog, then the app exits.
+    end note

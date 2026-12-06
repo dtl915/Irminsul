@@ -1,0 +1,145 @@
+---
+title: UC-13 Load a Saved Topic (load_topic), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class MainWindow {
+            <<JavaFX>>
+        }
+        class GraphView {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class LoadTopicController {
+            -LoadTopicInputBoundary interactor
+            +execute(String topicId) void
+        }
+        class LoadTopicPresenter {
+            -StartupViewModel startupVm
+            -TopicViewModel topicVm
+            -NodeDetailViewModel nodeVm
+            -ConversationViewModel conversationVm
+            +prepareSuccessView(LoadTopicOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class StartupViewModel
+        class TopicViewModel
+        class NodeDetailViewModel
+        class ConversationViewModel
+    }
+
+    namespace use_case {
+        class LoadTopicInputBoundary {
+            <<interface>>
+            +execute(LoadTopicInputData inputData) void
+        }
+        class LoadTopicInputData {
+            <<record>>
+            +String topicId
+        }
+        class LoadTopicInteractor {
+            -TopicRepository topicRepo
+            -LoadTopicOutputBoundary presenter
+            +execute(LoadTopicInputData inputData) void
+        }
+        class LoadTopicOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(LoadTopicOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class LoadTopicOutputData {
+            <<record>>
+            +TopicDto topic
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class TopicDto {
+            <<record>>
+            +String topicId
+            +String rootNodeId
+            +List~NodeDto~ nodes
+            +List~EdgeDto~ edges
+        }
+        class NodeDto {
+            <<record>>
+            +String nodeId
+            +String title
+            +String overview
+            +String state
+            +boolean expanded
+        }
+        class EdgeDto {
+            <<record>>
+            +String fromNodeId
+            +String toNodeId
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addLoadTopicUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    MainWindow --> LoadTopicController : a topic clicked in the sidebar
+    MainWindow ..> StartupViewModel : observes
+    MainWindow ..> TopicViewModel : observes, shows the graph
+    GraphView ..> TopicViewModel : observes
+    LoadTopicController --> LoadTopicInputBoundary
+    LoadTopicController ..> LoadTopicInputData : creates
+    LoadTopicInteractor ..|> LoadTopicInputBoundary
+    LoadTopicInputBoundary ..> LoadTopicInputData
+    LoadTopicInteractor --> LoadTopicOutputBoundary
+    LoadTopicInteractor ..> LoadTopicOutputData : creates
+    LoadTopicOutputBoundary ..> LoadTopicOutputData
+    LoadTopicPresenter ..|> LoadTopicOutputBoundary
+    LoadTopicPresenter --> StartupViewModel
+    LoadTopicPresenter --> TopicViewModel
+    LoadTopicPresenter --> NodeDetailViewModel
+    LoadTopicPresenter --> ConversationViewModel
+    StartupViewModel --|> ViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    ConversationViewModel --|> ViewModel
+    LoadTopicInteractor --> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    LoadTopicOutputData o-- TopicDto
+    TopicDto o-- NodeDto
+    TopicDto o-- EdgeDto
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> LoadTopicInteractor : creates
+    AppBuilder ..> LoadTopicController : creates
+    AppBuilder ..> LoadTopicPresenter : creates

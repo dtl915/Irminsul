@@ -1,0 +1,140 @@
+---
+title: UC-6 Manually Add a Child Concept (add_child_node), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            +addChild(NodeDto parent) void
+        }
+        class TextInputDialog {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class AddChildNodeController {
+            -AddChildNodeInputBoundary interactor
+            +execute(String parentId, String childTitle) void
+        }
+        class AddChildNodePresenter {
+            -TopicViewModel topicViewModel
+            -NodeDetailViewModel nodeDetailViewModel
+            +prepareSuccessView(AddChildNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class TopicViewModel
+        class NodeDetailViewModel
+    }
+
+    namespace use_case {
+        class AddChildNodeInputBoundary {
+            <<interface>>
+            +execute(AddChildNodeInputData inputData) void
+        }
+        class AddChildNodeInputData {
+            <<record>>
+            +String parentId
+            +String childTitle
+        }
+        class AddChildNodeInteractor {
+            -TopicRepository repository
+            -AddChildNodeOutputBoundary presenter
+            +execute(AddChildNodeInputData inputData) void
+        }
+        class AddChildNodeOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(AddChildNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class AddChildNodeOutputData {
+            <<record>>
+            +NodeDto newNode
+            +EdgeDto newEdge
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class NodeDto {
+            <<record>>
+            +String nodeId
+            +String title
+            +String overview
+            +String state
+            +boolean expanded
+        }
+        class EdgeDto {
+            <<record>>
+            +String fromNodeId
+            +String toNodeId
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addAddChildNodeUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> ConceptActions : menu item Add Child Concept
+    NodeDetailView --> ConceptActions : menu item Add Child Concept
+    ConceptActions --> TextInputDialog : asks for the title, via DialogHost
+    ConceptActions --> AddChildNodeController
+    GraphView ..> TopicViewModel : observes
+    NodeDetailView ..> NodeDetailViewModel : observes
+    AddChildNodeController --> AddChildNodeInputBoundary
+    AddChildNodeController ..> AddChildNodeInputData : creates
+    AddChildNodeInteractor ..|> AddChildNodeInputBoundary
+    AddChildNodeInputBoundary ..> AddChildNodeInputData
+    AddChildNodeInteractor --> AddChildNodeOutputBoundary
+    AddChildNodeInteractor ..> AddChildNodeOutputData : creates
+    AddChildNodeOutputBoundary ..> AddChildNodeOutputData
+    AddChildNodePresenter ..|> AddChildNodeOutputBoundary
+    AddChildNodePresenter --> TopicViewModel
+    AddChildNodePresenter --> NodeDetailViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    AddChildNodeInteractor --> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    AddChildNodeOutputData o-- NodeDto
+    AddChildNodeOutputData o-- EdgeDto
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> AddChildNodeInteractor : creates
+    AppBuilder ..> AddChildNodeController : creates
+    AppBuilder ..> AddChildNodePresenter : creates

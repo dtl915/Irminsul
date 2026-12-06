@@ -1,0 +1,201 @@
+---
+title: UC-1 Create a New Topic from a Root Concept (create_topic), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class StartupView {
+            <<JavaFX>>
+        }
+        class GraphView {
+            <<JavaFX>>
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class CreateTopicController {
+            -CreateTopicInputBoundary interactor
+            +execute(String title) void
+        }
+        class CreateTopicPresenter {
+            -TopicViewModel topicVm
+            -NodeDetailViewModel nodeDetailVm
+            -ConversationViewModel conversationVm
+            -StartupViewModel startupVm
+            -NoticeViewModel noticeVm
+            +prepareSuccessView(CreateTopicOutputData outputData) void
+            +prepareFailView(String message) void
+            +prepareMissingSettingsView() void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class TopicViewModel
+        class NodeDetailViewModel
+        class ConversationViewModel
+        class StartupViewModel
+        class NoticeViewModel
+    }
+
+    namespace use_case {
+        class CreateTopicInputBoundary {
+            <<interface>>
+            +execute(CreateTopicInputData inputData) void
+        }
+        class CreateTopicInputData {
+            <<record>>
+            +String title
+        }
+        class CreateTopicInteractor {
+            -TopicRepository topicRepo
+            -LLMGateway llm
+            -CreateTopicOutputBoundary presenter
+            +execute(CreateTopicInputData inputData) void
+        }
+        class CreateTopicOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(CreateTopicOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class LLMOutputBoundary {
+            <<interface>>
+            +prepareMissingSettingsView() void
+        }
+        class CreateTopicOutputData {
+            <<record>>
+            +TopicDto topic
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class LLMGateway {
+            <<interface>>
+            +expand(Topic topic, String nodeId) ExpansionResult
+            +regenerate(ConceptContext context) String
+            +askQuestion(ConceptContext context, Conversation conversation, String question) String
+        }
+        class TopicDto {
+            <<record>>
+            +String topicId
+            +String rootNodeId
+            +List~NodeDto~ nodes
+            +List~EdgeDto~ edges
+        }
+        class NodeDto {
+            <<record>>
+            +String nodeId
+            +String title
+            +String overview
+            +String state
+            +boolean expanded
+        }
+        class EdgeDto {
+            <<record>>
+            +String fromNodeId
+            +String toNodeId
+        }
+        class ExpansionResult {
+            <<record>>
+            +String overview
+            +List~String~ prereqs
+            +List~String~ children
+        }
+        class SettingsGateway {
+            <<interface>>
+            +saveSettings(ProviderSettings settings) void
+            +loadSettings() Optional~ProviderSettings~
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+        class OpenAiLlmGateway {
+            -ChatClient chat
+        }
+        class OpenAiChatClient {
+            -SettingsGateway settingsGateway
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class ChatClient {
+            <<interface>>
+            +complete(List~ChatMessage~ messages, boolean jsonOutput) String
+        }
+        class LocalSettingsGateway {
+            <<OS keyring>>
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addCreateTopicUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    StartupView --> CreateTopicController : the typed concept
+    StartupView ..> StartupViewModel : observes
+    GraphView ..> TopicViewModel : observes
+    MainWindow ..> TopicViewModel : observes, shows the graph
+    MainWindow ..> NoticeViewModel : observes
+    CreateTopicController --> CreateTopicInputBoundary
+    CreateTopicController ..> CreateTopicInputData : creates
+    CreateTopicInteractor ..|> CreateTopicInputBoundary
+    CreateTopicInputBoundary ..> CreateTopicInputData
+    CreateTopicInteractor --> CreateTopicOutputBoundary
+    CreateTopicInteractor ..> CreateTopicOutputData : creates
+    CreateTopicOutputBoundary ..> CreateTopicOutputData
+    CreateTopicPresenter ..|> CreateTopicOutputBoundary
+    CreateTopicOutputBoundary --|> LLMOutputBoundary
+    CreateTopicPresenter --> TopicViewModel
+    CreateTopicPresenter --> NodeDetailViewModel
+    CreateTopicPresenter --> ConversationViewModel
+    CreateTopicPresenter --> StartupViewModel
+    CreateTopicPresenter --> NoticeViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    ConversationViewModel --|> ViewModel
+    StartupViewModel --|> ViewModel
+    NoticeViewModel --|> ViewModel
+    CreateTopicInteractor --> TopicRepository
+    CreateTopicInteractor --> LLMGateway
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    OpenAiLlmGateway ..|> LLMGateway
+    OpenAiLlmGateway --> OpenAiChatClient
+    OpenAiChatClient ..|> ChatClient
+    OpenAiChatClient --> SettingsGateway
+    LocalSettingsGateway ..|> SettingsGateway
+    CreateTopicOutputData o-- TopicDto
+    TopicDto o-- NodeDto
+    TopicDto o-- EdgeDto
+    LLMGateway ..> Topic
+    LLMGateway ..> ExpansionResult
+    CreateTopicInteractor ..> Topic : creates
+    CreateTopicInteractor ..> ConceptNode : creates the root
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> CreateTopicInteractor : creates
+    AppBuilder ..> CreateTopicController : creates
+    AppBuilder ..> CreateTopicPresenter : creates

@@ -168,7 +168,9 @@ Generated from the code. The Mermaid sources are in [`docs/uml/`](docs/uml/).
 
 **Clean Architecture layers**, shown with UC-2 (Expand a Concept Node). Every other use case has the same shape: a controller calls an input boundary, the interactor works on the entities through gateway interfaces, and a presenter updates the view models that the JavaFX views observe.
 
-![Architecture class diagram](docs/uml/architecture.svg)
+![Architecture class diagram](docs/uml/uc02_expand_node.svg)
+
+**The other use cases and the GUI** have the same diagram in [`docs/uml/`](docs/uml/), (`uc01_create_topic` … `uc14_startup`, one per use case, as `.mmd` sources and `.svg` renders). [`gui.mmd`](docs/uml/gui.mmd) shows the views, the controllers each one calls and the view models it observes, and [`gui_navigation.mmd`](docs/uml/gui_navigation.mmd) shows which screen follows which.
 
 The dependency rule holds throughout: `entity` imports only the JDK, `use_case` imports only `entity`, and no inner layer imports an outer one. `app/AppBuilder` is the only class that knows every layer; it wires the use cases together and wraps each input boundary in `BackgroundUseCases`, a proxy that runs the use case on one background thread.
 

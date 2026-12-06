@@ -1,0 +1,130 @@
+---
+title: UC-3 Open an Expanded Concept Node (open_node), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class MainWindow {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class OpenNodeController {
+            -OpenNodeInputBoundary interactor
+            +execute(String nodeId) void
+        }
+        class OpenNodePresenter {
+            -NodeDetailViewModel nodeDetailVm
+            -TopicViewModel topicVm
+            +prepareSuccessView(OpenNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class NodeDetailViewModel
+        class TopicViewModel
+    }
+
+    namespace use_case {
+        class OpenNodeInputBoundary {
+            <<interface>>
+            +execute(OpenNodeInputData inputData) void
+        }
+        class OpenNodeInputData {
+            <<record>>
+            +String nodeId
+        }
+        class OpenNodeInteractor {
+            -TopicRepository topicRepo
+            -OpenNodeOutputBoundary presenter
+            +execute(OpenNodeInputData inputData) void
+        }
+        class OpenNodeOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(OpenNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class OpenNodeOutputData {
+            <<record>>
+            +NodeDto node
+            +List~NodeDto~ prereqs
+            +List~NodeDto~ children
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class NodeDto {
+            <<record>>
+            +String nodeId
+            +String title
+            +String overview
+            +String state
+            +boolean expanded
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addOpenNodeUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> MainWindow : click on an expanded node, openNode(nodeId)
+    NodeDetailView --> MainWindow : click on a related concept chip, openNode(nodeId)
+    MainWindow --> OpenNodeController : shows the screen, then starts the use case
+    NodeDetailView ..> NodeDetailViewModel : observes
+    NodeDetailView ..> TopicViewModel : observes
+    GraphView ..> TopicViewModel : observes
+    OpenNodeController --> OpenNodeInputBoundary
+    OpenNodeController ..> OpenNodeInputData : creates
+    OpenNodeInteractor ..|> OpenNodeInputBoundary
+    OpenNodeInputBoundary ..> OpenNodeInputData
+    OpenNodeInteractor --> OpenNodeOutputBoundary
+    OpenNodeInteractor ..> OpenNodeOutputData : creates
+    OpenNodeOutputBoundary ..> OpenNodeOutputData
+    OpenNodePresenter ..|> OpenNodeOutputBoundary
+    OpenNodePresenter --> NodeDetailViewModel
+    OpenNodePresenter --> TopicViewModel
+    NodeDetailViewModel --|> ViewModel
+    TopicViewModel --|> ViewModel
+    OpenNodeInteractor --> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    OpenNodeOutputData o-- NodeDto
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> OpenNodeInteractor : creates
+    AppBuilder ..> OpenNodeController : creates
+    AppBuilder ..> OpenNodePresenter : creates

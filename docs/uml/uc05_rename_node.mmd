@@ -1,0 +1,133 @@
+---
+title: UC-5 Rename a Concept Node (rename_node), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            +rename(NodeDto node) void
+        }
+        class TextInputDialog {
+            <<JavaFX>>
+        }
+    }
+
+    namespace interface_adapter {
+        class RenameNodeController {
+            -RenameNodeInputBoundary interactor
+            +execute(String nodeId, String newTitle) void
+        }
+        class RenameNodePresenter {
+            -TopicViewModel topicViewModel
+            -NodeDetailViewModel nodeDetailViewModel
+            +prepareSuccessView(RenameNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class TopicViewModel
+        class NodeDetailViewModel
+    }
+
+    namespace use_case {
+        class RenameNodeInputBoundary {
+            <<interface>>
+            +execute(RenameNodeInputData inputData) void
+        }
+        class RenameNodeInputData {
+            <<record>>
+            +String nodeId
+            +String newTitle
+        }
+        class RenameNodeInteractor {
+            -TopicRepository repository
+            -RenameNodeOutputBoundary presenter
+            +execute(RenameNodeInputData inputData) void
+        }
+        class RenameNodeOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(RenameNodeOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class RenameNodeOutputData {
+            <<record>>
+            +NodeDto node
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+        class NodeDto {
+            <<record>>
+            +String nodeId
+            +String title
+            +String overview
+            +String state
+            +boolean expanded
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addRenameNodeUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> ConceptActions : menu item Rename
+    NodeDetailView --> ConceptActions : menu item Rename
+    ConceptActions --> TextInputDialog : asks for the new title, via DialogHost
+    ConceptActions --> RenameNodeController
+    GraphView ..> TopicViewModel : observes
+    NodeDetailView ..> NodeDetailViewModel : observes
+    RenameNodeController --> RenameNodeInputBoundary
+    RenameNodeController ..> RenameNodeInputData : creates
+    RenameNodeInteractor ..|> RenameNodeInputBoundary
+    RenameNodeInputBoundary ..> RenameNodeInputData
+    RenameNodeInteractor --> RenameNodeOutputBoundary
+    RenameNodeInteractor ..> RenameNodeOutputData : creates
+    RenameNodeOutputBoundary ..> RenameNodeOutputData
+    RenameNodePresenter ..|> RenameNodeOutputBoundary
+    RenameNodePresenter --> TopicViewModel
+    RenameNodePresenter --> NodeDetailViewModel
+    TopicViewModel --|> ViewModel
+    NodeDetailViewModel --|> ViewModel
+    RenameNodeInteractor --> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    RenameNodeOutputData o-- NodeDto
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> RenameNodeInteractor : creates
+    AppBuilder ..> RenameNodeController : creates
+    AppBuilder ..> RenameNodePresenter : creates

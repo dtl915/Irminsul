@@ -1,0 +1,120 @@
+---
+title: UC-8 Toggle Mastery of a Concept Node (toggle_mastery), in the same layout as the UC-2 diagram
+---
+classDiagram
+    direction LR
+
+    namespace view {
+        class GraphView {
+            <<JavaFX>>
+        }
+        class NodeDetailView {
+            <<JavaFX>>
+        }
+        class ConceptActions {
+            <<JavaFX>>
+            +toggleMastery(String nodeId) void
+        }
+    }
+
+    namespace interface_adapter {
+        class ToggleMasteryController {
+            -ToggleMasteryInputBoundary interactor
+            +execute(String nodeId) void
+        }
+        class ToggleMasteryPresenter {
+            -NodeDetailViewModel nodeDetailVm
+            -TopicViewModel topicVm
+            +prepareSuccessView(ToggleMasteryOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ViewModel~T~ {
+            -T state
+            -PropertyChangeSupport support
+            +getState() T
+            +setState(T state) void
+            +addPropertyChangeListener(PropertyChangeListener listener) void
+        }
+        class NodeDetailViewModel
+        class TopicViewModel
+    }
+
+    namespace use_case {
+        class ToggleMasteryInputBoundary {
+            <<interface>>
+            +execute(ToggleMasteryInputData inputData) void
+        }
+        class ToggleMasteryInputData {
+            <<record>>
+            +String nodeId
+        }
+        class ToggleMasteryInteractor {
+            -TopicRepository topicRepo
+            -ToggleMasteryOutputBoundary presenter
+            +execute(ToggleMasteryInputData inputData) void
+        }
+        class ToggleMasteryOutputBoundary {
+            <<interface>>
+            +prepareSuccessView(ToggleMasteryOutputData outputData) void
+            +prepareFailView(String message) void
+        }
+        class ToggleMasteryOutputData {
+            <<record>>
+            +String nodeId
+            +String newState
+        }
+        class TopicRepository {
+            <<interface>>
+            +listTopics() List~TopicSummary~
+            +loadTopic(String topicId) Topic
+            +getCurrentTopic() Topic
+            +save(Topic topic) void
+            +deleteNodes(Set~String~ nodeIds) void
+        }
+    }
+
+    namespace entity {
+        class Topic
+        class ConceptNode
+    }
+
+    namespace data_access {
+        class JdbcTopicRepository {
+            -SqliteDatabase database
+        }
+    }
+
+    namespace app {
+        class AppBuilder {
+            +addToggleMasteryUseCase() AppBuilder
+            +build() AppBuilder
+        }
+        class BackgroundUseCases {
+            +wrap(Class~T~ boundary, T interactor) T
+        }
+    }
+
+    GraphView --> ConceptActions : menu item Mark as Mastered
+    NodeDetailView --> ConceptActions : mastery button
+    ConceptActions --> ToggleMasteryController
+    GraphView ..> TopicViewModel : observes
+    NodeDetailView ..> NodeDetailViewModel : observes
+    ToggleMasteryController --> ToggleMasteryInputBoundary
+    ToggleMasteryController ..> ToggleMasteryInputData : creates
+    ToggleMasteryInteractor ..|> ToggleMasteryInputBoundary
+    ToggleMasteryInputBoundary ..> ToggleMasteryInputData
+    ToggleMasteryInteractor --> ToggleMasteryOutputBoundary
+    ToggleMasteryInteractor ..> ToggleMasteryOutputData : creates
+    ToggleMasteryOutputBoundary ..> ToggleMasteryOutputData
+    ToggleMasteryPresenter ..|> ToggleMasteryOutputBoundary
+    ToggleMasteryPresenter --> NodeDetailViewModel
+    ToggleMasteryPresenter --> TopicViewModel
+    NodeDetailViewModel --|> ViewModel
+    TopicViewModel --|> ViewModel
+    ToggleMasteryInteractor --> TopicRepository
+    JdbcTopicRepository ..|> TopicRepository
+    TopicRepository ..> Topic
+    AppBuilder ..> BackgroundUseCases : wraps the input boundary
+    AppBuilder ..> ToggleMasteryInteractor : creates
+    AppBuilder ..> ToggleMasteryController : creates
+    AppBuilder ..> ToggleMasteryPresenter : creates
