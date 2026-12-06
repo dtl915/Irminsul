@@ -283,17 +283,21 @@ class ExpandNodeInteractorTest {
         assertEquals(0, repo.saves);
     }
 
-    /** If the save fails, the expansion is still shown, then the save error (UC-12 3a). */
+    /**
+     * If only the save fails, the expansion is shown with a save warning, never
+     * as a failed expansion (UC-12 3a).
+     */
     @Test
-    void showsExpansionThenSaveErrorWhenSaveFails() {
+    void showsExpansionWithSaveWarningWhenSaveFails() {
         answerWith(List.of("Sets"), List.of("Normal subgroups"));
         repo.saveFailure = new RepositoryException("disk full");
 
         expandSubgroups();
 
-        assertEquals(List.of("success", "fail"), presenter.calls);
-        assertEquals("Couldn't save your changes", presenter.failMessage);
-        assertEquals(2, presenter.success.newNodes().size());
+        assertEquals(List.of("saveFailed"), presenter.calls);
+        assertEquals("Couldn't save your changes", presenter.saveFailMessage);
+        assertEquals(2, presenter.saveFailed.newNodes().size());
+        assertNull(presenter.failMessage);
         assertTrue(subgroups.isExpanded());
     }
 
@@ -369,6 +373,10 @@ class ExpandNodeInteractorTest {
         private ExpandNodeOutputData success;
         /** The failure message reported, or null. */
         private String failMessage;
+        /** The output reported with a save failure, or null. */
+        private ExpandNodeOutputData saveFailed;
+        /** The save failure message reported, or null. */
+        private String saveFailMessage;
 
         @Override
         public void prepareSuccessView(ExpandNodeOutputData outputData) {
@@ -380,6 +388,13 @@ class ExpandNodeInteractorTest {
         public void prepareFailView(String message) {
             calls.add("fail");
             failMessage = message;
+        }
+
+        @Override
+        public void prepareSaveFailedView(ExpandNodeOutputData outputData, String message) {
+            calls.add("saveFailed");
+            saveFailed = outputData;
+            saveFailMessage = message;
         }
 
         @Override

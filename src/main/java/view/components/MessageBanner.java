@@ -32,7 +32,9 @@ public class MessageBanner extends HBox {
         /** Something went wrong: red. */
         ERROR,
         /** Something worked: green. */
-        SUCCESS
+        SUCCESS,
+        /** Something worked only in part, such as a change that wasn't saved: amber. */
+        WARNING
     }
 
     /** How long a success message stays before it starts to fade out. */
@@ -89,16 +91,15 @@ public class MessageBanner extends HBox {
     /**
      * Shows the banner with a message and an action button.
      *
-     * @param kind        error or success
+     * @param kind        error, success or warning
      * @param text        the message
      * @param actionLabel the button's label, or null for no button
      * @param onAction    what the button does, or null for no button
      */
     public void show(Kind kind, String text, String actionLabel, Runnable onAction) {
-        getStyleClass().removeAll("banner-error", "banner-success");
-        getStyleClass().add(kind == Kind.ERROR ? "banner-error" : "banner-success");
-        Icons.Shape shape = kind == Kind.ERROR ? Icons.Shape.ALERT : Icons.Shape.CHECK;
-        iconSlot.getChildren().setAll(Icons.icon(shape, ICON_SIZE));
+        getStyleClass().removeAll("banner-error", "banner-success", "banner-warning");
+        getStyleClass().add(styleClassOf(kind));
+        iconSlot.getChildren().setAll(Icons.icon(shapeOf(kind), ICON_SIZE));
         message.setText(text);
 
         boolean hasAction = actionLabel != null && onAction != null;
@@ -122,6 +123,34 @@ public class MessageBanner extends HBox {
         setVisible(false);
         setManaged(false);
         setOpacity(1);
+    }
+
+    /**
+     * Returns the style class that colours a banner of this kind.
+     *
+     * @param kind the banner's kind
+     * @return its style class
+     */
+    private static String styleClassOf(Kind kind) {
+        return switch (kind) {
+            case ERROR -> "banner-error";
+            case SUCCESS -> "banner-success";
+            case WARNING -> "banner-warning";
+        };
+    }
+
+    /**
+     * Returns the icon of a banner of this kind.
+     *
+     * @param kind the banner's kind
+     * @return its icon's shape
+     */
+    private static Icons.Shape shapeOf(Kind kind) {
+        return switch (kind) {
+            case ERROR -> Icons.Shape.ALERT;
+            case SUCCESS -> Icons.Shape.CHECK;
+            case WARNING -> Icons.Shape.WARNING;
+        };
     }
 
     /**

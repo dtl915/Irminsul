@@ -21,6 +21,9 @@ import use_case.share.TopicDto;
  *                              confirmation, or empty if none
  * @param pendingDeleteTargetId the id of the node the user asked to delete,
  *                              or null if no deletion is pending
+ * @param saveWarning           why the graph shown isn't saved, or null if
+ *                              there is nothing to warn about; unlike an
+ *                              error, the change it is about did happen
  */
 public record TopicViewState(
 
@@ -28,7 +31,8 @@ public record TopicViewState(
         String selectedNodeId,
         String errorMessage,
         List<DeleteConfirmationData> pendingDelete,
-        String pendingDeleteTargetId) {
+        String pendingDeleteTargetId,
+        String saveWarning) {
 
     /**
      * Returns the state with no topic, selection, error or pending deletion.
@@ -36,7 +40,7 @@ public record TopicViewState(
      * @return the empty state
      */
     public static TopicViewState empty() {
-        return new TopicViewState(null, null, null, List.of(), null);
+        return new TopicViewState(null, null, null, List.of(), null, null);
     }
 
     /**
@@ -46,7 +50,7 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withError(String message) {
-        return new TopicViewState(topic, selectedNodeId, message, pendingDelete, pendingDeleteTargetId);
+        return new TopicViewState(topic, selectedNodeId, message, pendingDelete, pendingDeleteTargetId, null);
     }
 
     /**
@@ -57,7 +61,7 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withTopic(TopicDto newTopic) {
-        return new TopicViewState(newTopic, null, null, List.of(), null);
+        return new TopicViewState(newTopic, null, null, List.of(), null, null);
     }
 
     /**
@@ -76,7 +80,7 @@ public record TopicViewState(
 
         TopicDto newTopic = new TopicDto(topic.topicId(), topic.rootNodeId(), List.copyOf(newNodes),
                 List.copyOf(newEdges));
-        return new TopicViewState(newTopic, selectedNodeId, null, List.of(), null);
+        return new TopicViewState(newTopic, selectedNodeId, null, List.of(), null, null);
     }
 
     /**
@@ -90,7 +94,7 @@ public record TopicViewState(
                 .map(n -> n.nodeId().equals(updated.nodeId()) ? updated : n)
                 .toList();
         TopicDto newTopic = new TopicDto(topic.topicId(), topic.rootNodeId(), nodes, topic.edges());
-        return new TopicViewState(newTopic, selectedNodeId, null, pendingDelete, pendingDeleteTargetId);
+        return new TopicViewState(newTopic, selectedNodeId, null, pendingDelete, pendingDeleteTargetId, null);
     }
 
     /**
@@ -110,7 +114,7 @@ public record TopicViewState(
                 .toList();
         String selection = (selectedNodeId != null && removedIds.contains(selectedNodeId)) ? null : selectedNodeId;
         TopicDto newTopic = new TopicDto(topic.topicId(), topic.rootNodeId(), nodes, edges);
-        return new TopicViewState(newTopic, selection, null, List.of(), null);
+        return new TopicViewState(newTopic, selection, null, List.of(), null, null);
     }
 
     /**
@@ -121,7 +125,7 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withPendingDelete(String targetId, List<DeleteConfirmationData> data) {
-        return new TopicViewState(topic, selectedNodeId, null, List.copyOf(data), targetId);
+        return new TopicViewState(topic, selectedNodeId, null, List.copyOf(data), targetId, null);
     }
 
     /**
@@ -131,7 +135,7 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withoutPendingDelete() {
-        return new TopicViewState(topic, selectedNodeId, errorMessage, List.of(), null);
+        return new TopicViewState(topic, selectedNodeId, errorMessage, List.of(), null, saveWarning);
     }
 
     /**
@@ -141,7 +145,18 @@ public record TopicViewState(
      * @return the new state
      */
     public TopicViewState withSelection(String nodeId) {
-        return new TopicViewState(topic, nodeId, null, List.of(), null);
+        return new TopicViewState(topic, nodeId, null, List.of(), null, null);
+    }
+
+    /**
+     * Returns this state with a save warning: the change shown worked but
+     * couldn't be saved (UC-12 3a).
+     *
+     * @param message why the change isn't saved, or null for no warning
+     * @return the new state
+     */
+    public TopicViewState withSaveWarning(String message) {
+        return new TopicViewState(topic, selectedNodeId, errorMessage, pendingDelete, pendingDeleteTargetId, message);
     }
 
     /**

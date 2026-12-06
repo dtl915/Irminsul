@@ -56,16 +56,20 @@ public class ExpandNodePresenter implements ExpandNodeOutputBoundary {
      */
     @Override
     public void prepareSuccessView(ExpandNodeOutputData outputData) {
-        NodeDto node = outputData.node();
+        showExpansion(outputData, null);
+    }
 
-        TopicViewState graph = topicVm.getState();
-        TopicViewState withNewNodes = graph.withNewNodes(outputData.newNodes(), outputData.newEdges());
-        TopicViewState withNode = withNewNodes.withNode(node);
-        TopicViewState selected = withNode.withSelection(node.nodeId());
-        topicVm.setState(selected);
-
-        TopicDto topic = selected.topic();
-        openNode(topic, node);
+    /**
+     * Shows the expansion as {@link #prepareSuccessView} does, with a save
+     * warning on the graph instead of an error: the expansion itself worked,
+     * so the graph is not reported as unchanged and nothing is retried.
+     *
+     * @param outputData the expanded node, the new nodes and the new edges
+     * @param message    a user-readable description of the save failure
+     */
+    @Override
+    public void prepareSaveFailedView(ExpandNodeOutputData outputData, String message) {
+        showExpansion(outputData, message);
     }
 
     /**
@@ -84,6 +88,28 @@ public class ExpandNodePresenter implements ExpandNodeOutputBoundary {
     public void prepareMissingSettingsView() {
         NoticeViewState notice = noticeVm.getState();
         noticeVm.setState(notice.withMissingSettings());
+    }
+
+    /**
+     * Adds the new nodes and edges to the graph, replaces and selects the
+     * expanded node, and opens it in the node detail panel. The graph changes
+     * once, with its save warning (or none) already set.
+     *
+     * @param outputData  the expanded node, the new nodes and the new edges
+     * @param saveWarning why the expansion isn't saved, or null if it is
+     */
+    private void showExpansion(ExpandNodeOutputData outputData, String saveWarning) {
+        NodeDto node = outputData.node();
+
+        TopicViewState graph = topicVm.getState();
+        TopicViewState withNewNodes = graph.withNewNodes(outputData.newNodes(), outputData.newEdges());
+        TopicViewState withNode = withNewNodes.withNode(node);
+        TopicViewState selected = withNode.withSelection(node.nodeId());
+        TopicViewState shown = selected.withSaveWarning(saveWarning);
+        topicVm.setState(shown);
+
+        TopicDto topic = shown.topic();
+        openNode(topic, node);
     }
 
     /**

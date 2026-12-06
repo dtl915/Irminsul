@@ -181,6 +181,10 @@ public class GraphView extends BorderPane {
     private final FreshError topicError = new FreshError();
     /** Shows each node detail error once. */
     private final FreshError detailError = new FreshError();
+    /** Shows each save warning once. */
+    private final FreshError saveWarning = new FreshError();
+    /** A save warning waiting for its expansion to end before it shows, or null if none is. */
+    private String pendingSaveWarning;
     /** Called when the user opens an expanded node. */
     private Consumer<String> onOpenNode = nodeId -> { };
     /** The right-click menu now open, so a second right-click replaces it; null if none. */
@@ -259,12 +263,15 @@ public class GraphView extends BorderPane {
             public void actionStarted() {
                 topicError.forget();
                 detailError.forget();
+                saveWarning.forget();
+                pendingSaveWarning = null;
                 errorBanner.hide();
             }
 
             @Override
             public void busyChanged() {
                 render(GraphView.this.topicVm.getState());
+                showPendingSaveWarning();
             }
         });
         topicVm.addPropertyChangeListener(event -> Platform.runLater(
@@ -336,7 +343,26 @@ public class GraphView extends BorderPane {
         } else if (state.errorMessage() == null && errorBanner.getStyleClass().contains("topic-error")) {
             errorBanner.hide();
         }
+        if (saveWarning.isNew(state, state.saveWarning()) && isVisible()) {
+            pendingSaveWarning = state.saveWarning();
+        }
         render(state);
+        showPendingSaveWarning();
+    }
+
+    /**
+     * Shows the waiting save warning once no expansion is running, so the
+     * card no longer says "Expanding…" when it appears. The change it is
+     * about did happen, so it is a warning, without Retry.
+     */
+    private void showPendingSaveWarning() {
+        if (pendingSaveWarning == null || actions.expandingNodeId() != null) {
+            return;
+        }
+        TopicBanner banner = TopicBanner.forSaveWarning(pendingSaveWarning);
+        pendingSaveWarning = null;
+        errorBanner.getStyleClass().remove("topic-error");
+        errorBanner.show(banner.kind(), banner.text());
     }
 
     /**
@@ -361,18 +387,27 @@ public class GraphView extends BorderPane {
     private void showTopicError(TopicViewState state) {
         String expanding = actions.expandingNodeId();
         NodeDto node = expanding == null ? null : find(state.topic(), expanding);
+        String expandingTitle = node == null ? null : node.title();
+        TopicBanner banner = TopicBanner.forError(state.errorMessage(), expandingTitle);
         errorBanner.getStyleClass().remove("topic-error");
-        if (node == null) {
-            errorBanner.show(MessageBanner.Kind.ERROR, state.errorMessage());
+        if (banner.offersRetry()) {
+            String nodeId = node.nodeId();
+            Runnable retry = () -> retryExpansion(nodeId);
+            errorBanner.show(banner.kind(), banner.text(), "Retry", retry);
         } else {
-            String text = "Couldn't expand “" + node.title() + "”. " + sentence(state.errorMessage())
-                    + " Your graph hasn't changed.";
-            errorBanner.show(MessageBanner.Kind.ERROR, text, "Retry", () -> {
-                errorBanner.hide();
-                actions.expand(node.nodeId());
-            });
+            errorBanner.show(banner.kind(), banner.text());
         }
         errorBanner.getStyleClass().add("topic-error");
+    }
+
+    /**
+     * Hides the error and runs the failed expansion again.
+     *
+     * @param nodeId the id of the concept to expand
+     */
+    private void retryExpansion(String nodeId) {
+        errorBanner.hide();
+        actions.expand(nodeId);
     }
 
     /**
@@ -929,17 +964,6 @@ public class GraphView extends BorderPane {
             return null;
         }
         return topic.nodes().stream().filter(node -> node.nodeId().equals(nodeId)).findFirst().orElse(null);
-    }
-
-    /**
-     * Ends a message with a full stop if it has none, to put a sentence after it.
-     *
-     * @param message the message
-     * @return the message as a sentence
-     */
-    private static String sentence(String message) {
-        String text = message.strip();
-        return text.endsWith(".") || text.endsWith("!") || text.endsWith("?") ? text : text + ".";
     }
 
     /**
