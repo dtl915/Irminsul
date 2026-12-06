@@ -81,6 +81,15 @@ import view.components.MessageBanner;
  */
 public class MainWindow extends StackPane implements DialogHost {
 
+    /** The size of the icons on buttons and topics, in pixels. */
+    private static final double BUTTON_ICON_SIZE = 20;
+    /** The size of the settings icon, in pixels. */
+    private static final double SETTINGS_ICON_SIZE = 22;
+    /** The sidebar's width, in pixels. */
+    private static final double SIDEBAR_WIDTH = 280;
+    /** The narrowest the sidebar can be, in pixels. */
+    private static final double SIDEBAR_MIN_WIDTH = 220;
+
     /** The screens of the content area. */
     enum Screen {
         /** The launcher, for a new topic. */
@@ -93,35 +102,57 @@ public class MainWindow extends StackPane implements DialogHost {
         CONVERSATION
     }
 
+    /** Shown in the sidebar when there are no saved topics. */
     static final String NO_TOPICS = "No topics yet.\nType a concept on the right to create your first one.";
+    /** Shown when the settings have been saved. */
     static final String SETTINGS_SAVED = "Settings saved.";
+    /** How a topic's last update time is shown. */
     private static final DateTimeFormatter UPDATED_AT = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
             .withZone(ZoneId.systemDefault());
 
+    /** Runs UC-13, loading a saved topic. */
     private final LoadTopicController loadTopicController;
+    /** Runs UC-3, opening a node. */
     private final OpenNodeController openNodeController;
+    /** Runs UC-9, opening a conversation. */
     private final OpenConversationController openConversationController;
+    /** The startup screen. */
     private final StartupView startupView;
+    /** The node detail panel. */
     private final NodeDetailView nodeDetailView;
+    /** The conversation panel. */
     private final ConversationView conversationView;
+    /** The settings dialog. */
     private final SettingsDialog settingsDialog;
+    /** Called when the user quits. */
     private final Runnable onExit;
+    /** The node to show for each screen. */
     private final Map<Screen, Node> screens;
 
+    /** The list of saved topics in the sidebar. */
     private final VBox topicList = new VBox(4);
+    /** Shows notices, such as a missing API key. */
     private final MessageBanner noticeBanner = new MessageBanner();
+    /** Shows errors. */
     private final MessageBanner errorBanner = new MessageBanner();
+    /** Shows that something worked. */
     private final MessageBanner successBanner = new MessageBanner();
+    /** Holds the three banners at the top of the window. */
     private final VBox bannerArea = new VBox(10, noticeBanner, errorBanner, successBanner);
+    /** Dims the window and holds the dialog that is open. */
     private final StackPane dialogLayer = new StackPane();
 
+    /** The screen being shown. */
     private Screen current;
+    /** The saved topics, most recently updated first. */
     private List<TopicSummary> topics = List.of();
     /** The id of the topic shown, highlighted in the sidebar; null if none is. */
     private String openTopicId;
     /** The id of the topic asked for from the sidebar, until its result arrives. */
     private String requestedTopicId;
+    /** The root of the topic shown, to tell when another opens. */
     private String shownRootNodeId;
+    /** Whether a fatal error has already been shown. */
     private boolean fatalShown;
 
     /**
@@ -305,7 +336,7 @@ public class MainWindow extends StackPane implements DialogHost {
     private VBox sidebar() {
         Button newTopic = new Button("New Topic");
         newTopic.getStyleClass().addAll("button-primary", "button-new-topic");
-        newTopic.setGraphic(Icons.icon(Icons.Shape.PLUS, 20));
+        newTopic.setGraphic(Icons.icon(Icons.Shape.PLUS, BUTTON_ICON_SIZE));
         newTopic.setMaxWidth(Double.MAX_VALUE);
         newTopic.setOnAction(event -> newTopic());
 
@@ -319,7 +350,7 @@ public class MainWindow extends StackPane implements DialogHost {
 
         Button settings = new Button("Settings");
         settings.getStyleClass().add("sidebar-settings");
-        settings.setGraphic(Icons.icon(Icons.Shape.GEAR, 22));
+        settings.setGraphic(Icons.icon(Icons.Shape.GEAR, SETTINGS_ICON_SIZE));
         settings.setMaxWidth(Double.MAX_VALUE);
         settings.setOnAction(event -> openSettings());
         VBox footer = new VBox(settings);
@@ -327,8 +358,8 @@ public class MainWindow extends StackPane implements DialogHost {
 
         VBox sidebar = new VBox(newTopic, heading, topicScroll, footer);
         sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(280);
-        sidebar.setMinWidth(220);
+        sidebar.setPrefWidth(SIDEBAR_WIDTH);
+        sidebar.setMinWidth(SIDEBAR_MIN_WIDTH);
         return sidebar;
     }
 
@@ -465,7 +496,7 @@ public class MainWindow extends StackPane implements DialogHost {
             if (topic.id().equals(openTopicId) && current != Screen.LAUNCHER) {
                 item.getStyleClass().add("selected");
             }
-            item.setGraphic(Icons.icon(Icons.Shape.FILE, 20));
+            item.setGraphic(Icons.icon(Icons.Shape.FILE, BUTTON_ICON_SIZE));
             item.setMaxWidth(Double.MAX_VALUE);
             if (topic.updatedAt() != null) {
                 item.setTooltip(new Tooltip("Updated " + UPDATED_AT.format(topic.updatedAt())));

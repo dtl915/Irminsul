@@ -6,8 +6,9 @@ import use_case.open_conversation.OpenConversationOutputBoundary;
 import use_case.open_conversation.OpenConversationOutputData;
 import use_case.share.ConversationDto;
 
-public class OpenConversationPresenter implements OpenConversationOutputBoundary {
+public final class OpenConversationPresenter implements OpenConversationOutputBoundary {
 
+    /** The conversation panel's view model. */
     private final ConversationViewModel vm;
 
     /**

@@ -73,39 +73,115 @@ import view.components.MessageBanner;
  */
 public class GraphView extends BorderPane {
 
+    /** The hint under the graph's title. */
     static final String HINT = "Click a dashed concept to expand it · click an expanded concept to open it"
             + " · right-click for more";
+    /** The width of a card, in pixels. */
     static final double CARD_WIDTH = 200;
+    /** The height of a card, in pixels. */
     static final double CARD_HEIGHT = 70;
+    /** The width of the root's card, in pixels. */
     static final double ROOT_WIDTH = 250;
+    /** The height of the root's card, in pixels. */
     static final double ROOT_HEIGHT = 80;
+    /** The space inside a card around its icon and text. */
     private static final double CARD_PADDING = 12;
+    /** The space between a card's icon and its text. */
     private static final double ICON_GAP = 10;
+    /** The vertical distance between two rows of cards. */
     private static final double ROW_HEIGHT = 150;
+    /** The least space between two cards in a row. */
     private static final double GAP = 22;
+    /** The space around the graph when it is fitted to the window. */
     private static final double FIT_MARGIN = 48;
+    /** The smallest zoom. */
     private static final double MIN_SCALE = 0.25;
     /** Fitting on its own never shrinks the cards below this, so they stay readable. */
     private static final double AUTO_FIT_MIN_SCALE = 0.75;
     /** How long a card takes to grow or shrink when the mouse enters or leaves it. */
     private static final Duration GROW_TIME = Duration.millis(120);
+    /** The largest zoom. */
     private static final double MAX_SCALE = 2.0;
+    /** How much one zoom step multiplies or divides the scale by. */
     private static final double ZOOM_STEP = 1.2;
+    /** The length of an arrow head. */
     private static final double ARROW_LENGTH = 9;
+    /** Half the width of an arrow head. */
     private static final double ARROW_HALF_WIDTH = 5.5;
+    /** Index of the left edge in a bounds array. */
+    private static final int LEFT = 0;
+    /** Index of the top edge in a bounds array. */
+    private static final int TOP = 1;
+    /** Index of the right edge in a bounds array. */
+    private static final int RIGHT = 2;
+    /** Index of the bottom edge in a bounds array. */
+    private static final int BOTTOM = 3;
+    /** The space between the graph's title and its hint. */
+    private static final double HEADER_SPACING = 4;
+    /** Space between the canvas edges and the zoom controls and legend. */
+    private static final double OVERLAY_MARGIN = 20;
+    /** The size of the root card's icon, in pixels. */
+    private static final double ROOT_ICON_SIZE = 26;
+    /** The size of a card's icon, in pixels. */
+    private static final double CARD_ICON_SIZE = 22;
+    /** The most height the root's title may take before it is cut. */
+    private static final double ROOT_TITLE_MAX_HEIGHT = 50;
+    /** The most height a card's title may take before it is cut. */
+    private static final double CARD_TITLE_MAX_HEIGHT = 40;
+    /** How long the pointer must rest on a card before its tooltip shows. */
+    private static final Duration TOOLTIP_DELAY = Duration.millis(400);
+    /** Icon size in menu items and zoom buttons. */
+    private static final double SMALL_ICON_SIZE = 18;
+    /** The least vertical pull of an edge's curve. */
+    private static final double MIN_BEND = 24;
+    /** The share of a card's width that the ends of its edges spread over. */
+    private static final double SPREAD_SHARE = 0.5;
+    /** The most space between the ends of two edges on one card. */
+    private static final double MAX_SPREAD_STEP = 22;
+    /** The space between the legend's items. */
+    private static final double LEGEND_SPACING = 18;
+    /** The space between a legend sample and its text. */
+    private static final double LEGEND_ITEM_SPACING = 8;
+    /** The width of a legend swatch. */
+    private static final double SWATCH_WIDTH = 22;
+    /** The height of a legend swatch. */
+    private static final double SWATCH_HEIGHT = 14;
+    /** The y coordinate of the legend arrow's shaft. */
+    private static final double SAMPLE_Y = 7;
+    /** The length of the legend arrow's shaft. */
+    private static final double SAMPLE_SHAFT_LENGTH = 16;
+    /** Half the width of the legend arrow's head. */
+    private static final double SAMPLE_HEAD_HALF_WIDTH = 4;
+    /** The x coordinate of the legend arrow's tip. */
+    private static final double SAMPLE_TIP_X = 23;
+    /** Width and height of the dotted background's tile, in pixels. */
+    private static final int DOT_TILE_SIZE = 22;
 
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
+    /** The node actions: expand, regenerate, rename, add a child, delete, toggle mastery. */
     private final ConceptActions actions;
+    /** The graph's title: the topic's name. */
     private final Label title = new Label();
+    /** Shows the topic's errors. */
     private final MessageBanner errorBanner = new MessageBanner();
+    /** The visible area; it clips the graph. */
     private final Pane viewport = new Pane();
+    /** The edges, drawn under the cards. */
     private final Group edgeLayer = new Group();
+    /** The cards. */
     private final Group cardLayer = new Group();
+    /** Everything that pans and zooms together. */
     private final Group world = new Group(edgeLayer, cardLayer);
+    /** How far the graph is moved. */
     private final Translate pan = new Translate();
+    /** How far the graph is zoomed. */
     private final Scale zoom = new Scale(1, 1, 0, 0);
+    /** Shows each topic error once. */
     private final FreshError topicError = new FreshError();
+    /** Shows each node detail error once. */
     private final FreshError detailError = new FreshError();
+    /** Called when the user opens an expanded node. */
     private Consumer<String> onOpenNode = nodeId -> { };
     /** The right-click menu now open, so a second right-click replaces it; null if none. */
     private ContextMenu openMenu;
@@ -114,10 +190,15 @@ public class GraphView extends BorderPane {
     private double[] bounds;
     /** The centre of the selected card, or else the root's; null while empty. */
     private double[] focus;
+    /** The id of the topic last drawn, to tell when another opens. */
     private String shownTopicId;
+    /** How many nodes were drawn last, to tell when nodes are added. */
     private int shownNodeCount;
+    /** Whether the graph should be fitted to the window when it next has a size. */
     private boolean needsFit;
+    /** The pointer's x position when a drag last moved. */
     private double dragX;
+    /** The pointer's y position when a drag last moved. */
     private double dragY;
 
     /**
@@ -136,7 +217,7 @@ public class GraphView extends BorderPane {
         title.getStyleClass().add("screen-title");
         Label hint = new Label(HINT);
         hint.getStyleClass().add("screen-hint");
-        VBox header = new VBox(4, title, hint);
+        VBox header = new VBox(HEADER_SPACING, title, hint);
         header.getStyleClass().addAll("screen-header", "graph-header");
         StackPane bannerBox = new StackPane(errorBanner);
         bannerBox.getStyleClass().add("graph-banner-area");
@@ -163,8 +244,8 @@ public class GraphView extends BorderPane {
         StackPane canvas = new StackPane(viewport, controls, legend);
         StackPane.setAlignment(controls, Pos.BOTTOM_LEFT);
         StackPane.setAlignment(legend, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(controls, new Insets(0, 0, 20, 20));
-        StackPane.setMargin(legend, new Insets(0, 20, 20, 0));
+        StackPane.setMargin(controls, new Insets(0, 0, OVERLAY_MARGIN, OVERLAY_MARGIN));
+        StackPane.setMargin(legend, new Insets(0, OVERLAY_MARGIN, OVERLAY_MARGIN, 0));
         setCenter(canvas);
 
         errorBanner.setOnClose(errorBanner::hide);
@@ -220,17 +301,17 @@ public class GraphView extends BorderPane {
             return;
         }
         needsFit = false;
-        double graphWidth = bounds[2] - bounds[0] + 2 * FIT_MARGIN;
-        double graphHeight = bounds[3] - bounds[1] + 2 * FIT_MARGIN;
+        double graphWidth = bounds[RIGHT] - bounds[LEFT] + 2 * FIT_MARGIN;
+        double graphHeight = bounds[BOTTOM] - bounds[TOP] + 2 * FIT_MARGIN;
         double scale = clamp(Math.min(1, Math.min(width / graphWidth, height / graphHeight)));
         if (scale < minScale && focus != null) {
             scale = minScale;
             pan.setX(width / 2 - scale * focus[0]);
             pan.setY(height / 2 - scale * focus[1]);
         } else {
-            pan.setX(width / 2 - scale * (bounds[0] + bounds[2]) / 2);
-            pan.setY(Math.max(FIT_MARGIN * scale, (height - scale * (bounds[3] - bounds[1])) / 2)
-                    - scale * bounds[1]);
+            pan.setX(width / 2 - scale * (bounds[LEFT] + bounds[RIGHT]) / 2);
+            pan.setY(Math.max(FIT_MARGIN * scale, (height - scale * (bounds[BOTTOM] - bounds[TOP])) / 2)
+                    - scale * bounds[TOP]);
         }
         zoom.setX(scale);
         zoom.setY(scale);
@@ -294,7 +375,11 @@ public class GraphView extends BorderPane {
         errorBanner.getStyleClass().add("topic-error");
     }
 
-    /** Redraws the whole graph from the state. */
+    /**
+     * Redraws the whole graph from the state.
+     *
+     * @param state the state to draw
+     */
     private void render(TopicViewState state) {
         edgeLayer.getChildren().clear();
         cardLayer.getChildren().clear();
@@ -320,15 +405,14 @@ public class GraphView extends BorderPane {
             double h = height(topic, node.nodeId());
             double[] box = {point.x() - w / 2, point.y() - h / 2, point.x() + w / 2, point.y() + h / 2};
             boxes.put(node.nodeId(), box);
-            extent = extent == null ? box.clone() : new double[] {Math.min(extent[0], box[0]),
-                Math.min(extent[1], box[1]), Math.max(extent[2], box[2]), Math.max(extent[3], box[3])};
+            extent = extent == null ? box.clone() : union(extent, box);
             boolean focused = state.selectedNodeId() == null ? node.nodeId().equals(topic.rootNodeId())
                     : node.nodeId().equals(state.selectedNodeId());
             if (focused) {
                 focus = new double[] {point.x(), point.y()};
             }
             Region card = card(topic, node, state.selectedNodeId());
-            card.relocate(box[0], box[1]);
+            card.relocate(box[LEFT], box[TOP]);
             cardLayer.getChildren().add(card);
         }
         bounds = extent;
@@ -356,7 +440,7 @@ public class GraphView extends BorderPane {
         boolean expanding = node.nodeId().equals(actions.expandingNodeId());
         boolean regenerating = actions.isRegenerating(node.nodeId());
 
-        double iconSize = isRoot ? 26 : 22;
+        double iconSize = isRoot ? ROOT_ICON_SIZE : CARD_ICON_SIZE;
         Node icon;
         if (expanding || regenerating) {
             ProgressIndicator spinner = new ProgressIndicator();
@@ -372,7 +456,7 @@ public class GraphView extends BorderPane {
         name.setWrapText(true);
         name.setPrefWidth(textWidth);
         name.setMaxWidth(textWidth);
-        double titleMaxHeight = isRoot ? 50 : 40;
+        double titleMaxHeight = isRoot ? ROOT_TITLE_MAX_HEIGHT : CARD_TITLE_MAX_HEIGHT;
         name.setMaxHeight(titleMaxHeight);
         Label status = new Label(expanding ? "Expanding…" : regenerating ? "Regenerating…" : stateName(node));
         status.getStyleClass().add("card-status");
@@ -401,7 +485,7 @@ public class GraphView extends BorderPane {
         growOnHover(card, name, status, textWidth, h, titleMaxHeight);
 
         Tooltip tip = new Tooltip(node.expanded() ? "Click to open" : "Click to expand");
-        tip.setShowDelay(Duration.millis(400));
+        tip.setShowDelay(TOOLTIP_DELAY);
         Tooltip.install(card, tip);
         card.setOnMouseClicked(event -> {
             if (event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) {
@@ -514,7 +598,7 @@ public class GraphView extends BorderPane {
      * @return the item
      */
     static MenuItem item(String text, Icons.Shape shape, Runnable action) {
-        MenuItem item = new MenuItem(text, Icons.icon(shape, 18));
+        MenuItem item = new MenuItem(text, Icons.icon(shape, SMALL_ICON_SIZE));
         item.setOnAction(event -> action.run());
         return item;
     }
@@ -539,9 +623,9 @@ public class GraphView extends BorderPane {
         Map<EdgeDto, Double> endX = spread(shown, boxes, bends, false);
         for (EdgeDto edge : shown) {
             double ex = endX.get(edge);
-            double ey = boxes.get(edge.toNodeId())[1];
+            double ey = boxes.get(edge.toNodeId())[TOP];
             double tipY = ey - ARROW_LENGTH;
-            Path path = new Path(new MoveTo(startX.get(edge), boxes.get(edge.fromNodeId())[3]));
+            Path path = new Path(new MoveTo(startX.get(edge), boxes.get(edge.fromNodeId())[BOTTOM]));
             for (GraphLayout.Point bend : bends.getOrDefault(edge, List.of())) {
                 curveTo(path, bend.x(), bend.y() - CARD_HEIGHT / 2);
                 path.getElements().add(new LineTo(bend.x(), bend.y() + CARD_HEIGHT / 2));
@@ -573,7 +657,7 @@ public class GraphView extends BorderPane {
             fromX = line.getX();
             fromY = line.getY();
         }
-        double bend = Math.max(24, Math.abs(y - fromY) / 2);
+        double bend = Math.max(MIN_BEND, Math.abs(y - fromY) / 2);
         path.getElements().add(new CubicCurveTo(fromX, fromY + bend, x, y - bend, x, y));
     }
 
@@ -583,6 +667,7 @@ public class GraphView extends BorderPane {
      *
      * @param edges    the edges
      * @param boxes    each card's bounds, by id
+     * @param bends    each edge's bend points
      * @param outgoing true for the start points, false for the end points
      * @return each edge's x coordinate at that end
      */
@@ -597,8 +682,8 @@ public class GraphView extends BorderPane {
         byCard.forEach((card, list) -> {
             list.sort(Comparator.comparingDouble(edge -> otherEndX(edge, boxes, bends, outgoing)));
             double[] box = boxes.get(card);
-            double usable = (box[2] - box[0]) * 0.5;
-            double step = list.size() > 1 ? Math.min(22, usable / (list.size() - 1)) : 0;
+            double usable = (box[RIGHT] - box[LEFT]) * SPREAD_SHARE;
+            double step = list.size() > 1 ? Math.min(MAX_SPREAD_STEP, usable / (list.size() - 1)) : 0;
             for (int i = 0; i < list.size(); i++) {
                 xs.put(list.get(i), centreX(box) + (i - (list.size() - 1) / 2.0) * step);
             }
@@ -607,8 +692,29 @@ public class GraphView extends BorderPane {
     }
 
     /**
+     * Returns the smallest bounds that hold both bounds.
+     *
+     * @param a one set of bounds, {left, top, right, bottom}
+     * @param b the other
+     * @return the bounds around both
+     */
+    private static double[] union(double[] a, double[] b) {
+        double left = Math.min(a[LEFT], b[LEFT]);
+        double top = Math.min(a[TOP], b[TOP]);
+        double right = Math.max(a[RIGHT], b[RIGHT]);
+        double bottom = Math.max(a[BOTTOM], b[BOTTOM]);
+        return new double[] {left, top, right, bottom};
+    }
+
+    /**
      * Returns where an edge goes from a card (or comes from): its first (or
      * last) bend, or else the card at its other end.
+     *
+     * @param edge     the edge
+     * @param boxes    each card's bounds, by id
+     * @param bends    each edge's bend points
+     * @param outgoing true to look from the edge's start, false from its end
+     * @return the x coordinate the edge heads towards
      */
     private static double otherEndX(EdgeDto edge, Map<String, double[]> boxes,
             Map<EdgeDto, List<GraphLayout.Point>> bends, boolean outgoing) {
@@ -620,7 +726,7 @@ public class GraphView extends BorderPane {
     }
 
     private static double centreX(double[] box) {
-        return (box[0] + box[2]) / 2;
+        return (box[LEFT] + box[RIGHT]) / 2;
     }
 
     /**
@@ -641,15 +747,19 @@ public class GraphView extends BorderPane {
     private static Button zoomButton(Icons.Shape shape, String tip, Runnable action) {
         Button button = new Button();
         button.getStyleClass().add("zoom-button");
-        button.setGraphic(Icons.icon(shape, 18));
+        button.setGraphic(Icons.icon(shape, SMALL_ICON_SIZE));
         button.setTooltip(new Tooltip(tip));
         button.setOnAction(event -> action.run());
         return button;
     }
 
-    /** Builds the legend of card styles and arrows. */
+    /**
+     * Builds the legend of card styles and arrows.
+     *
+     * @return the legend
+     */
     private Node legend() {
-        HBox legend = new HBox(18,
+        HBox legend = new HBox(LEGEND_SPACING,
                 legendItem(swatch("unvisited"), "Unvisited"),
                 legendItem(swatch("unexpanded"), "Not expanded yet"),
                 legendItem(swatch("visited"), "Visited"),
@@ -664,7 +774,7 @@ public class GraphView extends BorderPane {
     private static Node legendItem(Node sample, String text) {
         Label label = new Label(text);
         label.getStyleClass().add("legend-text");
-        HBox item = new HBox(8, sample, label);
+        HBox item = new HBox(LEGEND_ITEM_SPACING, sample, label);
         item.setAlignment(Pos.CENTER_LEFT);
         return item;
     }
@@ -672,9 +782,9 @@ public class GraphView extends BorderPane {
     private static Node swatch(String kind) {
         Region swatch = new Region();
         swatch.getStyleClass().addAll("legend-swatch", "swatch-" + kind);
-        swatch.setMinSize(22, 14);
-        swatch.setPrefSize(22, 14);
-        swatch.setMaxSize(22, 14);
+        swatch.setMinSize(SWATCH_WIDTH, SWATCH_HEIGHT);
+        swatch.setPrefSize(SWATCH_WIDTH, SWATCH_HEIGHT);
+        swatch.setMaxSize(SWATCH_WIDTH, SWATCH_HEIGHT);
         return swatch;
     }
 
@@ -684,9 +794,12 @@ public class GraphView extends BorderPane {
      * @return the arrow
      */
     private static Node arrowSample() {
-        Line line = new Line(0, 7, 16, 7);
+        Line line = new Line(0, SAMPLE_Y, SAMPLE_SHAFT_LENGTH, SAMPLE_Y);
         line.getStyleClass().add("graph-edge");
-        Polygon head = new Polygon(16, 3, 16, 11, 23, 7);
+        double headTop = SAMPLE_Y - SAMPLE_HEAD_HALF_WIDTH;
+        double headBottom = SAMPLE_Y + SAMPLE_HEAD_HALF_WIDTH;
+        Polygon head = new Polygon(SAMPLE_SHAFT_LENGTH, headTop, SAMPLE_SHAFT_LENGTH, headBottom,
+                SAMPLE_TIP_X, SAMPLE_Y);
         head.getStyleClass().add("graph-arrow");
         return new Group(line, head);
     }
@@ -835,7 +948,7 @@ public class GraphView extends BorderPane {
      * @return the repeating pattern
      */
     private static ImagePattern dotPattern() {
-        int size = 22;
+        int size = DOT_TILE_SIZE;
         WritableImage tile = new WritableImage(size, size);
         PixelWriter pixels = tile.getPixelWriter();
         Color canvas = Color.web("#f8fafc");

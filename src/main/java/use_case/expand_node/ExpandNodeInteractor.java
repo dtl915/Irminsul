@@ -35,8 +35,11 @@ public class ExpandNodeInteractor implements ExpandNodeInputBoundary {
     /** Shown when the topic can't be saved (UC-12 sequence diagram). */
     static final String SAVE_FAILED = "Couldn't save your changes";
 
+    /** Where the topic is read from and saved to. */
     private final TopicRepository topicRepo;
+    /** Generates the node's overview and neighbours. */
     private final LLMGateway llm;
+    /** Where the results are sent. */
     private final ExpandNodeOutputBoundary presenter;
 
     /**

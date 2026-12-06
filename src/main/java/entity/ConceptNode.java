@@ -17,10 +17,15 @@ public class ConceptNode {
         MASTERED
     }
 
+    /** The node's id, unique within the application. */
     private final String id;
+    /** The concept's name, as shown on its card. */
     private String title;
+    /** The concept's Markdown overview, or null before it is expanded. */
     private String overview;
+    /** How far the user has got with the concept. */
     private States state;
+    /** Whether the concept's neighbours have been generated. */
     private boolean expanded;
 
     /**

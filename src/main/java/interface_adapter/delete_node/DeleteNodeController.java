@@ -4,6 +4,7 @@ import use_case.delete_node.DeleteNodeInputBoundary;
 import use_case.delete_node.DeleteNodeInputData;
 
 public class DeleteNodeController {
+    /** The use case this controller runs. */
     private final DeleteNodeInputBoundary interactor;
 
     /**
@@ -11,7 +12,7 @@ public class DeleteNodeController {
      *
      * @param interactor the use case to run
      */
-    public DeleteNodeController (DeleteNodeInputBoundary interactor) {
+    public DeleteNodeController(DeleteNodeInputBoundary interactor) {
         this.interactor = interactor;
     }
 

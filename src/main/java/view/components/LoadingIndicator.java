@@ -12,6 +12,10 @@ import javafx.scene.layout.Region;
  */
 public class LoadingIndicator extends HBox {
 
+    /** The space between the spinner and the text. */
+    private static final double SPACING = 10;
+
+    /** Says what is loading. */
     private final Label text = new Label();
 
     /**
@@ -35,7 +39,7 @@ public class LoadingIndicator extends HBox {
         spinner.setMaxSize(size, size);
         getStyleClass().add("loading-indicator");
         setAlignment(Pos.CENTER_LEFT);
-        setSpacing(10);
+        setSpacing(SPACING);
         setMaxWidth(Region.USE_PREF_SIZE);
         getChildren().add(spinner);
         setText(message);

@@ -28,21 +28,46 @@ import view.components.MessageBanner;
  */
 public class SettingsDialog extends VBox {
 
+    /** The space between the dialog's sections. */
+    private static final double SECTION_SPACING = 18;
+    /** The dialog's width. */
+    private static final double DIALOG_WIDTH = 620;
+    /** The size of the close icon, in pixels. */
+    private static final double CLOSE_ICON_SIZE = 20;
+    /** The size of the gear icon in the title, in pixels. */
+    private static final double TITLE_ICON_SIZE = 24;
+    /** The space between the header's parts, and between the buttons. */
+    private static final double SPACING = 12;
+    /** The space between a field and its label. */
+    private static final double FIELD_SPACING = 6;
+
     /** Help text under the key field (frame 03). */
     static final String KEY_HELP = "Stored in your system keychain. Irminsul never shows a saved key again; "
             + "leave this blank later to keep the current key.";
+    /** Shown when an API key is saved. */
     static final String KEY_SAVED = "API key saved – leave blank to keep";
+    /** Shown when no API key is saved. */
     static final String NO_KEY = "No API key saved";
+    /** Shown in the key field for a saved key, which is never read back. */
     private static final String MASK = "•".repeat(16);
 
+    /** Saves and loads the settings. */
     private final SettingsController settingsController;
+    /** The provider's base URL. */
     private final TextField baseUrl = new TextField();
+    /** The model's name. */
     private final TextField modelName = new TextField();
+    /** The API key; blank keeps the saved one. */
     private final PasswordField apiKey = new PasswordField();
+    /** Says whether an API key is saved. */
     private final Label keyStatus = new Label();
+    /** Shows why the settings couldn't be saved or read. */
     private final MessageBanner errorBanner = new MessageBanner();
+    /** Called after the settings are saved. */
     private Runnable onSaved = () -> { };
+    /** Called when the dialog closes. */
     private Runnable onClose = () -> { };
+    /** Whether the dialog is open. */
     private boolean open;
 
     /**
@@ -54,10 +79,10 @@ public class SettingsDialog extends VBox {
     public SettingsDialog(SettingsViewModel settingsVm, SettingsController settingsController) {
         this.settingsController = settingsController;
         getStyleClass().addAll("dialog", "settings-dialog");
-        setSpacing(18);
+        setSpacing(SECTION_SPACING);
         setMaxWidth(Region.USE_PREF_SIZE);
         setMaxHeight(Region.USE_PREF_SIZE);
-        setPrefWidth(620);
+        setPrefWidth(DIALOG_WIDTH);
 
         Label title = new Label("Settings");
         title.getStyleClass().add("dialog-title");
@@ -65,9 +90,9 @@ public class SettingsDialog extends VBox {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Button close = new Button();
         close.getStyleClass().add("icon-button");
-        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, 20));
+        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, CLOSE_ICON_SIZE));
         close.setOnAction(event -> close());
-        HBox header = new HBox(12, Icons.icon(Icons.Shape.GEAR, 24), title, spacer, close);
+        HBox header = new HBox(SPACING, Icons.icon(Icons.Shape.GEAR, TITLE_ICON_SIZE), title, spacer, close);
         header.getStyleClass().add("dialog-title-row");
         header.setAlignment(Pos.CENTER_LEFT);
 
@@ -77,7 +102,7 @@ public class SettingsDialog extends VBox {
         help.getStyleClass().add("help-text");
         help.setWrapText(true);
         keyStatus.getStyleClass().add("key-status");
-        VBox keyBox = new VBox(6, label("API key"), apiKey, keyStatus, help);
+        VBox keyBox = new VBox(FIELD_SPACING, label("API key"), apiKey, keyStatus, help);
 
         Button cancel = new Button("Cancel");
         cancel.getStyleClass().add("button-secondary");
@@ -88,11 +113,11 @@ public class SettingsDialog extends VBox {
         save.setDefaultButton(true);
         save.setOnAction(event -> settingsController.execute(baseUrl.getText(), modelName.getText(),
                 apiKey.getText()));
-        HBox buttons = new HBox(12, cancel, save);
+        HBox buttons = new HBox(SPACING, cancel, save);
         buttons.setAlignment(Pos.CENTER_RIGHT);
 
-        getChildren().addAll(header, errorBanner, new VBox(6, label("Base URL"), baseUrl),
-                new VBox(6, label("Model name"), modelName), keyBox, buttons);
+        getChildren().addAll(header, errorBanner, new VBox(FIELD_SPACING, label("Base URL"), baseUrl),
+                new VBox(FIELD_SPACING, label("Model name"), modelName), keyBox, buttons);
 
         settingsVm.addPropertyChangeListener(event -> Platform.runLater(
                 () -> onStateChanged((SettingsViewState) event.getNewValue())));

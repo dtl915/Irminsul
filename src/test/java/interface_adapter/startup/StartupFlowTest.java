@@ -21,9 +21,13 @@ import use_case.startup.StartupInteractor;
 /** Controller -> interactor -> presenter -> view model, with in-memory gateways (no file storage). */
 class StartupFlowTest {
 
+    /** The storage session the use case uses. */
     private final Session session = new Session();
+    /** The topic repository the use case uses. */
     private final Repo repo = new Repo();
+    /** The startup screen's view model. */
     private StartupViewModel vm;
+    /** Starts the use case, as the view would. */
     private StartupController controller;
 
     @BeforeEach
@@ -70,7 +74,9 @@ class StartupFlowTest {
     }
 
     private static final class Session implements StorageSession {
+        /** Whether the lock can be taken. */
         private boolean acquired = true;
+        /** How many times the lock was released. */
         private int releases;
 
         @Override
@@ -85,7 +91,9 @@ class StartupFlowTest {
     }
 
     private static final class Repo implements TopicRepository {
+        /** The saved topics. */
         private List<TopicSummary> topics = List.of();
+        /** Whether listing the topics fails. */
         private boolean fail;
 
         @Override

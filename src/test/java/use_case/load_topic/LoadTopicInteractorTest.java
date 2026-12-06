@@ -19,8 +19,11 @@ import use_case.share.TopicDto;
 
 class LoadTopicInteractorTest {
 
+    /** The topic repository the use case uses. */
     private FakeRepo repo;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private LoadTopicInteractor interactor;
 
     @BeforeEach
@@ -63,8 +66,11 @@ class LoadTopicInteractorTest {
     }
 
     private static final class FakeRepo implements TopicRepository {
+        /** The topic used in the test. */
         private Topic topic;
+        /** Thrown by the fake, if set. */
         private RepositoryException failure;
+        /** The id of the topic asked for. */
         private String requestedId;
 
         @Override
@@ -87,7 +93,7 @@ class LoadTopicInteractorTest {
         }
 
         @Override
-        public void save(Topic topic) {
+        public void save(Topic saved) {
             throw new UnsupportedOperationException();
         }
 
@@ -98,8 +104,11 @@ class LoadTopicInteractorTest {
     }
 
     private static final class FakePresenter implements LoadTopicOutputBoundary {
+        /** The calls made to the fakes, in order. */
         private final List<String> calls = new ArrayList<>();
+        /** The success output reported, or null. */
         private LoadTopicOutputData success;
+        /** The failure message reported, or null. */
         private String failMessage;
 
         @Override

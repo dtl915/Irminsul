@@ -12,7 +12,9 @@ public class ViewModel<T> {
     /** Name of the property-change event fired when the state changes. */
     public static final String STATE_PROPERTY = "state";
 
+    /** The name of the view this model belongs to. */
     private final String viewName;
+    /** Tells the listeners when the state changes. */
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);
     /** Volatile: presenters set it on the use-case thread, views read it on the JavaFX thread. */
     private volatile T state;

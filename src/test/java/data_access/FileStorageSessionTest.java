@@ -16,8 +16,9 @@ import use_case.exceptions.RepositoryException;
 
 class FileStorageSessionTest {
 
+    /** A folder for this test's files. */
     @TempDir
-    Path dir;
+    private Path dir;
 
     @Test
     void acquireCreatesFileAndMissingParentDirectories() {

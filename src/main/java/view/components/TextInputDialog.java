@@ -20,8 +20,26 @@ import javafx.scene.layout.VBox;
  */
 public class TextInputDialog extends VBox {
 
+    /** The space between the dialog's parts. */
+    private static final double SPACING = 16;
+    /** The dialog's width. */
+    private static final double DIALOG_WIDTH = 480;
+    /** The size of the close icon, in pixels. */
+    private static final double CLOSE_ICON_SIZE = 18;
+    /** The space between the header's parts. */
+    private static final double HEADER_SPACING = 12;
+    /** The size of the title's icon, in pixels. */
+    private static final double TITLE_ICON_SIZE = 22;
+    /** The space between the field and its label. */
+    private static final double FIELD_SPACING = 6;
+    /** The space between the buttons. */
+    private static final double BUTTON_SPACING = 12;
+
+    /** Where the user types. */
     private final TextField field = new TextField();
+    /** Called with the text when the user confirms. */
     private Consumer<String> onConfirm = text -> { };
+    /** Called when the user cancels. */
     private Runnable onCancel = () -> { };
 
     /**
@@ -47,10 +65,10 @@ public class TextInputDialog extends VBox {
      */
     public TextInputDialog(Icons.Shape icon, String title, String label, String placeholder, String confirmLabel) {
         getStyleClass().addAll("dialog", "text-input-dialog");
-        setSpacing(16);
+        setSpacing(SPACING);
         setMaxWidth(Region.USE_PREF_SIZE);
         setMaxHeight(Region.USE_PREF_SIZE);
-        setPrefWidth(480);
+        setPrefWidth(DIALOG_WIDTH);
 
         Label heading = new Label(title);
         heading.getStyleClass().add("dialog-title");
@@ -58,11 +76,11 @@ public class TextInputDialog extends VBox {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Button close = new Button();
         close.getStyleClass().add("icon-button");
-        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, 18));
+        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, CLOSE_ICON_SIZE));
         close.setOnAction(event -> onCancel.run());
-        HBox header = new HBox(12, heading, spacer, close);
+        HBox header = new HBox(HEADER_SPACING, heading, spacer, close);
         if (icon != null) {
-            header.getChildren().add(0, Icons.icon(icon, 22));
+            header.getChildren().add(0, Icons.icon(icon, TITLE_ICON_SIZE));
         }
         header.getStyleClass().add("dialog-title-row");
         header.setAlignment(Pos.CENTER_LEFT);
@@ -78,7 +96,7 @@ public class TextInputDialog extends VBox {
                 onCancel.run();
             }
         });
-        VBox fieldBox = new VBox(6, fieldLabel, field);
+        VBox fieldBox = new VBox(FIELD_SPACING, fieldLabel, field);
 
         Button cancel = new Button("Cancel");
         cancel.getStyleClass().add("button-secondary");
@@ -86,7 +104,7 @@ public class TextInputDialog extends VBox {
         Button confirm = new Button(confirmLabel);
         confirm.getStyleClass().add("button-primary");
         confirm.setOnAction(event -> onConfirm.accept(field.getText()));
-        HBox buttons = new HBox(12, cancel, confirm);
+        HBox buttons = new HBox(BUTTON_SPACING, cancel, confirm);
         buttons.setAlignment(Pos.CENTER_RIGHT);
 
         getChildren().addAll(header, fieldBox, buttons);

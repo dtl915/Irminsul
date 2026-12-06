@@ -26,11 +26,17 @@ import use_case.share.TitleOverviewContextBuilder;
 /** Controller -> interactor -> presenter -> view model for UC-10, with in-memory repositories. */
 class AskQuestionFlowTest {
 
+    /** The conversation repository the use case uses. */
     private InMemoryConversationRepository conversations;
+    /** Stands in for the LLM. */
     private FakeLLMGateway llm;
+    /** The conversation panel's view model. */
     private ConversationViewModel conversationVm;
+    /** The notice banner's view model. */
     private NoticeViewModel noticeVm;
+    /** Starts the use case, as the view would. */
     private AskQuestionController controller;
+    /** The node the conversation is about. */
     private String nodeId;
 
     /** Saves a one-node topic and opens the node's empty conversation, as UC-9 would. */
@@ -58,7 +64,7 @@ class AskQuestionFlowTest {
     /** The new turn appears in the open conversation and is saved, question first. */
     @Test
     void questionAndAnswerAreShownAndSaved() {
-        llm.answer = "It needs a base case.";
+        llm.setAnswer("It needs a base case.");
 
         controller.execute(nodeId, "When does it stop?");
 
@@ -91,7 +97,7 @@ class AskQuestionFlowTest {
         controller.execute(nodeId, "   ");
 
         assertEquals("Question can't be empty", conversationVm.getState().errorMessage());
-        assertEquals(List.of(), llm.calls);
+        assertEquals(List.of(), llm.calls());
     }
 
     /** Without an LLM provider the notice offers the settings screen. */

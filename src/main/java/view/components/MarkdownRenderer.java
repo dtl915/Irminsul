@@ -16,7 +16,7 @@ import org.commonmark.renderer.html.HtmlRenderer;
  * prompts produce. Each expression is set aside before the Markdown is
  * converted, so that Markdown can't read {@code _}, {@code *} or
  * {@code \\} inside it, and comes back, delimiters included and with
- * {@code < > &} escaped, inside a {@code <span class="math">} element that
+ * {@code < > &} escaped, inside a {@code span} element of class {@code math} that
  * KaTeX's auto-render draws in the page. A {@code $} inside code, or one that
  * looks like an amount such as "$5", is left alone. Raw HTML in the input is
  * escaped, never passed through.
@@ -29,16 +29,23 @@ public final class MarkdownRenderer {
                     + "|(`[^`\\n]+`)"
                     + "|(\\$\\$.+?\\$\\$)"
                     + "|((?<![\\\\$\\w])\\$(?![\\s$])[^$\\n]+?(?<![\\s\\\\])\\$(?![\\w$]))");
+    /** The group that matches a fenced code block. */
     private static final int FENCED_CODE = 1;
+    /** The group that matches inline code. */
     private static final int INLINE_CODE = 2;
+    /** The group that matches display maths. */
     private static final int DISPLAY = 3;
 
     /** Stands in for a maths expression while the Markdown is converted; letters and digits only. */
     private static final String TOKEN_START = "IRMINSULMATH";
+    /** Ends the placeholder that stands for one maths expression. */
     private static final String TOKEN_END = "X";
 
+    /** The Markdown extensions used: tables. */
     private static final List<Extension> EXTENSIONS = List.of(TablesExtension.create());
+    /** Reads Markdown. */
     private static final Parser PARSER = Parser.builder().extensions(EXTENSIONS).build();
+    /** Writes HTML, escaping any raw HTML. */
     private static final HtmlRenderer HTML = HtmlRenderer.builder()
             .extensions(EXTENSIONS)
             .escapeHtml(true)

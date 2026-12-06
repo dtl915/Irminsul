@@ -1,21 +1,38 @@
 package data_access;
 
-import org.junit.jupiter.api.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import entity.*;
+import entity.ConceptNode;
+import entity.Conversation;
+import entity.Message;
+import entity.Topic;
 import use_case.exceptions.RepositoryException;
 import use_case.gateway.TopicSummary;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Set;
 
 
 class InMemoryTopicRepositoryTest {
 
+    /** The conversations the repository keeps in step. */
     private InMemoryConversationRepository conversations;
+    /** The repository under test. */
     private InMemoryTopicRepository repo;
-    private ConceptNode root, prereq, child, grandchild;
+    /** The sample graph's root, R. */
+    private ConceptNode root;
+    /** The root's prerequisite, P. */
+    private ConceptNode prereq;
+    /** The root's child, C. */
+    private ConceptNode child;
+    /** The child's child, D. */
+    private ConceptNode grandchild;
 
     @BeforeEach
     void setUp() {
@@ -23,7 +40,7 @@ class InMemoryTopicRepositoryTest {
         repo = new InMemoryTopicRepository(conversations);
     }
 
-    // A small graph: root R, one prerequisite P, one child C. 
+    // A small graph: root R, one prerequisite P, one child C.
     private Topic sampleTopic(String name) {
         root = new ConceptNode(name);
         prereq = new ConceptNode("Prerequisite");

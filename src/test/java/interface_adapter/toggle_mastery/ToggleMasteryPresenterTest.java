@@ -1,7 +1,11 @@
 package interface_adapter.toggle_mastery;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -16,11 +20,16 @@ import use_case.toggle_mastery.ToggleMasteryOutputData;
 /** Tests for {@link ToggleMasteryPresenter}. */
 class ToggleMasteryPresenterTest {
 
+    /** The topic graph's view model. */
     private TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel nodeDetailViewModel;
+    /** The presenter under test. */
     private ToggleMasteryPresenter presenter;
 
+    /** The root, unvisited, on the graph. */
     private final NodeDto root = node("r", "UNVISITED");
+    /** The root's child, visited, on the graph. */
     private final NodeDto child = node("c", "VISITED");
 
     @BeforeEach

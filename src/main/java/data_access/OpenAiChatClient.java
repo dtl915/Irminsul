@@ -39,8 +39,11 @@ public class OpenAiChatClient implements ChatClient {
     /** How many times the SDK tries again after a failed attempt. */
     static final int MAX_RETRIES = 2;
 
+    /** Where the provider settings are read from. */
     private final SettingsGateway settingsGateway;
+    /** How long one request may take. */
     private final Duration timeout;
+    /** How many times a failed request is sent again. */
     private final int maxRetries;
 
     /** The settings the cached client was built with. */
@@ -178,6 +181,7 @@ public class OpenAiChatClient implements ChatClient {
             case SYSTEM -> builder.addSystemMessage(message.content());
             case USER -> builder.addUserMessage(message.content());
             case ASSISTANT -> builder.addAssistantMessage(message.content());
+            default -> throw new IllegalStateException("Unknown role: " + message.role());
         }
     }
 

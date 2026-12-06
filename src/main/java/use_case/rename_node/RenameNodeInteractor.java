@@ -6,9 +6,11 @@ import entity.ConceptNode;
 import use_case.exceptions.RepositoryException;
 import use_case.share.NodeDto;
 
-public class RenameNodeInteractor implements RenameNodeInputBoundary {
+public final class RenameNodeInteractor implements RenameNodeInputBoundary {
 
+    /** Where the topic is loaded from and saved to. */
     private final TopicRepository repository;
+    /** Where the results are sent. */
     private final RenameNodeOutputBoundary presenter;
 
     /**

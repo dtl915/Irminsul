@@ -5,6 +5,7 @@ import use_case.open_node.OpenNodeInputData;
 
 /** Controller of use case UC-3: opens an expanded node. */
 public class OpenNodeController {
+    /** The use case this controller runs. */
     private final OpenNodeInputBoundary interactor;
 
     /**

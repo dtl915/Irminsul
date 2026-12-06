@@ -1,6 +1,7 @@
 package data_access;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.SQLException;
 
 import data_access.dao.MessageDao;
 import data_access.dao.NodeDao;
@@ -10,14 +11,18 @@ import entity.Message;
 import use_case.gateway.ConversationRepository;
 import use_case.exceptions.RepositoryException;
 
-import java.util.*;
+import java.util.List;
 
 
-public class JdbcConversationRepository implements ConversationRepository {
+public final class JdbcConversationRepository implements ConversationRepository {
 
+    /** The database the conversations are stored in. */
     private final SqliteDatabase database;
+    /** Reads and writes the topics table. */
     private final TopicDao topicDao = new TopicDao();
+    /** Reads and writes the nodes table. */
     private final NodeDao nodeDao = new NodeDao();
+    /** Reads and writes the messages table. */
     private final MessageDao messageDao = new MessageDao();
 
     /**

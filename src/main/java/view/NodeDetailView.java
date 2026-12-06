@@ -51,30 +51,82 @@ import view.components.MessageBanner;
  */
 public class NodeDetailView extends BorderPane {
 
+    /** The least height of the overview, in pixels. */
+    private static final double OVERVIEW_MIN_HEIGHT = 160;
+    /** The most width of the panel's content, in pixels. */
+    private static final double CONTENT_MAX_WIDTH = 920;
+    /** The size of the icons on buttons, in pixels. */
+    private static final double BUTTON_ICON_SIZE = 20;
+    /** The size of the chat icon in the input, in pixels. */
+    private static final double INPUT_ICON_SIZE = 22;
+    /** The size of the state icon in the badge, in pixels. */
+    private static final double BADGE_ICON_SIZE = 16;
+    /** The size of the icon on the mastery button, in pixels. */
+    private static final double MASTERY_ICON_SIZE = 18;
+    /** The size of the state icons on the relation chips, in pixels. */
+    private static final double CHIP_ICON_SIZE = 14;
+    /** The space between the title and the state badge. */
+    private static final double TITLE_SPACING = 14;
+    /** The space between the parts of the header. */
+    private static final double HEADER_SPACING = 18;
+    /** The width of the labels in front of the relation chips. */
+    private static final double ROW_LABEL_WIDTH = 110;
+    /** The space between a relation label and its chips. */
+    private static final double ROW_SPACING = 16;
+    /** The space between the input's parts. */
+    private static final double SPACING = 12;
+    /** How far below the "more" button its menu opens. */
+    private static final double MENU_OFFSET = 6;
+
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm;
+    /** The topic graph's view model, for the node's neighbours. */
     private final TopicViewModel topicVm;
+    /** The node actions: expand, regenerate, rename, add a child, delete, toggle mastery. */
     private final ConceptActions actions;
+    /** The topic's name, above the title. */
     private final Label breadcrumb = new Label();
+    /** The node's title. */
     private final Label title = new Label();
+    /** The node's state, as an icon and a word. */
     private final HBox badge = new HBox(6);
+    /** Marks the node mastered, or not. */
     private final Button mastery = new Button();
+    /** Opens the menu of more actions. */
     private final Button more = new Button();
+    /** Shows the node's errors. */
     private final MessageBanner errorBanner = new MessageBanner();
+    /** Shows the overview. */
     private final MarkdownView overview = new MarkdownView();
+    /** Shown instead of the overview when there is none. */
     private final Label noOverview = new Label("This concept has no overview yet.");
+    /** Shown while the overview is being regenerated. */
     private final VBox regenerating = new VBox(new LoadingIndicator(26, "Regenerating the overview…"));
+    /** Holds the overview, the no-overview note and the regenerating note. */
     private final StackPane overviewSlot = new StackPane(overview, noOverview, regenerating);
+    /** The concepts this one builds on. */
     private final FlowPane buildsOn = new FlowPane(10, 10);
+    /** The concepts that build on this one. */
     private final FlowPane leadsTo = new FlowPane(10, 10);
+    /** Holds the two lists of related concepts. */
     private final VBox relations = new VBox(12);
+    /** Shown while the node is opening. */
     private final VBox opening = new VBox(new LoadingIndicator(26, "Opening…"));
+    /** The panel's content. */
     private final VBox body = new VBox(16);
+    /** Where the user types a question. */
     private final TextField input = new TextField();
+    /** Shows each node detail error once. */
     private final FreshError detailError = new FreshError();
+    /** Shows each topic error once. */
     private final FreshError topicError = new FreshError();
+    /** Called when the user goes back to the graph. */
     private Runnable onBack = () -> { };
-    private Consumer<String> onOpenNode = nodeId -> { };
+    /** Called when the user opens a related node. */
+    private Consumer<String> onOpenNode = openedId -> { };
+    /** The id of the node shown, or null if none is. */
     private String nodeId;
+    /** The overview last shown, so it isn't loaded again when it hasn't changed. */
     private String shownOverview;
     /** The ⋯ menu now open, so pressing ⋯ again replaces it; null if none. */
     private ContextMenu moreMenu;
@@ -101,12 +153,12 @@ public class NodeDetailView extends BorderPane {
         regenerating.getStyleClass().add("regenerating-card");
         regenerating.setAlignment(Pos.CENTER);
         StackPane.setAlignment(noOverview, Pos.TOP_LEFT);
-        overviewSlot.setMinHeight(160);
+        overviewSlot.setMinHeight(OVERVIEW_MIN_HEIGHT);
         VBox.setVgrow(overviewSlot, Priority.ALWAYS);
         relations.getChildren().addAll(relationRow("Builds on", buildsOn), relationRow("Leads to", leadsTo));
         body.getChildren().addAll(heading, overviewSlot, relations);
         body.getStyleClass().add("detail-body");
-        body.setMaxWidth(920);
+        body.setMaxWidth(CONTENT_MAX_WIDTH);
         opening.setAlignment(Pos.CENTER);
         StackPane center = new StackPane(body, opening);
         center.getStyleClass().add("detail-center");
@@ -181,7 +233,7 @@ public class NodeDetailView extends BorderPane {
     private Node header() {
         Button back = new Button();
         back.getStyleClass().add("back-button");
-        back.setGraphic(Icons.icon(Icons.Shape.BACK, 20));
+        back.setGraphic(Icons.icon(Icons.Shape.BACK, BUTTON_ICON_SIZE));
         back.setOnAction(event -> onBack.run());
 
         breadcrumb.getStyleClass().add("screen-eyebrow");
@@ -190,7 +242,7 @@ public class NodeDetailView extends BorderPane {
         badge.getStyleClass().add("state-badge");
         badge.setAlignment(Pos.CENTER_LEFT);
         badge.setMinWidth(Region.USE_PREF_SIZE);
-        HBox titleRow = new HBox(14, title, badge);
+        HBox titleRow = new HBox(TITLE_SPACING, title, badge);
         titleRow.setAlignment(Pos.CENTER_LEFT);
         VBox titles = new VBox(2, breadcrumb, titleRow);
         titles.setMinWidth(0);
@@ -204,11 +256,11 @@ public class NodeDetailView extends BorderPane {
             }
         });
         more.getStyleClass().add("more-button");
-        more.setGraphic(Icons.icon(Icons.Shape.MORE, 20));
+        more.setGraphic(Icons.icon(Icons.Shape.MORE, BUTTON_ICON_SIZE));
         more.setTooltip(new Tooltip("More actions"));
         more.setOnAction(event -> showMoreMenu());
 
-        HBox header = new HBox(18, back, titles, mastery, more);
+        HBox header = new HBox(HEADER_SPACING, back, titles, mastery, more);
         header.getStyleClass().add("screen-header");
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
@@ -230,9 +282,9 @@ public class NodeDetailView extends BorderPane {
     private static Node relationRow(String label, FlowPane chips) {
         Label name = new Label(label);
         name.getStyleClass().add("relation-label");
-        name.setMinWidth(110);
+        name.setMinWidth(ROW_LABEL_WIDTH);
         HBox.setHgrow(chips, Priority.ALWAYS);
-        HBox row = new HBox(16, name, chips);
+        HBox row = new HBox(ROW_SPACING, name, chips);
         row.setAlignment(Pos.TOP_LEFT);
         return row;
     }
@@ -252,12 +304,12 @@ public class NodeDetailView extends BorderPane {
         HBox.setHgrow(input, Priority.ALWAYS);
         Button send = new Button();
         send.getStyleClass().add("send-button");
-        send.setGraphic(Icons.icon(Icons.Shape.SEND, 20));
+        send.setGraphic(Icons.icon(Icons.Shape.SEND, BUTTON_ICON_SIZE));
         send.setOnAction(event -> ask());
-        HBox pill = new HBox(12, Icons.icon(Icons.Shape.CHAT, 22), input, send);
+        HBox pill = new HBox(SPACING, Icons.icon(Icons.Shape.CHAT, INPUT_ICON_SIZE), input, send);
         pill.getStyleClass().add("input-pill");
         pill.setAlignment(Pos.CENTER_LEFT);
-        pill.setMaxWidth(920);
+        pill.setMaxWidth(CONTENT_MAX_WIDTH);
         StackPane bottom = new StackPane(pill);
         bottom.getStyleClass().add("detail-bottom");
         return bottom;
@@ -297,7 +349,7 @@ public class NodeDetailView extends BorderPane {
         }
         moreMenu = new ContextMenu(regenerate, rename, addChild, ask, new SeparatorMenuItem(), delete);
         moreMenu.getStyleClass().add("concept-menu");
-        moreMenu.show(more, Side.BOTTOM, 0, 6);
+        moreMenu.show(more, Side.BOTTOM, 0, MENU_OFFSET);
     }
 
     /**
@@ -358,12 +410,13 @@ public class NodeDetailView extends BorderPane {
         }
 
         title.setText(node.title());
-        badge.getChildren().setAll(Icons.state(node.state(), 16), new Label(GraphView.stateName(node)));
+        Node stateIcon = Icons.state(node.state(), BADGE_ICON_SIZE);
+        badge.getChildren().setAll(stateIcon, new Label(GraphView.stateName(node)));
         badge.getStyleClass().removeIf(style -> style.startsWith("badge-"));
         badge.getStyleClass().add("badge-" + node.state().toLowerCase());
         boolean mastered = "MASTERED".equals(node.state());
         mastery.setText(mastered ? "Unmark as Mastered" : "Mark as Mastered");
-        mastery.setGraphic(Icons.icon(Icons.Shape.CHECK, 18));
+        mastery.setGraphic(Icons.icon(Icons.Shape.CHECK, MASTERY_ICON_SIZE));
         input.setPromptText("Ask a follow-up question about " + node.title());
 
         boolean busy = actions.isRegenerating(node.nodeId());
@@ -400,7 +453,7 @@ public class NodeDetailView extends BorderPane {
             return;
         }
         for (NodeDto node : nodes) {
-            Button chip = new Button(node.title(), Icons.state(node.state(), 14));
+            Button chip = new Button(node.title(), Icons.state(node.state(), CHIP_ICON_SIZE));
             chip.getStyleClass().addAll("concept-chip", "state-" + node.state().toLowerCase());
             if (node.expanded()) {
                 chip.setTooltip(new Tooltip("Open “" + node.title() + "”"));

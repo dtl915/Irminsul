@@ -11,6 +11,7 @@ import interface_adapter.view_model.notice.NoticeViewState;
  */
 public class NoticeController {
 
+    /** The notice banner's view model. */
     private final NoticeViewModel noticeVm;
 
     /**

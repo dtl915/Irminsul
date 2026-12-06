@@ -1,27 +1,41 @@
 package data_access;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.HashSet;
+import java.util.Set;
 
 import use_case.exceptions.RepositoryException;
 
 
 class SqliteDatabaseTest {
 
+    /** A folder for this test's database. */
     @TempDir
-    Path tempDir;
+    private Path tempDir;
 
     private Path dbFile() {
         return tempDir.resolve("test.db");
     }
 
-    /** Runs a query that returns one integer, e.g. a count or a PRAGMA. */
+    /**
+     * Runs a query that returns one integer, e.g. a count or a PRAGMA.
+     *
+     * @param c   the connection
+     * @param sql the query
+     * @return the integer
+     * @throws SQLException if the query fails
+     */
     private static int queryInt(Connection c, String sql) throws SQLException {
         try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery(sql)) {
             rs.next();
@@ -35,7 +49,12 @@ class SqliteDatabaseTest {
         }
     }
 
-    /** A topic "t" with root "r" and child "c", linked by an edge, with one message on "c". */
+    /**
+     * Inserts a topic "t" with root "r" and child "c", linked by an edge, with one message on "c".
+     *
+     * @param c the connection
+     * @throws SQLException if an insert fails
+     */
     private static void insertSampleTopic(Connection c) throws SQLException {
         c.setAutoCommit(false);
         execute(c, "INSERT INTO topics (id, topic_name, root_node_id, updated_at) VALUES ('t', 'Recursion', 'r', 1)");
@@ -118,7 +137,7 @@ class SqliteDatabaseTest {
         }
     }
 
-    
+
         // ---------- reopening ----------
 
     @Test

@@ -24,12 +24,19 @@ import use_case.gateway.FakeLLMGateway;
 /** Controller -> interactor -> presenter -> view models for UC-1, with an in-memory repository. */
 class CreateTopicFlowTest {
 
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository topics;
+    /** Stands in for the LLM. */
     private FakeLLMGateway llm;
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel detailVm;
+    /** The startup screen's view model. */
     private StartupViewModel startupVm;
+    /** The notice banner's view model. */
     private NoticeViewModel noticeVm;
+    /** Starts the use case, as the view would. */
     private CreateTopicController controller;
 
     /** Starts with empty view models and an empty repository. */
@@ -53,7 +60,7 @@ class CreateTopicFlowTest {
     void newTopicIsSavedAndShown() {
         List<String> prereqs = List.of("Functions");
         List<String> children = List.of("Base case", "Call stack");
-        llm.expansions.add(new ExpansionResult("Calls itself.", prereqs, children));
+        llm.expansions().add(new ExpansionResult("Calls itself.", prereqs, children));
 
         controller.execute("Recursion");
 
@@ -85,7 +92,7 @@ class CreateTopicFlowTest {
         controller.execute("  ");
 
         assertEquals("Title cannot be empty", startupVm.getState().nonFatalErrorMessage());
-        assertEquals(List.of(), llm.calls);
+        assertEquals(List.of(), llm.calls());
     }
 
     /** Without an LLM provider the notice offers the settings screen and nothing is saved. */

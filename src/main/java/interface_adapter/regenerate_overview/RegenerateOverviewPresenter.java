@@ -21,8 +21,11 @@ import use_case.share.NodeDto;
  */
 public class RegenerateOverviewPresenter implements RegenerateOverviewOutputBoundary {
 
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailVm;
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
+    /** The notice banner's view model. */
     private final NoticeViewModel noticeVm;
 
     /**

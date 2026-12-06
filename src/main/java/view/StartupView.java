@@ -34,12 +34,44 @@ import view.components.LoadingIndicator;
  */
 public class StartupView extends VBox {
 
+    /** The size of the send icon, in pixels. */
+    private static final double BUTTON_ICON_SIZE = 20;
+    /** The size of the chat icon in the input, in pixels. */
+    private static final double INPUT_ICON_SIZE = 22;
+    /** The space between the input's parts. */
+    private static final double SPACING = 12;
+    /** The width of the input. */
+    private static final double INPUT_WIDTH = 760;
+    /** The space between the parts of the loading card. */
+    private static final double LOADING_SPACING = 14;
+    /** The size of the loading card's spinner, in pixels. */
+    private static final double LOADING_SPINNER_SIZE = 52;
+    /** The width of the loading card. */
+    private static final double LOADING_WIDTH = 600;
+    /** The size of the logo, in pixels. */
+    private static final double LOGO_SIZE = 96;
+    /** The space under the logo. */
+    private static final double GAP_UNDER_LOGO = 30;
+    /** The space under the heading. */
+    private static final double GAP_UNDER_HEADING = 12;
+    /** The space under the subtitle. */
+    private static final double GAP_UNDER_SUBTITLE = 44;
+    /** The space under the input. */
+    private static final double GAP_UNDER_INPUT = 36;
+
+    /** Runs UC-1, creating a topic. */
     private final CreateTopicController createTopicController;
+    /** Where the user types the root concept. */
     private final TextField input = new TextField();
+    /** Creates the topic. */
     private final Button send = new Button();
+    /** The input and its buttons. */
     private final HBox inputPill;
+    /** Shown while the topic is being created. */
     private final VBox loadingCard;
+    /** The loading card's title, which names the concept. */
     private final Label loadingTitle = new Label();
+    /** Whether a topic is being created. */
     private boolean creating;
 
     /**
@@ -70,23 +102,24 @@ public class StartupView extends VBox {
         });
         HBox.setHgrow(input, Priority.ALWAYS);
         send.getStyleClass().add("send-button");
-        send.setGraphic(Icons.icon(Icons.Shape.SEND, 20));
+        send.setGraphic(Icons.icon(Icons.Shape.SEND, BUTTON_ICON_SIZE));
         send.setOnAction(event -> submit());
-        inputPill = new HBox(12, Icons.icon(Icons.Shape.CHAT, 22), input, send);
+        inputPill = new HBox(SPACING, Icons.icon(Icons.Shape.CHAT, INPUT_ICON_SIZE), input, send);
         inputPill.getStyleClass().add("input-pill");
         inputPill.setAlignment(Pos.CENTER_LEFT);
-        inputPill.setPrefWidth(760);
+        inputPill.setPrefWidth(INPUT_WIDTH);
 
         loadingTitle.getStyleClass().add("loading-title");
         Label loadingSubtitle = new Label("Generating the overview, prerequisites and sub-concepts.");
         loadingSubtitle.getStyleClass().add("loading-subtitle");
-        loadingCard = new VBox(14, new LoadingIndicator(52), loadingTitle, loadingSubtitle);
+        LoadingIndicator spinner = new LoadingIndicator(LOADING_SPINNER_SIZE);
+        loadingCard = new VBox(LOADING_SPACING, spinner, loadingTitle, loadingSubtitle);
         loadingCard.getStyleClass().add("loading-card");
         loadingCard.setAlignment(Pos.CENTER);
-        loadingCard.setPrefWidth(600);
+        loadingCard.setPrefWidth(LOADING_WIDTH);
 
-        getChildren().addAll(Icons.logo(96), gap(30), heading, gap(12), subtitle, gap(44), inputPill, gap(36),
-                loadingCard);
+        getChildren().addAll(Icons.logo(LOGO_SIZE), gap(GAP_UNDER_LOGO), heading, gap(GAP_UNDER_HEADING), subtitle,
+                gap(GAP_UNDER_SUBTITLE), inputPill, gap(GAP_UNDER_INPUT), loadingCard);
         showLoading(false);
 
         startupVm.addPropertyChangeListener(event -> Platform.runLater(() -> onStartupChanged(event)));

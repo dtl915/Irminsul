@@ -4,8 +4,9 @@ import interface_adapter.view_model.startup.StartupViewModel;
 import use_case.startup.StartupOutputBoundary;
 import use_case.startup.StartupOutputData;
 
-public class StartupPresenter implements StartupOutputBoundary {
+public final class StartupPresenter implements StartupOutputBoundary {
 
+    /** The startup screen's view model. */
     private final StartupViewModel vm;
 
     /**

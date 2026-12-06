@@ -15,8 +15,11 @@ import view.components.GraphLayout.Point;
 
 class GraphLayoutTest {
 
+    /** The width of every card. */
     private static final double WIDTH = 200;
+    /** The distance between two rows. */
     private static final double ROW = 150;
+    /** The least space between two cards. */
     private static final double GAP = 20;
 
     private static Map<String, Point> layout(List<String> ids, List<EdgeDto> edges) {

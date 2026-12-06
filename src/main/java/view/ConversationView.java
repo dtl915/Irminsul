@@ -49,6 +49,19 @@ import view.components.MessageBanner;
  */
 public class ConversationView extends BorderPane {
 
+    /** The size of the icons on buttons, in pixels. */
+    private static final double BUTTON_ICON_SIZE = 20;
+    /** The size of the chat icon in the input, in pixels. */
+    private static final double INPUT_ICON_SIZE = 22;
+    /** The space between the back button and the titles. */
+    private static final double HEADER_SPACING = 18;
+    /** The space between the eyebrow and the title. */
+    private static final double TITLE_SPACING = 2;
+    /** The space at each side of the thread. */
+    private static final double THREAD_SIDE_MARGIN = 32;
+    /** The space between the input's parts, and above the input. */
+    private static final double SPACING = 12;
+
     /** Inline SVG of the user's avatar, on the 24×24 grid. */
     private static final String USER_AVATAR = svg("<path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
             + "M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0\"/>");
@@ -57,19 +70,32 @@ public class ConversationView extends BorderPane {
             + "<path d=\"M12 20.5V9.5M12 13.5 7 8.5M12 13.5l5-5M8.5 20.5h7\"/>"
             + "<circle cx=\"6.5\" cy=\"7.5\" r=\"2\"/><circle cx=\"12\" cy=\"6.5\" r=\"2\"/>"
             + "<circle cx=\"17.5\" cy=\"7.5\" r=\"2\"/></svg>";
+    /** The chat icon, as inline SVG. */
     private static final String CHAT_ICON = svg("<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22z\"/>");
 
+    /** The conversation panel's view model. */
     private final ConversationViewModel conversationVm;
+    /** The topic graph's view model, for the node's title. */
     private final TopicViewModel topicVm;
+    /** Sends the user's questions. */
     private final AskQuestionController askQuestionController;
+    /** Shows the messages. */
     private final MarkdownView thread = new MarkdownView("/view/web/conversation.css");
+    /** The node's title. */
     private final Label title = new Label();
+    /** Where the user types a question. */
     private final TextField input = new TextField();
+    /** Sends the question. */
     private final Button send = new Button();
+    /** Shows a failed question's error. */
     private final MessageBanner errorBanner = new MessageBanner();
+    /** Runs a task after the use cases already queued have finished. */
     private final Consumer<Runnable> afterUseCases;
+    /** Called when the user goes back to the node. */
     private Runnable onBack = () -> { };
+    /** The id of the node the conversation is about. */
     private String nodeId;
+    /** The question being answered, or null if none is. */
     private String pendingQuestion;
 
     /**
@@ -92,18 +118,18 @@ public class ConversationView extends BorderPane {
 
         Button back = new Button();
         back.getStyleClass().add("back-button");
-        back.setGraphic(Icons.icon(Icons.Shape.BACK, 20));
+        back.setGraphic(Icons.icon(Icons.Shape.BACK, BUTTON_ICON_SIZE));
         back.setOnAction(event -> onBack.run());
         Label eyebrow = new Label("Conversation");
         eyebrow.getStyleClass().add("screen-eyebrow");
         title.getStyleClass().add("screen-title");
-        HBox header = new HBox(18, back, new VBox(2, eyebrow, title));
+        HBox header = new HBox(HEADER_SPACING, back, new VBox(TITLE_SPACING, eyebrow, title));
         header.getStyleClass().add("screen-header");
         header.setAlignment(Pos.CENTER_LEFT);
         setTop(header);
 
         thread.setScrollToEnd(true);
-        BorderPane.setMargin(thread, new Insets(0, 32, 0, 32));
+        BorderPane.setMargin(thread, new Insets(0, THREAD_SIDE_MARGIN, 0, THREAD_SIDE_MARGIN));
         setCenter(thread);
 
         input.setOnKeyPressed(event -> {
@@ -113,12 +139,12 @@ public class ConversationView extends BorderPane {
         });
         HBox.setHgrow(input, Priority.ALWAYS);
         send.getStyleClass().add("send-button");
-        send.setGraphic(Icons.icon(Icons.Shape.SEND, 20));
+        send.setGraphic(Icons.icon(Icons.Shape.SEND, BUTTON_ICON_SIZE));
         send.setOnAction(event -> ask());
-        HBox inputPill = new HBox(12, Icons.icon(Icons.Shape.CHAT, 22), input, send);
+        HBox inputPill = new HBox(SPACING, Icons.icon(Icons.Shape.CHAT, INPUT_ICON_SIZE), input, send);
         inputPill.getStyleClass().add("input-pill");
         inputPill.setAlignment(Pos.CENTER_LEFT);
-        VBox bottom = new VBox(12, errorBanner, inputPill);
+        VBox bottom = new VBox(SPACING, errorBanner, inputPill);
         bottom.getStyleClass().add("conversation-bottom");
         setBottom(bottom);
 

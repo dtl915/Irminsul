@@ -1,7 +1,11 @@
 package use_case.delete_node;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
@@ -12,19 +16,32 @@ import entity.Topic;
 import use_case.exceptions.RepositoryException;
 
 import java.time.Instant;
-import java.util.*;
-;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 class DeleteNodeInteractorTest {
 
+    /** The conversation repository the use case uses. */
     private InMemoryConversationRepository conversations;
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository repository;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private DeleteNodeInteractor interactor;
 
     // Sample graph:  P -> R -> C -> D   (P is the root's prerequisite)
+    /** The topic used in the test. */
     private Topic topic;
-    private ConceptNode prereq, root, child, grandchild;
+    /** The root's prerequisite. */
+    private ConceptNode prereq;
+    /** The topic's root. */
+    private ConceptNode root;
+    /** The root's child. */
+    private ConceptNode child;
+    /** The child's child. */
+    private ConceptNode grandchild;
 
     @BeforeEach
     void setUp() {
@@ -73,7 +90,7 @@ class DeleteNodeInteractorTest {
         assertEquals(child.getId(), presenter.confirmationTargetId);
         Set<String> listed = new HashSet<>();
         for (DeleteConfirmationData d : presenter.confirmationData) {
-            listed.add(d.nodeId());                                   
+            listed.add(d.nodeId());
         }
         assertEquals(Set.of(child.getId(), grandchild.getId()), listed);
     }
@@ -208,10 +225,14 @@ class DeleteNodeInteractorTest {
     // ---------- fakes ----------
 
     private static final class FakePresenter implements DeleteNodeOutputBoundary {
-        String confirmationTargetId;
-        List<DeleteConfirmationData> confirmationData;
-        DeleteNodeOutputData success;
-        String failMessage;
+        /** The node the confirmation was asked for. */
+        private String confirmationTargetId;
+        /** The nodes the confirmation listed. */
+        private List<DeleteConfirmationData> confirmationData;
+        /** The success output reported, or null. */
+        private DeleteNodeOutputData success;
+        /** The failure message reported, or null. */
+        private String failMessage;
 
         @Override
         public void prepareConfirmationView(String targetId, List<DeleteConfirmationData> data) {   // CHECK signature

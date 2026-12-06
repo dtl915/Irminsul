@@ -69,21 +69,33 @@ public final class GraphLayout {
     public record Result(Map<String, Point> points, Map<EdgeDto, List<Point>> bends) {
     }
 
+    /** Each node's prerequisites, by id. */
     private final Map<String, List<String>> predecessors = new LinkedHashMap<>();
+    /** Each node's dependents, by id. */
     private final Map<String, List<String>> successors = new LinkedHashMap<>();
     /** The predecessors that decide the rows: the real ones, plus those given to prerequisites. */
     private final Map<String, List<String>> rowPredecessors = new LinkedHashMap<>();
+    /** The edges between rows: each node's dependents on the next row down. */
     private final Map<String, List<String>> rowSuccessors = new LinkedHashMap<>();
     /** The edges as drawn: long edges go through placeholders, which these maps include. */
     private final Map<String, List<String>> chainPredecessors = new LinkedHashMap<>();
+    /** The edges as drawn, through placeholders, from each node or placeholder to the next. */
     private final Map<String, List<String>> chainSuccessors = new LinkedHashMap<>();
+    /** The placeholders each long edge goes through, top to bottom. */
     private final Map<EdgeDto, List<String>> placeholders = new LinkedHashMap<>();
+    /** The edges, as given. */
     private final List<EdgeDto> edges = new ArrayList<>();
+    /** The id of the root. */
     private final String rootId;
+    /** Gives each node's width. */
     private final ToDoubleFunction<String> widthOf;
+    /** The least space between two cards in a row. */
     private final double gap;
+    /** The row of each node and placeholder. */
     private final Map<String, Integer> rowOf = new HashMap<>();
+    /** The x coordinate of the centre of each node and placeholder. */
     private final Map<String, Double> xOf = new HashMap<>();
+    /** The ids on each row, left to right. */
     private final List<List<String>> rows = new ArrayList<>();
 
     private GraphLayout(String rootId, List<String> nodeIds, List<EdgeDto> edges, ToDoubleFunction<String> widthOf,

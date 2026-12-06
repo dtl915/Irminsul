@@ -44,6 +44,7 @@ public class OpenAiLlmGateway implements LLMGateway {
      */
     static final int HISTORY_CHARACTER_LIMIT = 24_000;
 
+    /** Sends the prompts to the provider. */
     private final ChatClient chat;
 
     /**

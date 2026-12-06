@@ -4,6 +4,7 @@ import use_case.settings.SettingsInputBoundary;
 import use_case.settings.SettingsInputData;
 
 public class SettingsController {
+    /** The use case this controller runs. */
     private final SettingsInputBoundary interactor;
 
     /**

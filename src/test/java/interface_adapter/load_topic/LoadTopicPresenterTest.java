@@ -22,10 +22,15 @@ import use_case.share.TopicDto;
 
 class LoadTopicPresenterTest {
 
+    /** The startup screen's view model. */
     private StartupViewModel startupVm;
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel nodeVm;
+    /** The conversation panel's view model. */
     private ConversationViewModel conversationVm;
+    /** The presenter under test. */
     private LoadTopicPresenter presenter;
 
     @BeforeEach

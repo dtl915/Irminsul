@@ -15,7 +15,9 @@ import use_case.gateway.TopicRepository;
  */
 public class ToggleMasteryInteractor implements ToggleMasteryInputBoundary {
 
+    /** Where the topic is read from and saved to. */
     private final TopicRepository topicRepo;
+    /** Where the results are sent. */
     private final ToggleMasteryOutputBoundary presenter;
 
     /**

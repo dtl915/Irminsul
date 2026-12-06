@@ -5,6 +5,7 @@ import use_case.create_topic.CreateTopicInputData;
 
 /** Controller of use case UC-1: creates a new topic from a root concept title. */
 public class CreateTopicController {
+    /** The use case this controller runs. */
     private final CreateTopicInputBoundary interactor;
 
     /**

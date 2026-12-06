@@ -29,10 +29,14 @@ public class MarkdownView extends StackPane {
     /** KaTeX, then mhchem, then auto-render: each needs the one before. */
     private static final List<String> KATEX_SCRIPTS = List.of(
             "katex.min.js", "contrib/mhchem.min.js", "contrib/auto-render.min.js");
+    /** The stylesheet every Markdown view uses. */
     private static final String BASE_STYLESHEET = "/view/web/markdown.css";
 
+    /** Shows the HTML. */
     private final WebView web = new WebView();
+    /** A stylesheet added after the base one, or null. */
     private final String extraStylesheet;
+    /** Whether to scroll to the end once the page has loaded. */
     private boolean scrollToEnd;
 
     /** Creates an empty view with the base styles. */

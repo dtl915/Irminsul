@@ -5,6 +5,7 @@ import use_case.toggle_mastery.ToggleMasteryInputData;
 
 /** Controller of use case UC-8, "Toggle Mastery of a Concept Node": passes the user's request to the use case. */
 public class ToggleMasteryController {
+    /** The use case this controller runs. */
     private final ToggleMasteryInputBoundary interactor;
 
     /**

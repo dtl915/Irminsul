@@ -23,11 +23,13 @@ import java.util.function.Consumer;
  */
 public final class BackgroundUseCases {
 
+    /** The one background thread the use cases run on, in order. */
     private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "irminsul-use-cases");
         thread.setDaemon(true);
         return thread;
     });
+    /** Called with anything a use case throws that it did not handle itself. */
     private final Consumer<Throwable> onUnexpectedError;
 
     /**
@@ -125,6 +127,9 @@ public final class BackgroundUseCases {
     /**
      * Calls the interactor's method, passing on what the method itself threw.
      *
+     * @param method     the method to call
+     * @param interactor the object to call it on
+     * @param args       the arguments to pass
      * @return what the method returned
      * @throws Throwable whatever the method threw
      */

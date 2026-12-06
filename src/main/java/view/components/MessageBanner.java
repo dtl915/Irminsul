@@ -20,6 +20,13 @@ import javafx.util.Duration;
  */
 public class MessageBanner extends HBox {
 
+    /** The space between the banner's parts. */
+    private static final double SPACING = 12;
+    /** The size of the close icon, in pixels. */
+    private static final double CLOSE_ICON_SIZE = 16;
+    /** The size of the banner's icon, in pixels. */
+    private static final double ICON_SIZE = 20;
+
     /** What the banner reports. */
     public enum Kind {
         /** Something went wrong: red. */
@@ -33,19 +40,25 @@ public class MessageBanner extends HBox {
     /** How long a success message takes to fade out. */
     private static final Duration FADE_TIME = Duration.millis(400);
 
+    /** Holds the banner's icon. */
     private final HBox iconSlot = new HBox();
+    /** The message. */
     private final Label message = new Label();
+    /** An optional action, such as Retry or Open Settings. */
     private final Button action = new Button();
+    /** Closes the banner. */
     private final Button close = new Button();
+    /** Shows a success message for a while, then fades it out. */
     private final SequentialTransition autoClose = new SequentialTransition(new PauseTransition(SUCCESS_TIME),
             fadeOut());
+    /** Called when the banner is closed. */
     private Runnable onClose = this::hide;
 
     /** Creates a hidden banner. */
     public MessageBanner() {
         getStyleClass().add("banner");
         setAlignment(Pos.CENTER_LEFT);
-        setSpacing(12);
+        setSpacing(SPACING);
 
         iconSlot.setAlignment(Pos.CENTER);
         message.getStyleClass().add("banner-text");
@@ -55,7 +68,7 @@ public class MessageBanner extends HBox {
 
         action.getStyleClass().add("banner-action");
         close.getStyleClass().addAll("icon-button", "banner-close");
-        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, 16));
+        close.setGraphic(Icons.icon(Icons.Shape.CLOSE, CLOSE_ICON_SIZE));
         close.setOnAction(event -> onClose.run());
 
         getChildren().addAll(iconSlot, message, action, close);
@@ -85,7 +98,7 @@ public class MessageBanner extends HBox {
         getStyleClass().removeAll("banner-error", "banner-success");
         getStyleClass().add(kind == Kind.ERROR ? "banner-error" : "banner-success");
         Icons.Shape shape = kind == Kind.ERROR ? Icons.Shape.ALERT : Icons.Shape.CHECK;
-        iconSlot.getChildren().setAll(Icons.icon(shape, 20));
+        iconSlot.getChildren().setAll(Icons.icon(shape, ICON_SIZE));
         message.setText(text);
 
         boolean hasAction = actionLabel != null && onAction != null;
@@ -111,7 +124,11 @@ public class MessageBanner extends HBox {
         setOpacity(1);
     }
 
-    /** Builds the fade that ends a success message. */
+    /**
+     * Builds the fade that ends a success message.
+     *
+     * @return the fade, not yet started
+     */
     private FadeTransition fadeOut() {
         FadeTransition fade = new FadeTransition(FADE_TIME, this);
         fade.setFromValue(1);

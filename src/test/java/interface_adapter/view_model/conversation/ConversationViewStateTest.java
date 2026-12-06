@@ -18,7 +18,9 @@ import use_case.share.MessageDto;
 
 class ConversationViewStateTest {
 
+    /** The user's question. */
     private static final MessageDto Q = new MessageDto("USER", "q", Instant.EPOCH);
+    /** The assistant's answer, a second later. */
     private static final MessageDto A = new MessageDto("ASSISTANT", "a", Instant.EPOCH.plusSeconds(1));
 
     private static ConversationViewState loaded(MessageDto... messages) {

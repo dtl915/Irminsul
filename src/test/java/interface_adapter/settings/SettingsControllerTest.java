@@ -13,8 +13,11 @@ import use_case.settings.SettingsInputData;
 
 class SettingsControllerTest {
 
+    /** What the controller passed to execute. */
     private final List<SettingsInputData> executed = new ArrayList<>();
+    /** How many times the controller asked for the settings. */
     private int loads;
+    /** The controller under test. */
     private SettingsController controller;
 
     @BeforeEach

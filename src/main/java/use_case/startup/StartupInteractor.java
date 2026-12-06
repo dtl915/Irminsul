@@ -7,10 +7,13 @@ import use_case.gateway.StorageSession;
 import use_case.gateway.TopicRepository;
 import use_case.gateway.TopicSummary;
 
-public class StartupInteractor implements StartupInputBoundary {
+public final class StartupInteractor implements StartupInputBoundary {
 
+    /** Holds the lock on the data folder. */
     private final StorageSession session;
+    /** Where the saved topics are listed from. */
     private final TopicRepository topicRepo;
+    /** Where the results are sent. */
     private final StartupOutputBoundary presenter;
 
     /**

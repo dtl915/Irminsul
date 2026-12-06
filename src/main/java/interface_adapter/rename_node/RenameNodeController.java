@@ -4,6 +4,7 @@ import use_case.rename_node.RenameNodeInputBoundary;
 import use_case.rename_node.RenameNodeInputData;
 
 public class RenameNodeController {
+    /** The use case this controller runs. */
     private final RenameNodeInputBoundary interactor;
 
     /**

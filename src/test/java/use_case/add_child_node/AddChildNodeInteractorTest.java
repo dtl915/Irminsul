@@ -1,7 +1,13 @@
 package use_case.add_child_node;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
@@ -17,13 +23,20 @@ import java.time.Instant;
 
 class AddChildNodeInteractorTest {
 
+    /** The conversation repository the use case uses. */
     private InMemoryConversationRepository conversations;
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository repository;
+    /** Records what the interactor reported. */
     private FakePresenter presenter;
+    /** The interactor under test. */
     private AddChildNodeInteractor interactor;
 
+    /** The topic used in the test. */
     private Topic topic;
+    /** The topic's root. */
     private ConceptNode root;
+    /** The root's child. */
     private ConceptNode child;
 
     @BeforeEach
@@ -49,7 +62,7 @@ class AddChildNodeInteractorTest {
         return presenter.success.newNode().nodeId();
     }
 
-    
+
     // ---------- success ----------
 
     @Test
@@ -167,8 +180,10 @@ class AddChildNodeInteractorTest {
     // ---------- fakes ----------
 
     private static final class FakePresenter implements AddChildNodeOutputBoundary {
-        AddChildNodeOutputData success;
-        String failMessage;
+        /** The success output reported, or null. */
+        private AddChildNodeOutputData success;
+        /** The failure message reported, or null. */
+        private String failMessage;
 
         @Override
         public void prepareSuccessView(AddChildNodeOutputData outputData) {
@@ -182,7 +197,8 @@ class AddChildNodeInteractorTest {
     }
 
     private static final class FailingSaveRepository extends InMemoryTopicRepository {
-        boolean failNext;
+        /** Whether the next save throws. */
+        private boolean failNext;
 
         FailingSaveRepository() {
             super(new InMemoryConversationRepository());

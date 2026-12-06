@@ -26,8 +26,11 @@ public class CreateTopicInteractor implements CreateTopicInputBoundary {
     /** Shown when the topic can't be saved (UC-12 sequence diagram). */
     static final String SAVE_FAILED = "Couldn't save your changes";
 
+    /** Where the new topic is saved. */
     private final TopicRepository topicRepo;
+    /** Generates the root's overview and neighbours. */
     private final LLMGateway llm;
+    /** Where the results are sent. */
     private final CreateTopicOutputBoundary presenter;
 
     /**

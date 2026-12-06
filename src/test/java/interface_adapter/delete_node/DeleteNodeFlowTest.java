@@ -1,11 +1,18 @@
 package interface_adapter.delete_node;   // same package as your other flow tests
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import data_access.InMemoryConversationRepository;
 import data_access.InMemoryTopicRepository;
-import entity.*;
+import entity.ConceptNode;
+import entity.Edge;
+import entity.Message;
+import entity.Topic;
 import interface_adapter.view_model.conversation.ConversationViewModel;
 import interface_adapter.view_model.graph.TopicViewModel;
 import interface_adapter.view_model.graph.TopicViewState;
@@ -13,7 +20,9 @@ import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import use_case.delete_node.DeleteConfirmationData;
 import use_case.delete_node.DeleteNodeInteractor;
@@ -24,15 +33,28 @@ import use_case.share.TopicDto;
 /** Controller -> interactor -> presenter -> view models, with in-memory repositories. */
 class DeleteNodeFlowTest {
 
+    /** The conversation repository the use case uses. */
     private InMemoryConversationRepository conversations;
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository repository;
+    /** The topic graph's view model. */
     private TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel nodeDetailViewModel;
+    /** Starts the use case, as the view would. */
     private DeleteNodeController controller;
 
     // Saved graph:  P -> R -> C -> D   (R is the root)
+    /** The topic used in the test. */
     private Topic topic;
-    private ConceptNode prereq, root, child, grandchild;
+    /** The root's prerequisite. */
+    private ConceptNode prereq;
+    /** The topic's root. */
+    private ConceptNode root;
+    /** The root's child. */
+    private ConceptNode child;
+    /** The child's child. */
+    private ConceptNode grandchild;
 
     @BeforeEach
     void setUp() {
@@ -51,7 +73,7 @@ class DeleteNodeFlowTest {
 
         // The screen: the whole graph, and the root open in the detail panel
         topicViewModel = new TopicViewModel();
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t",
                 root.getId(),
                 List.of(NodeDto.from(prereq), NodeDto.from(root), NodeDto.from(child), NodeDto.from(grandchild)),
                 List.of(edgeDto(prereq, root), edgeDto(root, child), edgeDto(child, grandchild)))));
@@ -97,7 +119,7 @@ class DeleteNodeFlowTest {
         assertEquals(child.getId(), state.pendingDeleteTargetId());
         Set<String> listed = new HashSet<>();
         for (DeleteConfirmationData d : state.pendingDelete()) {
-            listed.add(d.nodeId());                                          
+            listed.add(d.nodeId());
         }
         assertEquals(Set.of(child.getId(), grandchild.getId()), listed);
 

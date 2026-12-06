@@ -1,6 +1,11 @@
 package data_access;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import entity.Conversation;
 import entity.Message;
@@ -11,9 +16,11 @@ import use_case.exceptions.RepositoryException;
  * {@link ConversationRepository} kept in memory, for tests: nothing survives a
  * restart. The app uses {@link JdbcConversationRepository}.
  */
-public class InMemoryConversationRepository implements ConversationRepository {
+public final class InMemoryConversationRepository implements ConversationRepository {
     // Implementation of the ConversationRepository interface for in-memory storage
+    /** Each node's messages, by node id. */
     private final Map<String, List<Message>> conversationStorage = new HashMap<>();
+    /** The ids of the nodes conversations may be stored for. */
     private final Set<String> knownNodeIds = new HashSet<>();
 
     @Override
@@ -39,6 +46,11 @@ public class InMemoryConversationRepository implements ConversationRepository {
         conversationStorage.computeIfAbsent(nodeId, k -> new ArrayList<>()).add(message);
     }
 
+    /**
+     * Allows conversations to be stored for these nodes.
+     *
+     * @param nodeIds the ids of the nodes
+     */
     public void registerNodes(Set<String> nodeIds) {
         // Register a new node ID to allow conversations to be stored for it
         knownNodeIds.addAll(nodeIds);

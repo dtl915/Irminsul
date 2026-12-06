@@ -22,8 +22,11 @@ class BackgroundUseCasesTest {
         String name();
     }
 
+    /** Every unexpected error reported. */
     private final List<Throwable> errors = new CopyOnWriteArrayList<>();
+    /** Counts down when an unexpected error is reported. */
     private final CountDownLatch errorReported = new CountDownLatch(1);
+    /** The runner under test. */
     private final BackgroundUseCases background = new BackgroundUseCases(error -> {
         errors.add(error);
         errorReported.countDown();

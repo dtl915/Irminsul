@@ -9,11 +9,19 @@ import use_case.gateway.ConversationRepository;
 import use_case.share.ConversationDto;
 import use_case.share.MessageDto;
 
-public class OpenConversationInteractor implements OpenConversationInputBoundary {
+public final class OpenConversationInteractor implements OpenConversationInputBoundary {
 
+    /** Where the conversation is read from. */
     private final ConversationRepository conversationRepo;
+    /** Where the results are sent. */
     private final OpenConversationOutputBoundary presenter;
 
+    /**
+     * Creates the interactor.
+     *
+     * @param conversationRepo where conversations are stored
+     * @param presenter        where results are sent
+     */
     public OpenConversationInteractor(ConversationRepository conversationRepo,
             OpenConversationOutputBoundary presenter) {
         this.conversationRepo = conversationRepo;

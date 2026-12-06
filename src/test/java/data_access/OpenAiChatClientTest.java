@@ -37,14 +37,20 @@ import use_case.gateway.SettingsGateway;
  */
 class OpenAiChatClientTest {
 
+    /** The messages sent in each request. */
     private static final List<ChatMessage> MESSAGES = List.of(
             ChatMessage.system("Be brief."),
             ChatMessage.user("What is a group?"));
 
+    /** A local server that stands in for the provider. */
     private HttpServer server;
+    /** The responses the server gives, in order. */
     private final Deque<CannedResponse> responses = new ArrayDeque<>();
+    /** The requests the server received. */
     private final List<RecordedRequest> requests = new ArrayList<>();
+    /** The settings the client reads. */
     private InMemorySettings settings;
+    /** The client under test. */
     private OpenAiChatClient client;
 
     /** Starts the fake provider on a free port and points the settings at it. */
@@ -272,7 +278,9 @@ class OpenAiChatClientTest {
 
     /** Settings kept in memory instead of the keyring. */
     private static final class InMemorySettings implements SettingsGateway {
+        /** Settings saved by the client, if any. */
         private ProviderSettings saved;
+        /** Thrown by the settings, if set. */
         private RuntimeException failure;
 
         /**

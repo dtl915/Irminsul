@@ -17,10 +17,11 @@
     <property name="fileNamePattern" value="module\-info\.java$"/>
   </module>
 
+  <!-- CHANGED: points at our suppressions file (config/checkstyle/suppressions.xml, passed in by
+       the Maven plugin) instead of sun_checks' optional checkstyle-suppressions.xml. -->
   <module name="SuppressionFilter">
-    <property name="file" value="${org.checkstyle.sun.suppressionfilter.config}"
-              default="checkstyle-suppressions.xml" />
-    <property name="optional" value="true"/>
+    <property name="file" value="${checkstyle.suppressions.file}"/>
+    <property name="optional" value="false"/>
   </module>
 
   <module name="JavadocPackage"/>
@@ -77,7 +78,7 @@
     <module name="IllegalImport"/>
     <module name="RedundantImport"/>
     <module name="UnusedImports">
-      <property name="processJavadoc" value="false"/>
+      <property name="processJavadoc" value="true"/>
     </module>
 
     <!-- Size -->
@@ -116,7 +117,16 @@
     <!-- Coding -->
     <module name="EmptyStatement"/>
     <module name="EqualsHashCode"/>
-    <module name="HiddenField"/>
+    <!-- CHANGED: constructor and setter parameters may share their field's name. An explicit record
+         canonical constructor must name its parameters after the record components, and every
+         interactor, presenter and controller takes its collaborators by constructor injection with
+         `this.x = x`. JavaFX-style setters (setOnClose(Runnable onClose)) follow the same idiom.
+         Local variables and other parameters that hide a field are still reported. -->
+    <module name="HiddenField">
+      <property name="ignoreConstructorParameter" value="true"/>
+      <property name="ignoreSetter" value="true"/>
+      <property name="setterCanReturnItsClass" value="true"/>
+    </module>
     <module name="IllegalInstantiation"/>
     <module name="InnerAssignment"/>
     <module name="MagicNumber"/>

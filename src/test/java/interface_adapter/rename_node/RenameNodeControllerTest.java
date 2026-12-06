@@ -1,15 +1,20 @@
 package interface_adapter.rename_node;
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 import use_case.rename_node.RenameNodeInputBoundary;
 import use_case.rename_node.RenameNodeInputData;
 
 class RenameNodeControllerTest {
 
+    /** Records what the controller passed on. */
     private RecordingInteractor interactor;
+    /** The controller under test. */
     private RenameNodeController controller;
 
     @BeforeEach
@@ -41,7 +46,8 @@ class RenameNodeControllerTest {
 
     /** Records every request the controller sends to the use case. */
     private static final class RecordingInteractor implements RenameNodeInputBoundary {
-        final List<RenameNodeInputData> received = new ArrayList<>();
+        /** What the controller passed to the interactor. */
+        private final List<RenameNodeInputData> received = new ArrayList<>();
 
         @Override
         public void execute(RenameNodeInputData inputData) {

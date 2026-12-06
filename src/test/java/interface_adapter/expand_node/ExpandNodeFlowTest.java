@@ -26,12 +26,19 @@ import use_case.share.TopicDto;
 /** Controller -> interactor -> presenter -> view models for UC-2, with an in-memory repository. */
 class ExpandNodeFlowTest {
 
+    /** The topic repository the use case uses. */
     private InMemoryTopicRepository topics;
+    /** Stands in for the LLM. */
     private FakeLLMGateway llm;
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel detailVm;
+    /** Starts the use case, as the view would. */
     private ExpandNodeController controller;
+    /** The saved topic's id. */
     private String topicId;
+    /** The id of the Subgroups node, which the test expands. */
     private String subgroupsId;
 
     /**
@@ -79,7 +86,7 @@ class ExpandNodeFlowTest {
     void expandsSavesAndShowsTheNode() {
         ExpansionResult result = new ExpansionResult("Subsets closed under the operation.",
                 List.of("Sets"), List.of("Normal subgroups", "Cyclic subgroups"));
-        llm.expansions.add(result);
+        llm.expansions().add(result);
 
         controller.execute(subgroupsId);
 

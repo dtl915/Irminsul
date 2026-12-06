@@ -4,6 +4,7 @@ import use_case.startup.StartupInputBoundary;
 import use_case.startup.StartupInputData;
 
 public class StartupController {
+    /** The use case this controller runs. */
     private final StartupInputBoundary interactor;
 
     /**

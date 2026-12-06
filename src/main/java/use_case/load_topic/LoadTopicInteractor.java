@@ -11,7 +11,9 @@ import use_case.share.TopicDto;
  */
 public class LoadTopicInteractor implements LoadTopicInputBoundary {
 
+    /** Where the results are sent. */
     private final LoadTopicOutputBoundary presenter;
+    /** Where the topic is loaded from. */
     private final TopicRepository topicRepo;
 
     /**

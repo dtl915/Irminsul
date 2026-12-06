@@ -23,18 +23,30 @@ import use_case.share.TopicDto;
 /** Tests for {@link ExpandNodePresenter}: what the screens show after UC-2. */
 class ExpandNodePresenterTest {
 
+    /** The root. */
     private static final NodeDto ROOT = new NodeDto("r", "Groups", "overview", "VISITED", true);
+    /** The node being expanded, before. */
     private static final NodeDto NODE = new NodeDto("n", "Subgroups", "", "UNVISITED", false);
+    /** The node being expanded, after. */
     private static final NodeDto EXPANDED = new NodeDto("n", "Subgroups", "new overview", "VISITED", true);
+    /** A new prerequisite of the node. */
     private static final NodeDto PREREQ = new NodeDto("p", "Sets", "", "UNVISITED", false);
+    /** A new child of the node. */
     private static final NodeDto CHILD = new NodeDto("c", "Normal subgroups", "", "UNVISITED", false);
+    /** The edge from the root to the node. */
     private static final EdgeDto ROOT_TO_NODE = new EdgeDto("r", "n");
+    /** The new edge from the prerequisite to the node. */
     private static final EdgeDto PREREQ_TO_NODE = new EdgeDto("p", "n");
+    /** The new edge from the node to the child. */
     private static final EdgeDto NODE_TO_CHILD = new EdgeDto("n", "c");
 
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel detailVm;
+    /** The notice banner's view model. */
     private NoticeViewModel noticeVm;
+    /** The presenter under test. */
     private ExpandNodePresenter presenter;
 
     /** Shows a graph of the root and its unexpanded child "Subgroups". */

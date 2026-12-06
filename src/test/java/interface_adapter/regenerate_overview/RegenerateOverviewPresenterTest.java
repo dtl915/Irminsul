@@ -23,13 +23,20 @@ import use_case.share.TopicDto;
 /** Tests that UC-4's presenter updates the detail panel, the graph and the notice. */
 class RegenerateOverviewPresenterTest {
 
+    /** The node, with its old overview. */
     private static final NodeDto NODE = new NodeDto("n", "Groups", "old", "VISITED", true);
+    /** The node's child. */
     private static final NodeDto CHILD = new NodeDto("c", "Subgroups", "", "UNVISITED", false);
+    /** The node, with its new overview. */
     private static final NodeDto NODE_NEW = new NodeDto("n", "Groups", "new", "VISITED", true);
 
+    /** The node detail panel's view model. */
     private NodeDetailViewModel detailVm;
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The notice banner's view model. */
     private NoticeViewModel noticeVm;
+    /** The presenter under test. */
     private RegenerateOverviewPresenter presenter;
 
     @BeforeEach

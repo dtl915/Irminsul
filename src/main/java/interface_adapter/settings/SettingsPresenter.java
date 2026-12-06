@@ -4,8 +4,9 @@ import interface_adapter.view_model.settings.SettingsViewModel;
 import use_case.settings.SettingsOutputBoundary;
 import use_case.settings.SettingsOutputData;
 
-public class SettingsPresenter implements SettingsOutputBoundary {
+public final class SettingsPresenter implements SettingsOutputBoundary {
 
+    /** The settings dialog's view model. */
     private final SettingsViewModel vm;
 
     /**

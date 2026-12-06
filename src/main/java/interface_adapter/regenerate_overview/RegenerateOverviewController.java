@@ -6,6 +6,7 @@ import use_case.regenerate_overview.RegenerateOverviewInputData;
 /** Controller of use case UC-4: regenerates a node's overview. */
 public class RegenerateOverviewController {
 
+    /** The use case this controller runs. */
     private final RegenerateOverviewInputBoundary interactor;
 
     /**

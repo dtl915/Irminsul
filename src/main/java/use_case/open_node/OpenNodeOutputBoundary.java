@@ -1,7 +1,8 @@
 package use_case.open_node;
 
 /**
- * Output boundary of use case UC-3, "Open an Expanded Concept Node (View &amp; Mark Visited)", implemented by the presenter.
+ * Output boundary of use case UC-3, "Open an Expanded Concept Node (View &amp; Mark Visited)", implemented by the
+ * presenter.
  * The use case opens a node of the current topic to show its details.
  */
 public interface OpenNodeOutputBoundary {

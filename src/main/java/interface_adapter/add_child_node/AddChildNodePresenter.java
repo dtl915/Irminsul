@@ -5,13 +5,16 @@ import interface_adapter.view_model.node_detail.NodeDetailViewModel;
 import interface_adapter.view_model.node_detail.NodeDetailViewState;
 import use_case.add_child_node.AddChildNodeOutputBoundary;
 import use_case.add_child_node.AddChildNodeOutputData;
-import use_case.share.*;
+import use_case.share.EdgeDto;
+import use_case.share.NodeDto;
 
-import java.util.*;
+import java.util.List;
 
-public class AddChildNodePresenter implements AddChildNodeOutputBoundary {
+public final class AddChildNodePresenter implements AddChildNodeOutputBoundary {
 
+    /** The topic graph's view model. */
     private final TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeDetailViewModel;
 
     /**
@@ -36,7 +39,7 @@ public class AddChildNodePresenter implements AddChildNodeOutputBoundary {
         if (topicViewModel.getState().topic() != null) {
             topicViewModel.setState(topicViewModel.getState().withNewNodes(List.of(childNode), List.of(edge)));
         }
-        
+
         NodeDetailViewState detail = nodeDetailViewModel.getState();
         if (detail.openedNode() != null && detail.openedNode().nodeId().equals(parentId)) {
             nodeDetailViewModel.setState(detail.withAddedChildren(List.of(childNode)));

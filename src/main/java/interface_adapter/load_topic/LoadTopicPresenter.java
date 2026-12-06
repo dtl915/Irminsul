@@ -15,11 +15,15 @@ import use_case.load_topic.LoadTopicOutputData;
  * topic and resets the node and conversation panels, or shows the load error on
  * the startup screen.
  */
-public class LoadTopicPresenter implements LoadTopicOutputBoundary {
+public final class LoadTopicPresenter implements LoadTopicOutputBoundary {
 
+    /** The startup screen's view model. */
     private final StartupViewModel startupVm;
+    /** The topic graph's view model. */
     private final TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private final NodeDetailViewModel nodeVm;
+    /** The conversation panel's view model. */
     private final ConversationViewModel conversationVm;
 
     /**

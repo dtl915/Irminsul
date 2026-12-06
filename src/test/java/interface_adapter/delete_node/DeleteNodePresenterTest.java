@@ -1,7 +1,12 @@
 package interface_adapter.delete_node;   // match presenter's package
 
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import entity.Edge;
 import interface_adapter.view_model.conversation.ConversationViewModel;
@@ -22,15 +27,23 @@ import use_case.share.TopicDto;
 
 class DeleteNodePresenterTest {
 
+    /** The topic graph's view model. */
     private TopicViewModel topicViewModel;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel nodeDetailViewModel;
+    /** The conversation panel's view model. */
     private ConversationViewModel conversationViewModel;
+    /** The presenter under test. */
     private DeleteNodePresenter presenter;
 
     // Graph on screen:  P -> R -> C -> D   (R is the root, P its prerequisite)
+    /** Node P, the prerequisite of R. */
     private final NodeDto p = node("p", "Functions");
+    /** Node R, the root. */
     private final NodeDto r = node("r", "Recursion");
+    /** Node C, the child of R. */
     private final NodeDto c = node("c", "Base case");
+    /** Node D, the child of C. */
     private final NodeDto d = node("d", "Stopping condition");
 
     @BeforeEach
@@ -40,7 +53,7 @@ class DeleteNodePresenterTest {
         conversationViewModel = new ConversationViewModel();
         presenter = new DeleteNodePresenter(topicViewModel, nodeDetailViewModel, conversationViewModel);
 
-        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t", 
+        topicViewModel.setState(TopicViewState.empty().withTopic(new TopicDto("t",
                 "r", List.of(p, r, c, d), List.of(edge("p", "r"), edge("r", "c"), edge("c", "d")))));
         // Detail panel: the root is open, with its prerequisite and child listed
         nodeDetailViewModel.setState(NodeDetailViewState.empty()

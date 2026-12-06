@@ -12,7 +12,9 @@ import use_case.startup.StartupInputData;
 
 class StartupControllerTest {
 
+    /** The calls the controller made, in order. */
     private final List<String> calls = new ArrayList<>();
+    /** The controller under test, with a recording interactor. */
     private final StartupController controller = new StartupController(new StartupInputBoundary() {
         @Override
         public void execute(StartupInputData inputData) {

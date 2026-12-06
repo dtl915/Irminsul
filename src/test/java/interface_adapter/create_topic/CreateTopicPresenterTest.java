@@ -30,18 +30,29 @@ import use_case.share.TopicDto;
 /** Tests for {@link CreateTopicPresenter}: what the screens show after UC-1. */
 class CreateTopicPresenterTest {
 
+    /** The new topic's root. */
     private static final NodeDto ROOT = new NodeDto("r", "Groups", "overview", "VISITED", true);
+    /** The root's prerequisite. */
     private static final NodeDto PREREQ = new NodeDto("p", "Sets", "", "UNVISITED", false);
+    /** The root's first child. */
     private static final NodeDto CHILD1 = new NodeDto("c1", "Subgroups", "", "UNVISITED", false);
+    /** The root's second child. */
     private static final NodeDto CHILD2 = new NodeDto("c2", "Cosets", "", "UNVISITED", false);
+    /** The new topic. */
     private static final TopicDto TOPIC = new TopicDto("t", "r", List.of(ROOT, PREREQ, CHILD1, CHILD2),
             List.of(new EdgeDto("p", "r"), new EdgeDto("r", "c1"), new EdgeDto("r", "c2")));
 
+    /** The topic graph's view model. */
     private TopicViewModel topicVm;
+    /** The node detail panel's view model. */
     private NodeDetailViewModel detailVm;
+    /** The conversation panel's view model. */
     private ConversationViewModel conversationVm;
+    /** The startup screen's view model. */
     private StartupViewModel startupVm;
+    /** The notice banner's view model. */
     private NoticeViewModel noticeVm;
+    /** The presenter under test. */
     private CreateTopicPresenter presenter;
 
     /** Starts with every view model empty. */

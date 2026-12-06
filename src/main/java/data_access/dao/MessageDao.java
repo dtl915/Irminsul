@@ -1,7 +1,11 @@
 package data_access.dao;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import entity.Message;
 import entity.Message.Role;
@@ -9,11 +13,13 @@ import java.time.Instant;
 
 public class MessageDao {
 
+    /** Adds a message to a node's conversation. */
     private static final String ADD_MESSAGE = """
             INSERT INTO messages (node_id, sender_role, content, sent_at)
             VALUES (?, ?, ?, ?)
             """;
 
+    /** Reads a node's messages, oldest first. */
     private static final String GET_MESSAGES_BY_NODE = """
             SELECT sender_role, content, sent_at
             FROM messages
@@ -21,6 +27,7 @@ public class MessageDao {
             ORDER BY id ASC
             """;
 
+    /** Counts a node's messages. */
     private static final String COUNT_MESSAGES_BY_NODE = """
             SELECT COUNT(*) AS message_count
             FROM messages
@@ -37,15 +44,23 @@ public class MessageDao {
      */
     public void appendMessage(Connection conn, String nodeId, Message message) throws SQLException {
         try (PreparedStatement s = conn.prepareStatement(ADD_MESSAGE)) {
-            s.setString(1, nodeId);
-            s.setString(2, message.role().name());
-            s.setString(3, message.content());
-            s.setLong(4, message.timestamp().toEpochMilli());
+            int param = 1;
+            s.setString(param++, nodeId);
+            s.setString(param++, message.role().name());
+            s.setString(param++, message.content());
+            s.setLong(param++, message.timestamp().toEpochMilli());
             s.executeUpdate();
         }
     }
 
-    /** oldest first */
+    /**
+     * Lists a node's messages, oldest first.
+     *
+     * @param conn   the connection to read through
+     * @param nodeId the node whose conversation to read
+     * @return the messages
+     * @throws SQLException if the query fails
+     */
     public List<Message> getMessagesByNode(Connection conn, String nodeId) throws SQLException {
         List<Message> messages = new ArrayList<>();
         try (PreparedStatement s = conn.prepareStatement(GET_MESSAGES_BY_NODE)) {

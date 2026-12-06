@@ -1,6 +1,7 @@
 package interface_adapter.delete_node;   // match your controller's package
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +12,9 @@ import use_case.delete_node.DeleteNodeInputData;
 
 class DeleteNodeControllerTest {
 
+    /** Records what the controller passed on. */
     private RecordingInteractor interactor;
+    /** The controller under test. */
     private DeleteNodeController controller;
 
     @BeforeEach
@@ -51,7 +54,8 @@ class DeleteNodeControllerTest {
     }
 
     private static final class RecordingInteractor implements DeleteNodeInputBoundary {
-        final List<DeleteNodeInputData> received = new ArrayList<>();
+        /** What the controller passed to the interactor. */
+        private final List<DeleteNodeInputData> received = new ArrayList<>();
 
         @Override
         public void execute(DeleteNodeInputData inputData) {

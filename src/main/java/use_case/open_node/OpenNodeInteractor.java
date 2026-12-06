@@ -19,7 +19,9 @@ import use_case.share.NodeDto;
  */
 public class OpenNodeInteractor implements OpenNodeInputBoundary {
 
+    /** Where the topic is read from and saved to. */
     private final TopicRepository topicRepo;
+    /** Where the results are sent. */
     private final OpenNodeOutputBoundary presenter;
 
     /**

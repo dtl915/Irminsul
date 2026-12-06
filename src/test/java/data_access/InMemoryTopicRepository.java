@@ -1,6 +1,12 @@
 package data_access;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.time.Instant;
 
 import use_case.gateway.TopicRepository;
@@ -16,16 +22,27 @@ import use_case.exceptions.RepositoryException;
  */
 public class InMemoryTopicRepository implements TopicRepository {
     // Implementation of the TopicRepository interface for in-memory storage
+    /** The saved topics, by id. */
     private final Map<String, Topic> topics = new HashMap<>();
+    /** When each topic was last saved. */
     private final Map<String, Instant> lastUpdated = new HashMap<>();
+    /** The conversations, kept in step with the saved nodes. */
     private final InMemoryConversationRepository conversations;
+    /** The topic loaded or saved last, or null. */
     private Topic currentTopic;
+    /** The time of the last save; each save gets a later one. */
     private Instant lastUpdateTime = Instant.EPOCH;
 
+    /**
+     * Creates an empty repository.
+     *
+     * @param conversations the conversation store to keep in step with saved nodes
+     */
     public InMemoryTopicRepository(InMemoryConversationRepository conversations) {
         this.conversations = conversations;
     }
 
+    /** Lists the saved topics, most recently updated first; subclasses may override to fail. */
     @Override
     public List<TopicSummary> listTopics() {
         // Implementation for listing topics
@@ -40,6 +57,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         return summaries;
     }
 
+    /** Loads a saved topic and makes it current; subclasses may override to fail. */
     @Override
     public Topic loadTopic(String topicId) {
         // Implementation for loading a topic
@@ -51,6 +69,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         return currentTopic;
     }
 
+    /** Returns the topic loaded last; subclasses may override to fail. */
     @Override
     public Topic getCurrentTopic() {
         // Implementation for getting the current topic
@@ -60,6 +79,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         return currentTopic;
     }
 
+    /** Saves the topic; subclasses may override to fail. */
     @Override
     public void save(Topic topic) {
         // Implementation for saving a topic
@@ -79,6 +99,7 @@ public class InMemoryTopicRepository implements TopicRepository {
         currentTopic = topic;
     }
 
+    /** Deletes the nodes from the stored topics; subclasses may override to fail. */
     @Override
     public void deleteNodes(Set<String> nodeIds) {
         // Implementation for deleting nodes

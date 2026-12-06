@@ -39,7 +39,9 @@ import use_case.share.TitleOverviewContextBuilder;
  */
 public final class DeepSeekSmokeRun {
 
+    /** The provider used when none is given. */
     private static final String DEFAULT_BASE_URL = "https://api.deepseek.com";
+    /** The model used when none is given. */
     private static final String DEFAULT_MODEL = "deepseek-flash";
     /** Topics of different kinds, tried when no topic is given as an argument. */
     private static final List<String> DEFAULT_ROOTS = List.of(
@@ -69,6 +71,7 @@ public final class DeepSeekSmokeRun {
     private static double totalSeconds;
     /** The longest request, in seconds, and where it happened. */
     private static double slowestSeconds;
+    /** Where the slowest call so far happened. */
     private static String slowestWhere = "";
 
     private DeepSeekSmokeRun() {
@@ -429,6 +432,7 @@ public final class DeepSeekSmokeRun {
 
     /** Settings that always return the same provider, instead of the keyring. */
     private static final class FixedSettings implements SettingsGateway {
+        /** The provider settings the run uses. */
         private final ProviderSettings settings;
 
         /**

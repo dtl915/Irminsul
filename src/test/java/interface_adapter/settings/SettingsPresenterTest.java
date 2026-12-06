@@ -14,8 +14,11 @@ import use_case.settings.SettingsOutputData;
 
 class SettingsPresenterTest {
 
+    /** The settings dialog's view model. */
     private SettingsViewModel vm;
+    /** The presenter under test. */
     private SettingsPresenter presenter;
+    /** The change events the view model fired. */
     private List<Object> events;
 
     @BeforeEach
