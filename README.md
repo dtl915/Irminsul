@@ -37,19 +37,15 @@ As a learner, I want to ask follow-up questions about a concept, so that I can c
 
 As a learner, I want to rename concepts, add a sub-concept the AI missed, and delete a branch I don't need after seeing exactly what will be removed, so that the map matches how I learn. (UC-5, UC-6, UC-7)
 
-### User Story 5 — Never lose work (Claire Xiang)
-
-As a learner, I want every change to be saved automatically, so that I never lose my map. (UC-12)
-
-### User Story 6 — Track progress (Tianle Duan)
+### User Story 5 — Track progress (Tianle Duan)
 
 As a learner, I want to mark concepts as mastered and see each concept's progress on the map, so that I know what I still need to study. (UC-8)
 
-### User Story 7 — Come back later (Tianle Duan)
+### User Story 6 — Come back later (Tianle Duan)
 
-As a learner, I want to resume any of my saved topics, with each concept's past questions, so that I can study over several sessions. (UC-9, UC-13, UC-14)
+As a learner, I want to resume any of my saved topics, with each concept's past questions, so that I can study over several sessions. (UC-9, UC-13)
 
-### User Story 8 — Use my own AI provider (Tianle Duan)
+### User Story 7 — Use my own AI provider (Tianle Duan)
 
 As a learner, I want to enter my own AI provider and API key once, so that the app works with the service I choose. (UC-11)
 
