@@ -912,8 +912,7 @@ classDiagram
 ```
 
 `NoticeController` (`interface_adapter/notice`) dismisses the notice, and lets a view report
-an error of its own through it. `ViewManagerModel` is still in the package but is no longer
-used: the main window decides which screen is shown.
+an error of its own through it. The main window decides which screen is shown.
 
 ## Shared: data access (`data_access`)
 

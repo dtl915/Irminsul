@@ -148,7 +148,6 @@ Irminsul/
 │   │   │   │       ├── startup/
 │   │   │   │       │   ├── StartupViewModel.java
 │   │   │   │       │   └── StartupViewState.java
-│   │   │   │       ├── ViewManagerModel.java
 │   │   │   │       └── ViewModel.java
 │   │   │   ├── use_case/
 │   │   │   │   ├── add_child_node/
