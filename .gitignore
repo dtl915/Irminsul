@@ -41,3 +41,6 @@ target/
 *.db
 # Windows download markers (created when files are copied or unzipped from Windows)
 *:Zone.Identifier
+
+# Python wheels left over from generating the diagrams
+*.whl
